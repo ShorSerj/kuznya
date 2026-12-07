@@ -6,6 +6,7 @@ import { replaceState, useGame } from '../game/store';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
 import { SidePanel } from './Panels';
+import { QueuePanel } from './QueuePanel';
 
 export function App() {
   const s = useGame();
@@ -55,6 +56,7 @@ export function App() {
       <main className="layout">
         <section className="stage">
           <div ref={host} className="canvas-host" />
+          <QueuePanel s={s} />
           <ul className="log">
             {s.log.slice(0, 6).map((l, i) => (
               <li key={`${s.log.length}-${i}`} style={{ opacity: 1 - i * 0.13 }}>{l}</li>

@@ -43,6 +43,8 @@ export interface Job {
   recipeId: string;
   /** Player asked to forge by hand even though the recipe is mastered. */
   manual: boolean;
+  /** Smith whose personal queue holds the job; null = any free smith. */
+  assignee: number | null;
   workerId: number | null;
   stepIndex: number;
   progress: number;
@@ -215,15 +217,21 @@ export function sell(s: GameState, key: string, n = 1) {
   return true;
 }
 
-/** Queue a craft. Inputs are taken from the store right away. */
-export function enqueue(s: GameState, recipeId: string, manual = false) {
+/**
+ * Queue a craft for a smith (or for anyone when assignee is null).
+ * Inputs are taken from the store right away. Manual jobs go to the player.
+ */
+export function enqueue(s: GameState, recipeId: string, manual = false, assignee: number | null = null) {
   const r = RECIPE_BY_ID[recipeId];
   if (!r || !s.unlocked.includes(recipeId) || !hasInputs(s, r)) return false;
+  if (assignee !== null && !s.workers.some((w) => w.id === assignee)) return false;
+  if (manual) assignee = s.workers.find((w) => w.isPlayer)!.id;
   for (const [item, n] of Object.entries(r.inputs)) takeAny(s, item as ItemId, n ?? 0);
   s.jobs.push({
     id: s.nextId++,
     recipeId,
     manual,
+    assignee,
     workerId: null,
     stepIndex: 0,
     progress: 0,
@@ -252,6 +260,38 @@ export function cancelJob(s: GameState, jobId: number) {
   if (!job || job.workerId !== null) return false;
   for (const [item, n] of Object.entries(RECIPE_BY_ID[job.recipeId].inputs)) add(s, item, n ?? 0);
   s.jobs = s.jobs.filter((j) => j !== job);
+  return true;
+}
+
+/** Jobs waiting in a smith's personal queue (not started), in order. */
+export function queueOf(s: GameState, assignee: number | null) {
+  return s.jobs.filter((j) => j.workerId === null && j.assignee === assignee);
+}
+
+/** Move a waiting job one place up (-1) or down (+1) within its queue. */
+export function moveJob(s: GameState, jobId: number, dir: -1 | 1) {
+  const job = s.jobs.find((j) => j.id === jobId);
+  if (!job || job.workerId !== null) return false;
+  const q = queueOf(s, job.assignee);
+  const other = q[q.indexOf(job) + dir];
+  if (!other) return false;
+  const a = s.jobs.indexOf(job);
+  const b = s.jobs.indexOf(other);
+  [s.jobs[a], s.jobs[b]] = [s.jobs[b], s.jobs[a]];
+  return true;
+}
+
+/** Hand a waiting job to another smith's queue (null = anyone). */
+export function reassignJob(s: GameState, jobId: number, assignee: number | null) {
+  const job = s.jobs.find((j) => j.id === jobId);
+  if (!job || job.workerId !== null) return false;
+  const w = assignee === null ? undefined : s.workers.find((x) => x.id === assignee);
+  if (assignee !== null && !w) return false;
+  if (job.manual && !w?.isPlayer) return false;
+  job.assignee = assignee;
+  // move to the end of the new queue
+  s.jobs = s.jobs.filter((j) => j !== job);
+  s.jobs.push(job);
   return true;
 }
 
@@ -363,7 +403,10 @@ function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (w.state === 'minigame') return;
   let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (!job) {
-    job = s.jobs.find((j) => j.workerId === null && (w.isPlayer || !j.manual));
+    // own queue first, then the shared one
+    job =
+      s.jobs.find((j) => j.workerId === null && j.assignee === w.id) ??
+      s.jobs.find((j) => j.workerId === null && j.assignee === null && (w.isPlayer || !j.manual));
     if (!job) {
       w.jobId = null;
       w.state = 'idle';
@@ -466,6 +509,8 @@ export function load(): GameState {
       if (s.version === 1) {
         // A mini-game in progress is not saved: restart that step.
         for (const w of s.workers) if (w.state === 'minigame') w.state = 'walking';
+        // saves from before personal queues: everything goes to the shared one
+        for (const j of s.jobs) j.assignee ??= j.manual ? s.workers.find((w) => w.isPlayer)!.id : null;
         return s;
       }
     }

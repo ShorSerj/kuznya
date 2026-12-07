@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  buy, buyUpgrade, enqueue, finishMinigame, fulfill, isMastered, newGame, sell, tick, unlock,
+  buy, buyUpgrade, enqueue, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
+  reassignJob, sell, tick, unlock,
   type GameState,
 } from './state';
 
@@ -118,5 +119,57 @@ describe('mini-game', () => {
     const m = createMinigame(2, 1);
     update(m, 2);
     expect(m.heat).toBeLessThan(100);
+  });
+});
+
+describe('personal queues', () => {
+  function withApprentice() {
+    const s = newGame();
+    s.coins = 500;
+    buyUpgrade(s, 'apprentice');
+    s.inv.copper_ore = 20;
+    s.inv.coal = 20;
+    return s;
+  }
+
+  it('a smith works only his own queue and the shared one', () => {
+    const s = withApprentice();
+    const [player, appr] = s.workers;
+    enqueue(s, 'copper_ingot', false, appr.id);
+    enqueue(s, 'copper_ingot', false, appr.id);
+    run(s, 1);
+    expect(s.jobs[0].workerId).toBe(appr.id);
+    expect(s.jobs[1].workerId).toBeNull(); // the player does not steal it
+    expect(player.state).toBe('idle');
+    enqueue(s, 'copper_ingot'); // shared
+    run(s, 1);
+    expect(player.jobId).toBe(s.jobs[2].id);
+  });
+
+  it('own queue goes before the shared one, in order', () => {
+    const s = withApprentice();
+    const appr = s.workers[1];
+    s.workers[0].state = 'minigame'; // keep the player out
+    enqueue(s, 'copper_ingot');
+    enqueue(s, 'copper_ingot', false, appr.id);
+    enqueue(s, 'copper_ingot', false, appr.id);
+    const [, a, b] = s.jobs.map((j) => j.id);
+    expect(moveJob(s, b, -1)).toBe(true);
+    run(s, 1);
+    expect(appr.jobId).toBe(b);
+    expect(queueOf(s, appr.id).map((j) => j.id)).toEqual([a]);
+  });
+
+  it('manual jobs stay with the player; jobs can be handed over', () => {
+    const s = withApprentice();
+    const appr = s.workers[1];
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 2;
+    enqueue(s, 'nails', true, appr.id);
+    expect(s.jobs[0].assignee).toBe(s.workers[0].id);
+    expect(reassignJob(s, s.jobs[0].id, appr.id)).toBe(false);
+    enqueue(s, 'nails', false, s.workers[0].id);
+    expect(reassignJob(s, s.jobs[1].id, appr.id)).toBe(true);
+    expect(queueOf(s, appr.id)).toHaveLength(1);
   });
 });
