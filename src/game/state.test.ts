@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { RECIPE_BY_ID } from './data';
+import { createMinigame, isDone, score, strike, update } from './minigame';
+import {
+  buy, buyUpgrade, enqueue, finishMinigame, fulfill, isMastered, newGame, sell, tick, unlock,
+  type GameState,
+} from './state';
+
+const rng = () => 0.5;
+function run(s: GameState, seconds: number) {
+  for (let t = 0; t < seconds; t += 0.1) tick(s, 0.1, rng);
+}
+
+describe('crafting', () => {
+  it('smelts copper automatically and gives knowledge for the first ingot', () => {
+    const s = newGame();
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    expect(s.inv.copper_ore).toBe(4);
+    run(s, 20);
+    expect(s.inv.copper_ingot).toBe(1);
+    expect(s.knowledge).toBe(2);
+  });
+
+  it('stops for the mini-game on a recipe the smith has not mastered', () => {
+    const s = newGame();
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'horseshoe');
+    run(s, 5);
+    const smith = s.workers[0];
+    expect(smith.state).toBe('minigame');
+    finishMinigame(s, smith.id, 0.8);
+    expect(s.inv['horseshoe@3']).toBe(1);
+  });
+
+  it('forges a mastered recipe without the mini-game', () => {
+    const s = newGame();
+    s.mastery.horseshoe = 5;
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'horseshoe');
+    run(s, 25);
+    expect(s.workers[0].state).not.toBe('minigame');
+    expect(Object.keys(s.inv).some((k) => k.startsWith('horseshoe@'))).toBe(true);
+  });
+
+  it('masters a recipe once skill is 2 above its level', () => {
+    const s = newGame();
+    const smith = s.workers[0];
+    smith.level = 3;
+    expect(isMastered(s, smith, RECIPE_BY_ID.horseshoe)).toBe(true);
+    expect(isMastered(s, smith, RECIPE_BY_ID.knife)).toBe(false);
+  });
+
+  it('apprentices never take manual jobs', () => {
+    const s = newGame();
+    s.coins = 500;
+    buyUpgrade(s, 'apprentice');
+    s.workers[0].state = 'minigame'; // player busy
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'nails', true);
+    run(s, 20);
+    expect(s.jobs[0].workerId).toBeNull();
+  });
+});
+
+describe('economy', () => {
+  it('buys, sells by quality, fulfills orders', () => {
+    const s = newGame();
+    s.coins = 10;
+    expect(buy(s, 'copper_ore', 5)).toBe(true);
+    expect(s.coins).toBe(0);
+    s.inv['knife@4'] = 1;
+    sell(s, 'knife@4');
+    expect(s.coins).toBe(63);
+    s.orders.push({ id: 99, item: 'nails', qty: 2, minQuality: 2, reward: 30, expiresAt: 999 });
+    s.inv['nails@1'] = 5;
+    expect(fulfill(s, 99)).toBe(false);
+    s.inv['nails@3'] = 2;
+    expect(fulfill(s, 99)).toBe(true);
+    expect(s.inv['nails@1']).toBe(5);
+  });
+
+  it('bronze needs the bellows before it can be studied', () => {
+    const s = newGame();
+    s.knowledge = 20;
+    expect(unlock(s, 'bronze_ingot')).toBe(false);
+    s.coins = 200;
+    buyUpgrade(s, 'bellows');
+    expect(unlock(s, 'bronze_ingot')).toBe(true);
+  });
+
+  it('pays apprentice wages each day', () => {
+    const s = newGame();
+    s.coins = 100;
+    buyUpgrade(s, 'apprentice');
+    run(s, 61);
+    expect(s.coins).toBe(-5); // 100 - 100 to hire - 5 wage
+  });
+});
+
+describe('mini-game', () => {
+  it('perfect strikes in heat give a full score; cold strikes crack', () => {
+    const m = createMinigame(1, 1);
+    while (!isDone(m)) {
+      m.pos = 0.5;
+      m.heat = 100;
+      strike(m);
+    }
+    expect(score(m)).toBe(1);
+
+    const c = createMinigame(1, 1);
+    c.heat = 10;
+    strike(c);
+    expect(c.last).toBe('crack');
+  });
+
+  it('metal cools over time', () => {
+    const m = createMinigame(2, 1);
+    update(m, 2);
+    expect(m.heat).toBeLessThan(100);
+  });
+});
