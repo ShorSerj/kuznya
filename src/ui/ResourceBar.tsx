@@ -160,7 +160,7 @@ function Resource({ id, label, value }: { id: string; label: string; value: numb
     return () => clearTimeout(t);
   }, [value]);
   return (
-    <div className={`res ${value < 0 ? 'res-neg' : ''}`} title={label}>
+    <div className={`res ${value < 0 ? 'res-neg' : ''}`} data-tip={label} aria-label={label}>
       <PixelIcon icon={ICONS[id]} />
       <b>{value}</b>
       {delta && (
@@ -184,7 +184,7 @@ export function ResourceBar({ s }: { s: GameState }) {
         <Resource key={id} id={id} label={ITEMS[id].name} value={count(s, id)} />
       ))}
       <span className="res-sep" />
-      <div className="res res-day" title="День">
+      <div className="res res-day" data-tip="Текущий день">
         День <b>{Math.floor(s.time / DAY_SECONDS) + 1}</b>
       </div>
     </div>
