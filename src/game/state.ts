@@ -1,0 +1,470 @@
+// Game state and all rules that change it. Pure TypeScript, no rendering:
+// the Pixi scene and the React UI both read this, and tests drive it directly.
+
+import {
+  APPRENTICE_WAGE,
+  DAY_SECONDS,
+  ITEMS,
+  MASTERY_CRAFTS,
+  MASTERY_SKILL_GAP,
+  QUALITY_NAMES,
+  QUALITY_PRICE,
+  RECIPES,
+  RECIPE_BY_ID,
+  SHOP,
+  STATION_POS,
+  UPGRADES,
+  type ItemId,
+  type Quality,
+  type RecipeDef,
+  type StationId,
+  type UpgradeId,
+} from './data';
+
+export type Rng = () => number;
+
+export type WorkerState = 'idle' | 'walking' | 'working' | 'minigame';
+
+export interface Worker {
+  id: number;
+  name: string;
+  isPlayer: boolean;
+  level: number;
+  xp: number;
+  x: number;
+  y: number;
+  state: WorkerState;
+  jobId: number | null;
+}
+
+export interface Job {
+  id: number;
+  recipeId: string;
+  /** Player asked to forge by hand even though the recipe is mastered. */
+  manual: boolean;
+  workerId: number | null;
+  stepIndex: number;
+  progress: number;
+  /** Quality decided at the forging step (mini-game or auto roll). */
+  quality: Quality | null;
+  spoiled: boolean;
+}
+
+export interface Order {
+  id: number;
+  item: ItemId;
+  qty: number;
+  minQuality: Quality;
+  reward: number;
+  expiresAt: number;
+}
+
+export interface GameState {
+  version: 1;
+  time: number;
+  coins: number;
+  knowledge: number;
+  /** Key = item id, or `${itemId}@${quality}` for items with quality. */
+  inv: Record<string, number>;
+  unlocked: string[];
+  upgrades: UpgradeId[];
+  workers: Worker[];
+  jobs: Job[];
+  orders: Order[];
+  /** Good crafts per recipe, drives mastery. */
+  mastery: Record<string, number>;
+  /** Items crafted at least once (first craft gives knowledge). */
+  crafted: ItemId[];
+  log: string[];
+  nextId: number;
+  paidDays: number;
+  nextOrderAt: number;
+}
+
+const WALK_SPEED = 3; // tiles per second
+const ORDER_EVERY = 25;
+const ORDER_TTL = 180;
+const MAX_ORDERS = 3;
+
+export function newGame(): GameState {
+  return {
+    version: 1,
+    time: 0,
+    coins: 60,
+    knowledge: 0,
+    inv: { copper_ore: 6, coal: 4, wood: 2 },
+    unlocked: RECIPES.filter((r) => r.unlockCost === 0).map((r) => r.id),
+    upgrades: [],
+    workers: [makeWorker(1, 'Вы', true)],
+    jobs: [],
+    orders: [],
+    mastery: {},
+    crafted: [],
+    log: ['Вы открыли кузню. Купите руду и уголь, переплавьте их в слитки.'],
+    nextId: 2,
+    paidDays: 0,
+    nextOrderAt: 8,
+  };
+}
+
+function makeWorker(id: number, name: string, isPlayer: boolean): Worker {
+  const home = standSpot('storage');
+  return { id, name, isPlayer, level: 1, xp: 0, x: home.x, y: home.y, state: 'idle', jobId: null };
+}
+
+/** The tile in front of a station where a worker stands. */
+export function standSpot(station: StationId) {
+  const p = STATION_POS[station];
+  return { x: p.x, y: p.y + 1 };
+}
+
+// ---------- helpers ----------
+
+export function invKey(item: ItemId, q?: Quality) {
+  return ITEMS[item].hasQuality ? `${item}@${q ?? 1}` : item;
+}
+
+export function parseKey(key: string): { item: ItemId; quality?: Quality } {
+  const [item, q] = key.split('@');
+  return { item: item as ItemId, quality: q === undefined ? undefined : (Number(q) as Quality) };
+}
+
+export function count(s: GameState, item: ItemId) {
+  return Object.entries(s.inv)
+    .filter(([k]) => parseKey(k).item === item)
+    .reduce((a, [, n]) => a + n, 0);
+}
+
+function add(s: GameState, key: string, n: number) {
+  s.inv[key] = (s.inv[key] ?? 0) + n;
+  if (s.inv[key] <= 0) delete s.inv[key];
+}
+
+function log(s: GameState, msg: string) {
+  s.log.unshift(msg);
+  if (s.log.length > 30) s.log.length = 30;
+}
+
+export function xpForNext(level: number) {
+  return 50 * level;
+}
+
+export function hasInputs(s: GameState, r: RecipeDef) {
+  return Object.entries(r.inputs).every(([item, n]) => count(s, item as ItemId) >= (n ?? 0));
+}
+
+export function isMastered(s: GameState, w: Worker, r: RecipeDef) {
+  if (r.level === 0) return true;
+  return (s.mastery[r.id] ?? 0) >= MASTERY_CRAFTS || w.level >= r.level + MASTERY_SKILL_GAP;
+}
+
+export function needsMinigame(s: GameState, w: Worker, job: Job) {
+  const r = RECIPE_BY_ID[job.recipeId];
+  if (!w.isPlayer || r.level === 0) return false;
+  return job.manual || !isMastered(s, w, r);
+}
+
+export function stepTime(s: GameState, r: RecipeDef, i: number) {
+  const step = r.steps[i];
+  const fast = step.station === 'forge' && s.upgrades.includes('bellows');
+  return fast ? step.time * 0.75 : step.time;
+}
+
+export function canUnlock(s: GameState, r: RecipeDef) {
+  if (s.unlocked.includes(r.id)) return false;
+  if (r.requires && !s.upgrades.includes(r.requires)) return false;
+  if (r.after && !s.unlocked.includes(r.after)) return false;
+  return s.knowledge >= r.unlockCost;
+}
+
+/** Score 0..1 from the mini-game to a quality grade. */
+export function scoreToQuality(score: number): Quality {
+  if (score < 0.3) return 0;
+  if (score < 0.55) return 1;
+  if (score < 0.75) return 2;
+  if (score < 0.92) return 3;
+  return 4;
+}
+
+/** Quality when a worker forges on their own. */
+export function autoQuality(w: Worker, r: RecipeDef, rng: Rng): Quality {
+  const gap = w.level - r.level;
+  const roll = 1 + gap * 0.5 + (rng() * 1.6 - 0.7);
+  return Math.max(0, Math.min(gap >= 2 ? 4 : 3, Math.round(roll))) as Quality;
+}
+
+// ---------- player actions ----------
+
+export function buy(s: GameState, item: ItemId, n: number) {
+  const price = SHOP[item];
+  if (price === undefined || s.coins < price * n) return false;
+  s.coins -= price * n;
+  add(s, item, n);
+  return true;
+}
+
+export function sell(s: GameState, key: string, n = 1) {
+  if ((s.inv[key] ?? 0) < n) return false;
+  const { item, quality } = parseKey(key);
+  const mult = quality === undefined ? 1 : QUALITY_PRICE[quality];
+  const gain = Math.max(1, Math.round(ITEMS[item].price * mult)) * n;
+  add(s, key, -n);
+  s.coins += gain;
+  return true;
+}
+
+/** Queue a craft. Inputs are taken from the store right away. */
+export function enqueue(s: GameState, recipeId: string, manual = false) {
+  const r = RECIPE_BY_ID[recipeId];
+  if (!r || !s.unlocked.includes(recipeId) || !hasInputs(s, r)) return false;
+  for (const [item, n] of Object.entries(r.inputs)) takeAny(s, item as ItemId, n ?? 0);
+  s.jobs.push({
+    id: s.nextId++,
+    recipeId,
+    manual,
+    workerId: null,
+    stepIndex: 0,
+    progress: 0,
+    quality: null,
+    spoiled: false,
+  });
+  return true;
+}
+
+/** Remove n of an item, lowest quality first. */
+function takeAny(s: GameState, item: ItemId, n: number) {
+  const keys = Object.keys(s.inv)
+    .filter((k) => parseKey(k).item === item)
+    .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
+  for (const k of keys) {
+    const t = Math.min(n, s.inv[k]);
+    add(s, k, -t);
+    n -= t;
+    if (n === 0) return;
+  }
+}
+
+/** Cancel a job not yet started; inputs go back to the store. */
+export function cancelJob(s: GameState, jobId: number) {
+  const job = s.jobs.find((j) => j.id === jobId);
+  if (!job || job.workerId !== null) return false;
+  for (const [item, n] of Object.entries(RECIPE_BY_ID[job.recipeId].inputs)) add(s, item, n ?? 0);
+  s.jobs = s.jobs.filter((j) => j !== job);
+  return true;
+}
+
+export function unlock(s: GameState, recipeId: string) {
+  const r = RECIPE_BY_ID[recipeId];
+  if (!r || !canUnlock(s, r)) return false;
+  s.knowledge -= r.unlockCost;
+  s.unlocked.push(r.id);
+  log(s, `Открыт чертёж: ${r.name}.`);
+  return true;
+}
+
+export function buyUpgrade(s: GameState, id: UpgradeId) {
+  const u = UPGRADES.find((x) => x.id === id)!;
+  const repeatable = id === 'apprentice';
+  if (s.coins < u.cost || (!repeatable && s.upgrades.includes(id))) return false;
+  if (id === 'apprentice' && s.workers.length >= 3) return false;
+  s.coins -= u.cost;
+  if (id === 'apprentice') {
+    const names = ['Тимофей', 'Ярослава', 'Прохор'];
+    const name = names[(s.workers.length - 1) % names.length];
+    s.workers.push(makeWorker(s.nextId++, name, false));
+    log(s, `${name} теперь работает в кузне.`);
+  } else {
+    s.upgrades.push(id);
+    log(s, `Куплено: ${u.name}.`);
+  }
+  return true;
+}
+
+export function fulfill(s: GameState, orderId: number) {
+  const o = s.orders.find((x) => x.id === orderId);
+  if (!o) return false;
+  const keys = Object.keys(s.inv)
+    .filter((k) => {
+      const p = parseKey(k);
+      return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
+    })
+    .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
+  const have = keys.reduce((a, k) => a + s.inv[k], 0);
+  if (have < o.qty) return false;
+  let need = o.qty;
+  for (const k of keys) {
+    const t = Math.min(need, s.inv[k]);
+    add(s, k, -t);
+    need -= t;
+    if (need === 0) break;
+  }
+  s.coins += o.reward;
+  s.knowledge += 1;
+  s.orders = s.orders.filter((x) => x !== o);
+  log(s, `Заказ выполнен: +${o.reward} монет, +1 знание.`);
+  return true;
+}
+
+/** Called by the UI when the forging mini-game ends. score is 0..1. */
+export function finishMinigame(s: GameState, workerId: number, score: number) {
+  const w = s.workers.find((x) => x.id === workerId);
+  const job = w && s.jobs.find((j) => j.id === w.jobId);
+  if (!w || !job || w.state !== 'minigame') return;
+  job.quality = scoreToQuality(score);
+  advanceStep(s, w, job);
+}
+
+// ---------- simulation ----------
+
+export function tick(s: GameState, dt: number, rng: Rng = Math.random) {
+  s.time += dt;
+  payWages(s);
+  updateOrders(s, rng);
+  for (const w of s.workers) stepWorker(s, w, dt, rng);
+}
+
+function payWages(s: GameState) {
+  const day = Math.floor(s.time / DAY_SECONDS);
+  if (day <= s.paidDays) return;
+  s.paidDays = day;
+  const n = s.workers.filter((w) => !w.isPlayer).length;
+  if (n === 0) return;
+  const wage = n * APPRENTICE_WAGE;
+  s.coins -= wage;
+  log(s, `День ${day}: жалованье подмастерьям −${wage} монет.`);
+}
+
+function updateOrders(s: GameState, rng: Rng) {
+  const before = s.orders.length;
+  s.orders = s.orders.filter((o) => o.expiresAt > s.time);
+  if (s.orders.length < before) log(s, 'Заказчик не дождался и ушёл.');
+  if (s.time < s.nextOrderAt) return;
+  s.nextOrderAt = s.time + ORDER_EVERY;
+  if (s.orders.length >= MAX_ORDERS) return;
+  const pool = RECIPES.filter((r) => s.unlocked.includes(r.id) && ITEMS[r.output].hasQuality);
+  if (pool.length === 0) return;
+  const r = pool[Math.floor(rng() * pool.length)];
+  const qty = 1 + Math.floor(rng() * 3);
+  const minQuality: Quality = rng() < 0.3 ? 2 : 1;
+  const reward = Math.round(ITEMS[r.output].price * qty * (minQuality === 2 ? 2 : 1.5));
+  s.orders.push({ id: s.nextId++, item: r.output, qty, minQuality, reward, expiresAt: s.time + ORDER_TTL });
+  log(s, `Новый заказ: ${ITEMS[r.output].name} × ${qty}.`);
+}
+
+function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
+  if (w.state === 'minigame') return;
+  let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+  if (!job) {
+    job = s.jobs.find((j) => j.workerId === null && (w.isPlayer || !j.manual));
+    if (!job) {
+      w.jobId = null;
+      w.state = 'idle';
+      walkTo(w, standSpot('storage'), dt);
+      return;
+    }
+    job.workerId = w.id;
+    w.jobId = job.id;
+  }
+  const r = RECIPE_BY_ID[job.recipeId];
+  const step = r.steps[job.stepIndex];
+  if (!walkTo(w, standSpot(step.station), dt)) {
+    w.state = 'walking';
+    return;
+  }
+  if (step.forging && job.quality === null && needsMinigame(s, w, job)) {
+    w.state = 'minigame';
+    return;
+  }
+  w.state = 'working';
+  job.progress += dt;
+  if (job.progress < stepTime(s, r, job.stepIndex)) return;
+  if (step.forging && job.quality === null) {
+    if (!w.isPlayer && r.level > w.level && rng() < 0.3) job.spoiled = true;
+    job.quality = autoQuality(w, r, rng);
+  }
+  advanceStep(s, w, job);
+}
+
+/** Returns true when the worker stands on the target. */
+function walkTo(w: Worker, to: { x: number; y: number }, dt: number) {
+  const dx = to.x - w.x;
+  const dy = to.y - w.y;
+  const d = Math.hypot(dx, dy);
+  const stepLen = WALK_SPEED * dt;
+  if (d <= stepLen) {
+    w.x = to.x;
+    w.y = to.y;
+    return true;
+  }
+  w.x += (dx / d) * stepLen;
+  w.y += (dy / d) * stepLen;
+  return false;
+}
+
+function advanceStep(s: GameState, w: Worker, job: Job) {
+  const r = RECIPE_BY_ID[job.recipeId];
+  job.stepIndex += 1;
+  job.progress = 0;
+  w.state = 'working';
+  if (job.stepIndex < r.steps.length) return;
+  finishJob(s, w, job, r);
+}
+
+function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
+  s.jobs = s.jobs.filter((j) => j !== job);
+  w.jobId = null;
+  w.state = 'idle';
+  if (job.spoiled) {
+    log(s, `${w.name}: брак, ${r.name} не получился. Рецепт ему пока не по силам.`);
+    return;
+  }
+  const q = job.quality ?? 1;
+  add(s, invKey(r.output, q), r.qty);
+  const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
+  log(s, `${w.name}: готово — ${r.name}${qText}.`);
+  if (r.level > 0 && q >= 1) s.mastery[r.id] = (s.mastery[r.id] ?? 0) + 1;
+  if (!s.crafted.includes(r.output)) {
+    s.crafted.push(r.output);
+    s.knowledge += 2;
+    log(s, `Первое изделие «${r.name}»: +2 знания.`);
+  }
+  gainXp(s, w, 5 + 10 * r.level);
+}
+
+function gainXp(s: GameState, w: Worker, xp: number) {
+  w.xp += xp;
+  while (w.xp >= xpForNext(w.level)) {
+    w.xp -= xpForNext(w.level);
+    w.level += 1;
+    log(s, `${w.name}: навык ковки вырос до ${w.level}.`);
+  }
+}
+
+// ---------- save / load ----------
+
+const SAVE_KEY = 'kuznya-save-v1';
+
+export function save(s: GameState) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+}
+
+export function load(): GameState {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw) as GameState;
+      if (s.version === 1) {
+        // A mini-game in progress is not saved: restart that step.
+        for (const w of s.workers) if (w.state === 'minigame') w.state = 'walking';
+        return s;
+      }
+    }
+  } catch {
+    // corrupt save: start fresh
+  }
+  return newGame();
+}
+
+export function resetSave() {
+  localStorage.removeItem(SAVE_KEY);
+}

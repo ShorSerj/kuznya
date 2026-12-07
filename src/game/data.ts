@@ -1,0 +1,191 @@
+// Static game data: items, stations, recipes, shop prices, upgrades.
+// Numbers are first-pass placeholders, to be tuned by playtesting.
+
+export type ItemId =
+  | 'copper_ore'
+  | 'tin'
+  | 'coal'
+  | 'wood'
+  | 'copper_ingot'
+  | 'bronze_ingot'
+  | 'nails'
+  | 'horseshoe'
+  | 'knife'
+  | 'axe';
+
+export type StationId = 'forge' | 'anvil' | 'workbench' | 'storage';
+
+export interface ItemDef {
+  id: ItemId;
+  name: string;
+  /** Base sell price at "Обычное" quality, coins. */
+  price: number;
+  /** Raw materials and ingots have no quality. */
+  hasQuality: boolean;
+}
+
+export const ITEMS: Record<ItemId, ItemDef> = {
+  copper_ore: { id: 'copper_ore', name: 'Медная руда', price: 1, hasQuality: false },
+  tin: { id: 'tin', name: 'Олово', price: 3, hasQuality: false },
+  coal: { id: 'coal', name: 'Уголь', price: 1, hasQuality: false },
+  wood: { id: 'wood', name: 'Дерево', price: 1, hasQuality: false },
+  copper_ingot: { id: 'copper_ingot', name: 'Медный слиток', price: 5, hasQuality: false },
+  bronze_ingot: { id: 'bronze_ingot', name: 'Бронзовый слиток', price: 18, hasQuality: false },
+  nails: { id: 'nails', name: 'Гвозди (10 шт.)', price: 8, hasQuality: true },
+  horseshoe: { id: 'horseshoe', name: 'Подкова', price: 12, hasQuality: true },
+  knife: { id: 'knife', name: 'Нож', price: 25, hasQuality: true },
+  axe: { id: 'axe', name: 'Топор', price: 70, hasQuality: true },
+};
+
+export const QUALITY_NAMES = ['Плохое', 'Обычное', 'Хорошее', 'Отличное', 'Шедевр'] as const;
+export const QUALITY_PRICE = [0.6, 1, 1.3, 1.7, 2.5] as const;
+export type Quality = 0 | 1 | 2 | 3 | 4;
+
+export interface StepDef {
+  station: StationId;
+  /** Seconds of work at the station when done automatically. */
+  time: number;
+  /** The forging step: may become a mini-game. */
+  forging?: boolean;
+}
+
+export interface RecipeDef {
+  id: string;
+  name: string;
+  output: ItemId;
+  qty: number;
+  inputs: Partial<Record<ItemId, number>>;
+  steps: StepDef[];
+  /** Recipe difficulty, compared to the smith's forging skill. 0 = smelting, never a mini-game. */
+  level: number;
+  /** Knowledge points to unlock; 0 = known from the start. */
+  unlockCost: number;
+  /** Required upgrade, if any. */
+  requires?: UpgradeId;
+  /** Required recipe unlocked first, if any. */
+  after?: string;
+}
+
+export const RECIPES: RecipeDef[] = [
+  {
+    id: 'copper_ingot',
+    name: 'Медный слиток',
+    output: 'copper_ingot',
+    qty: 1,
+    inputs: { copper_ore: 2, coal: 1 },
+    steps: [{ station: 'forge', time: 10 }],
+    level: 0,
+    unlockCost: 0,
+  },
+  {
+    id: 'nails',
+    name: 'Гвозди',
+    output: 'nails',
+    qty: 1,
+    inputs: { copper_ingot: 1 },
+    steps: [{ station: 'anvil', time: 8, forging: true }],
+    level: 1,
+    unlockCost: 0,
+  },
+  {
+    id: 'horseshoe',
+    name: 'Подкова',
+    output: 'horseshoe',
+    qty: 1,
+    inputs: { copper_ingot: 1 },
+    steps: [{ station: 'anvil', time: 15, forging: true }],
+    level: 1,
+    unlockCost: 0,
+  },
+  {
+    id: 'knife',
+    name: 'Нож',
+    output: 'knife',
+    qty: 1,
+    inputs: { copper_ingot: 1, wood: 1 },
+    steps: [
+      { station: 'anvil', time: 15, forging: true },
+      { station: 'workbench', time: 10 },
+    ],
+    level: 2,
+    unlockCost: 3,
+  },
+  {
+    id: 'bronze_ingot',
+    name: 'Бронзовый слиток',
+    output: 'bronze_ingot',
+    qty: 1,
+    inputs: { copper_ingot: 2, tin: 1 },
+    steps: [{ station: 'forge', time: 20 }],
+    level: 0,
+    unlockCost: 5,
+    requires: 'bellows',
+  },
+  {
+    id: 'axe',
+    name: 'Топор',
+    output: 'axe',
+    qty: 1,
+    inputs: { bronze_ingot: 2, wood: 1 },
+    steps: [
+      { station: 'anvil', time: 25, forging: true },
+      { station: 'workbench', time: 15 },
+    ],
+    level: 3,
+    unlockCost: 5,
+    after: 'bronze_ingot',
+  },
+];
+
+export const RECIPE_BY_ID: Record<string, RecipeDef> = Object.fromEntries(
+  RECIPES.map((r) => [r.id, r]),
+);
+
+/** Merchant buy prices, coins per unit. */
+export const SHOP: Partial<Record<ItemId, number>> = {
+  copper_ore: 2,
+  coal: 1,
+  wood: 1,
+  tin: 4,
+};
+
+export type UpgradeId = 'bellows' | 'apprentice';
+
+export interface UpgradeDef {
+  id: UpgradeId;
+  name: string;
+  desc: string;
+  cost: number;
+}
+
+export const UPGRADES: UpgradeDef[] = [
+  {
+    id: 'bellows',
+    name: 'Меха для горна',
+    desc: 'Горн жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
+    cost: 150,
+  },
+  {
+    id: 'apprentice',
+    name: 'Нанять подмастерье',
+    desc: 'Работает сам по очереди заказов. Плата 5 монет в день.',
+    cost: 100,
+  },
+];
+
+/** Station tile positions in the workshop grid (12 x 8). */
+export const STATION_POS: Record<StationId, { x: number; y: number }> = {
+  forge: { x: 2, y: 2 },
+  anvil: { x: 5, y: 3 },
+  workbench: { x: 9, y: 2 },
+  storage: { x: 9, y: 5 },
+};
+
+export const GRID_W = 12;
+export const GRID_H = 8;
+export const DAY_SECONDS = 60;
+export const APPRENTICE_WAGE = 5;
+/** A recipe counts as mastered after this many good crafts. */
+export const MASTERY_CRAFTS = 5;
+/** ...or when the smith's skill is this far above the recipe level. */
+export const MASTERY_SKILL_GAP = 2;
