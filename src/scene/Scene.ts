@@ -3,6 +3,7 @@
 
 import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { GRID_H, GRID_W, RECIPE_BY_ID, STATION_POS, type StationId } from '../game/data';
+import { playStrike, setForgeLevel } from '../audio/sound';
 import { count, stepTime, tick, type GameState, type Worker } from '../game/state';
 import { getState } from '../game/store';
 import {
@@ -162,6 +163,7 @@ export async function createScene(host: HTMLElement) {
     forgeLight.alpha = (forgeBusy ? 0.42 : 0.24) * flicker;
     forgeCore.alpha = (forgeBusy ? 0.6 : 0.35) * flicker;
     anvilLight.alpha = anvilBusy ? 0.28 * flicker : 0;
+    setForgeLevel(forgeBusy ? 1 : 0);
 
     smokeT -= dt;
     if (smokeT <= 0) {
@@ -179,6 +181,7 @@ export async function createScene(host: HTMLElement) {
       if (sp.update(w, s, dt)) {
         const p = strikeAt();
         fx.sparks(p.x, p.y, 10);
+        playStrike('good', w.isPlayer ? 0.5 : 0.3);
       }
     }
     for (const [id, sp] of sprites) {

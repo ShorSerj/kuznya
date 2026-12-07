@@ -20,6 +20,7 @@ import {
   type StationId,
   type UpgradeId,
 } from './data';
+import { emit } from './events';
 
 export type Rng = () => number;
 
@@ -210,6 +211,7 @@ export function sell(s: GameState, key: string, n = 1) {
   const gain = Math.max(1, Math.round(ITEMS[item].price * mult)) * n;
   add(s, key, -n);
   s.coins += gain;
+  emit({ type: 'coins', amount: gain });
   return true;
 }
 
@@ -259,6 +261,7 @@ export function unlock(s: GameState, recipeId: string) {
   s.knowledge -= r.unlockCost;
   s.unlocked.push(r.id);
   log(s, `Открыт чертёж: ${r.name}.`);
+  emit({ type: 'unlock' });
   return true;
 }
 
@@ -302,6 +305,7 @@ export function fulfill(s: GameState, orderId: number) {
   s.knowledge += 1;
   s.orders = s.orders.filter((x) => x !== o);
   log(s, `Заказ выполнен: +${o.reward} монет, +1 знание.`);
+  emit({ type: 'coins', amount: o.reward });
   return true;
 }
 
@@ -337,7 +341,10 @@ function payWages(s: GameState) {
 function updateOrders(s: GameState, rng: Rng) {
   const before = s.orders.length;
   s.orders = s.orders.filter((o) => o.expiresAt > s.time);
-  if (s.orders.length < before) log(s, 'Заказчик не дождался и ушёл.');
+  if (s.orders.length < before) {
+    log(s, 'Заказчик не дождался и ушёл.');
+    emit({ type: 'orderLost' });
+  }
   if (s.time < s.nextOrderAt) return;
   s.nextOrderAt = s.time + ORDER_EVERY;
   if (s.orders.length >= MAX_ORDERS) return;
@@ -349,6 +356,7 @@ function updateOrders(s: GameState, rng: Rng) {
   const reward = Math.round(ITEMS[r.output].price * qty * (minQuality === 2 ? 2 : 1.5));
   s.orders.push({ id: s.nextId++, item: r.output, qty, minQuality, reward, expiresAt: s.time + ORDER_TTL });
   log(s, `Новый заказ: ${ITEMS[r.output].name} × ${qty}.`);
+  emit({ type: 'order' });
 }
 
 function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
@@ -414,6 +422,7 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
   s.jobs = s.jobs.filter((j) => j !== job);
   w.jobId = null;
   w.state = 'idle';
+  emit({ type: 'jobDone', station: r.steps[r.steps.length - 1].station, spoiled: job.spoiled });
   if (job.spoiled) {
     log(s, `${w.name}: брак, ${r.name} не получился. Рецепт ему пока не по силам.`);
     return;
@@ -437,6 +446,7 @@ function gainXp(s: GameState, w: Worker, xp: number) {
     w.xp -= xpForNext(w.level);
     w.level += 1;
     log(s, `${w.name}: навык ковки вырос до ${w.level}.`);
+    emit({ type: 'levelUp' });
   }
 }
 
