@@ -9,7 +9,8 @@ const pick = <T,>(r: () => number, xs: readonly T[]) => xs[Math.floor(r() * xs.l
 
 // ---------- floor and back wall ----------
 
-export function floorArt(gw: number, gh: number, forge: { x: number; y: number }) {
+/** forges: centre x and front edge y of each forge, in tiles, for soot marks. */
+export function floorArt(gw: number, gh: number, forges: { x: number; y: number }[]) {
   const W = gw * ART_TILE;
   const H = gh * ART_TILE;
   const p = new Painter(W, H);
@@ -63,13 +64,15 @@ export function floorArt(gw: number, gh: number, forge: { x: number; y: number }
   for (let i = 0; i < W * H * 0.01; i++) {
     p.px(Math.floor(r() * W), ART_TILE + Math.floor(r() * (H - ART_TILE)), pick(r, ['#6e6255', '#3e3630', '#7a6a58']));
   }
-  // soot around the forge
-  const fx = (forge.x + 0.5) * ART_TILE;
-  const fy = (forge.y + 1) * ART_TILE;
-  for (let i = 0; i < 500; i++) {
-    const a = r() * Math.PI * 2;
-    const d = Math.pow(r(), 1.6) * 40;
-    p.px(Math.round(fx + Math.cos(a) * d), Math.round(fy + Math.sin(a) * d * 0.6), 'rgba(20,14,10,0.35)');
+  // soot around each forge
+  for (const forge of forges) {
+    const fx = forge.x * ART_TILE;
+    const fy = forge.y * ART_TILE;
+    for (let i = 0; i < 500; i++) {
+      const a = r() * Math.PI * 2;
+      const d = Math.pow(r(), 1.6) * 40;
+      p.px(Math.round(fx + Math.cos(a) * d), Math.round(fy + Math.sin(a) * d * 0.6), 'rgba(20,14,10,0.35)');
+    }
   }
 
   // back wall: vertical planks under a beam
@@ -290,5 +293,39 @@ export function storageArt(s: StockView) {
     const y = 31 - Math.floor(i / 2) * 2;
     p.box(x - 4, y, 5, 3, PAL.copper, PAL.copperDark);
   }
+  return p.texture();
+}
+
+/** Colours of each material's pile in a resource storage. */
+const BIN_COLORS: Record<string, string[]> = {
+  copper_ore: [PAL.copper, PAL.copperDark, '#6b5a4c', '#a0603a'],
+  tin: ['#a9b0b6', '#d4d9dd', '#6c7177'],
+  coal: ['#1b1715', '#2b2522', '#383230'],
+  wood: [PAL.woodLight, PAL.wood, PAL.woodDark],
+  copper_ingot: [PAL.copper, PAL.copperDark, '#e8a46a'],
+  bronze_ingot: [PAL.bronze, '#7a5e26', '#d8b46a'],
+};
+
+/** Open bin for one material, 18 x 20; the pile grows with how full it is (0..1). */
+export function binArt(item: string, fill: number) {
+  const p = new Painter(18, 20);
+  const r = seeded(item.length * 13 + 1);
+  const colors = BIN_COLORS[item] ?? [PAL.stone];
+  // back wall of the bin
+  p.box(1, 6, 16, 6, PAL.woodDark);
+  // the pile, drawn before the front boards
+  const f = Math.max(0, Math.min(1, fill));
+  const n = f > 0 ? Math.round(14 + f * 70) : 0;
+  for (let i = 0; i < n; i++) {
+    const dx = (r() - 0.5) * 13;
+    const h = Math.max(1, (1 - Math.abs(dx) / 7) * (2 + f * 8));
+    p.px(Math.round(9 + dx), Math.round(13 - r() * h), pick(r, colors));
+  }
+  // front boards
+  p.box(0, 12, 18, 8, PAL.wood);
+  p.rect(1, 13, 16, 1, PAL.woodLight);
+  p.rect(1, 16, 16, 1, PAL.woodDark);
+  // a sample of the material on the front, like a sign
+  p.box(7, 14, 4, 4, colors[0]);
   return p.texture();
 }

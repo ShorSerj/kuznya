@@ -18,6 +18,7 @@ import { act, getSelected, select } from '../game/store';
 const STATE_TEXT: Record<Worker['state'], string> = {
   idle: 'без дела',
   walking: 'идёт',
+  waiting: 'ждёт свободное место',
   working: 'работает',
   minigame: 'ждёт вас',
 };

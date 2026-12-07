@@ -1,7 +1,8 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { newGame, resetSave } from '../game/state';
-import { replaceState, useGame } from '../game/store';
+import { getMode, replaceState, setMode, useGame } from '../game/store';
+import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
 import { SidePanel } from './Panels';
@@ -25,6 +26,24 @@ export function App() {
       destroy?.();
     };
   }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMode(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const mode = getMode();
+  const picked = mode?.type === 'move' && mode.uid !== null ? s.stations.find((x) => x.uid === mode.uid) : undefined;
+  const modeText =
+    mode?.type === 'build'
+      ? `Стройка: ${STATION_DEFS[mode.kind].name} — кликните место на полу`
+      : mode?.type === 'move'
+        ? picked
+          ? `Куда поставить: ${STATION_DEFS[picked.kind].name}? Правый клик — вернуть`
+          : 'Перестановка: кликните оборудование'
+        : null;
 
   const smith = s.workers.find((w) => w.isPlayer && w.state === 'minigame');
   const job = smith && s.jobs.find((j) => j.id === smith.jobId);
@@ -53,7 +72,17 @@ export function App() {
       <ResourceBar s={s} />
       <main className="layout">
         <section className="stage">
-          <div ref={host} className="canvas-host" />
+          <div className="canvas-host">
+            <div ref={host} />
+            {modeText && (
+              <div className="mode-banner">
+                {modeText}
+                <button className="small" onClick={() => setMode(null)}>
+                  Готово (Esc)
+                </button>
+              </div>
+            )}
+          </div>
           <QueuePanel s={s} />
           <ul className="log">
             {s.log.slice(0, 6).map((l, i) => (

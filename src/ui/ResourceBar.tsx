@@ -2,8 +2,8 @@
 // count per resource, with a short +/- flash when a number changes.
 
 import { useEffect, useRef, useState } from 'react';
-import { DAY_SECONDS, ITEMS, type ItemId } from '../game/data';
-import { count, type GameState } from '../game/state';
+import { DAY_SECONDS, ITEMS, MATERIALS } from '../game/data';
+import { count, storageCap, type GameState } from '../game/state';
 
 // 10x10 pixel icons. Letters map to colours in each icon's palette, '.' is empty.
 type Icon = { rows: string[]; pal: Record<string, string> };
@@ -148,7 +148,7 @@ function PixelIcon({ icon }: { icon: Icon }) {
   );
 }
 
-function Resource({ id, label, value }: { id: string; label: string; value: number }) {
+function Resource({ id, label, value, cap }: { id: string; label: string; value: number; cap?: number }) {
   const prev = useRef(value);
   const [delta, setDelta] = useState<{ n: number; key: number } | null>(null);
   useEffect(() => {
@@ -163,6 +163,7 @@ function Resource({ id, label, value }: { id: string; label: string; value: numb
     <div className={`res ${value < 0 ? 'res-neg' : ''}`} title={label}>
       <PixelIcon icon={ICONS[id]} />
       <b>{value}</b>
+      {cap !== undefined && <small className={value >= cap ? 'res-full' : ''}>/{cap}</small>}
       {delta && (
         <span key={delta.key} className={`res-delta ${delta.n > 0 ? 'up' : 'down'}`}>
           {delta.n > 0 ? `+${delta.n}` : delta.n}
@@ -172,7 +173,6 @@ function Resource({ id, label, value }: { id: string; label: string; value: numb
   );
 }
 
-const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot'];
 
 export function ResourceBar({ s }: { s: GameState }) {
   return (
@@ -181,7 +181,13 @@ export function ResourceBar({ s }: { s: GameState }) {
       <Resource id="knowledge" label="Знания" value={s.knowledge} />
       <span className="res-sep" />
       {MATERIALS.map((id) => (
-        <Resource key={id} id={id} label={ITEMS[id].name} value={count(s, id)} />
+        <Resource
+          key={id}
+          id={id}
+          label={`${ITEMS[id].name}: место на складе ${storageCap(s, id)}`}
+          value={count(s, id)}
+          cap={storageCap(s, id)}
+        />
       ))}
       <span className="res-sep" />
       <div className="res res-day" title="День">

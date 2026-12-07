@@ -2,6 +2,7 @@
 // React re-renders at most a few times a second via useGame().
 
 import { useSyncExternalStore } from 'react';
+import type { ItemId, StationKind } from './data';
 import { load, save, type GameState } from './state';
 
 let state: GameState = load();
@@ -60,5 +61,24 @@ export function getSelected() {
 
 export function select(id: number | null) {
   selected = id;
+  notify();
+}
+
+// ---------- workshop edit mode (UI state) ----------
+
+/** Placing a new station, or moving one (uid null = nothing picked up yet). */
+export type EditMode =
+  | { type: 'build'; kind: StationKind; item?: ItemId }
+  | { type: 'move'; uid: number | null }
+  | null;
+
+let mode: EditMode = null;
+
+export function getMode() {
+  return mode;
+}
+
+export function setMode(m: EditMode) {
+  mode = m;
   notify();
 }

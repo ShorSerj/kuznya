@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  buy, buyUpgrade, enqueue, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
+  build, buy, buyUpgrade, canPlace, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
   reassignJob, sell, tick, unlock,
   type GameState,
 } from './state';
@@ -171,5 +171,87 @@ describe('personal queues', () => {
     enqueue(s, 'nails', false, s.workers[0].id);
     expect(reassignJob(s, s.jobs[1].id, appr.id)).toBe(true);
     expect(queueOf(s, appr.id)).toHaveLength(1);
+  });
+});
+
+describe('workshop layout and bookings', () => {
+  it('only one smith works at a station; the other waits for it', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    const [player, appr] = s.workers;
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 2;
+    enqueue(s, 'nails', false, player.id);
+    enqueue(s, 'nails', false, appr.id);
+    run(s, 4);
+    const states = [player.state, appr.state].sort();
+    expect(states).toEqual(['waiting', 'working']);
+    const anvils = new Set(s.jobs.map((j) => j.stationUid).filter((u) => u !== null));
+    expect(anvils.size).toBe(1);
+    run(s, 20);
+    expect(s.inv['nails@1'] ?? 0).toBeGreaterThan(0);
+    expect(s.jobs.length).toBe(0);
+  });
+
+  it('with a second anvil both smiths forge at once', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    expect(build(s, 'anvil', 2, 5)).toBe(true);
+    const [player, appr] = s.workers;
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 2;
+    enqueue(s, 'nails', false, player.id);
+    enqueue(s, 'nails', false, appr.id);
+    run(s, 4);
+    expect(player.state).toBe('working');
+    expect(appr.state).toBe('working');
+    expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
+  });
+
+  it('checks placement: no overlap, room in front, inside the walls', () => {
+    const s = newGame();
+    s.coins = 1000;
+    expect(canPlace(s, 'anvil', 6, 3)).toBe(false); // on the anvil
+    expect(canPlace(s, 'anvil', 6, 2)).toBe(false); // its front row is the anvil
+    expect(canPlace(s, 'anvil', 6, 4)).toBe(false); // on the anvil's standing spot
+    expect(canPlace(s, 'anvil', 0, 0)).toBe(false); // back wall
+    expect(canPlace(s, 'anvil', 0, 8)).toBe(false); // no room in front
+    expect(canPlace(s, 'anvil', 7, 3)).toBe(true); // next to it
+    expect(build(s, 'forge', 13, 4)).toBe(false); // 2 wide, sticks out
+  });
+
+  it('moves and takes down equipment, but not while in use or the last one', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const anvil = s.stations.find((x) => x.kind === 'anvil')!;
+    expect(moveStation(s, anvil.uid, 1, 6)).toBe(true);
+    expect(anvil).toMatchObject({ x: 1, y: 6 });
+    expect(removeStation(s, anvil.uid)).toBe(false); // last anvil
+    build(s, 'anvil', 4, 6);
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'nails');
+    run(s, 1);
+    const booked = s.jobs[0].stationUid!;
+    expect(moveStation(s, booked, 8, 6)).toBe(false);
+    expect(removeStation(s, booked)).toBe(false);
+    const free = s.stations.find((x) => x.kind === 'anvil' && x.uid !== booked)!;
+    const coins = s.coins;
+    expect(removeStation(s, free.uid)).toBe(true);
+    expect(s.coins).toBe(coins + 40);
+  });
+
+  it('storage limits buying; a resource storage adds room for its material', () => {
+    const s = newGame();
+    s.coins = 1000;
+    expect(storageCap(s, 'coal')).toBe(20);
+    expect(buy(s, 'coal', 16)).toBe(true);
+    expect(buy(s, 'coal', 1)).toBe(false);
+    expect(build(s, 'bin', 1, 6, 'coal')).toBe(true);
+    expect(storageCap(s, 'coal')).toBe(50);
+    expect(storageCap(s, 'wood')).toBe(20);
+    expect(buy(s, 'coal', 5)).toBe(true);
   });
 });
