@@ -1,11 +1,11 @@
 // Top-down workshop scene in PixiJS: pixel-art room, stations and smiths,
 // warm forge lighting, sparks and smoke. Also drives the simulation.
 
-import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
+import { Application, Container, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
 import { GRID_H, GRID_W, RECIPE_BY_ID, STATION_POS, type StationId } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
-import { count, stepTime, tick, type GameState, type Worker } from '../game/state';
-import { getState } from '../game/store';
+import { count, queueOf, stepTime, tick, type GameState, type Worker } from '../game/state';
+import { getSelected, getState, select } from '../game/store';
 import {
   anvilArt,
   floorArt,
@@ -175,10 +175,12 @@ export async function createScene(host: HTMLElement) {
       let sp = sprites.get(w.id);
       if (!sp) {
         sp = new SmithSprite(w, w.isPlayer ? frames.player : frames.hired, hammerTex);
+        const id = w.id;
+        sp.root.on('pointertap', () => select(id));
         sprites.set(w.id, sp);
         actors.addChild(sp.root);
       }
-      if (sp.update(w, s, dt)) {
+      if (sp.update(w, s, dt, getSelected() === w.id)) {
         const p = strikeAt();
         fx.sparks(p.x, p.y, 10);
         playStrike('good', w.isPlayer ? 0.5 : 0.3);
@@ -221,6 +223,7 @@ class SmithSprite {
   private body: Sprite;
   private hammer: Sprite;
   private bar = new Graphics();
+  private ring = new Graphics().ellipse(0, 0, 17, 7).stroke({ color: 0xff8a3d, width: 2, alpha: 0.9 });
   private name: Text;
   private walkT = 0;
   private swingT = 0;
@@ -240,13 +243,24 @@ class SmithSprite {
     this.name = new Text({ text: w.name, style: labelStyle(11) });
     this.name.anchor.set(0.5, 1);
     this.name.position.set(0, -52);
-    this.root.addChild(shadow, this.body, this.hammer, this.bar, this.name);
+    this.ring.visible = false;
+    this.root.addChild(shadow, this.ring, this.body, this.hammer, this.bar, this.name);
+    // click a smith to build his personal queue
+    this.root.eventMode = 'static';
+    this.root.cursor = 'pointer';
+    this.root.hitArea = new Rectangle(-20, -64, 40, 70);
   }
 
   /** Returns true on the frame a hammer blow lands. */
-  update(w: Worker, s: GameState, dt: number) {
+  update(w: Worker, s: GameState, dt: number, selected: boolean) {
     this.root.position.set((w.x + 0.5) * TILE, (w.y + 1) * TILE - 4);
-    this.name.text = w.state === 'minigame' ? `${w.name} — ваш ход!` : w.name;
+    const queued = queueOf(s, w.id).length;
+    this.name.text =
+      w.state === 'minigame' ? `${w.name} — ваш ход!` : queued > 0 ? `${w.name} · ${queued}` : w.name;
+    if (selected !== this.ring.visible) {
+      this.ring.visible = selected;
+      this.name.style.fill = selected ? 0xff8a3d : 0xe8dcc8;
+    }
 
     if (w.state === 'walking') {
       this.walkT += dt;

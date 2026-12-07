@@ -14,7 +14,6 @@ import {
   buy,
   buyUpgrade,
   canUnlock,
-  cancelJob,
   count,
   enqueue,
   fulfill,
@@ -26,7 +25,7 @@ import {
   xpForNext,
   type GameState,
 } from '../game/state';
-import { act } from '../game/store';
+import { act, getSelected, select } from '../game/store';
 
 type Tab = 'work' | 'store' | 'orders' | 'grow';
 
@@ -64,15 +63,31 @@ function inputsText(inputs: Partial<Record<ItemId, number>>) {
 }
 
 function Work({ s }: { s: GameState }) {
-  const player = s.workers.find((w) => w.isPlayer)!;
+  const sel = getSelected();
+  const w = sel === null ? undefined : s.workers.find((x) => x.id === sel);
+  const player = s.workers.find((x) => x.isPlayer)!;
   const known = RECIPES.filter((r) => s.unlocked.includes(r.id));
   return (
     <>
-      <h3>Чертежи</h3>
+      <h3>Задачи для: {w ? w.name : 'любого свободного'}</h3>
+      <p className="muted">
+        Кликните кузнеца на сцене или выберите его под сценой, затем добавляйте задачи в его очередь.
+      </p>
       {known.map((r) => {
-        const mastered = isMastered(s, player, r);
+        const smith = w ?? player;
+        const mastered = isMastered(s, smith, r);
         const mode =
-          r.level === 0 ? 'плавка' : mastered ? 'освоено: кует сам' : 'мини-игра';
+          r.level === 0
+            ? 'плавка'
+            : mastered
+              ? 'освоено: кует сам'
+              : !w
+                ? 'зависит от кузнеца'
+                : w.isPlayer
+                  ? 'мини-игра'
+                  : r.level > w.level
+                    ? 'кует сам, риск брака'
+                    : 'кует сам';
         return (
           <div key={r.id} className="card">
             <div className="card-head">
@@ -84,40 +99,19 @@ function Work({ s }: { s: GameState }) {
               {r.level > 0 && ` · сложность ${r.level} · освоение ${Math.min(s.mastery[r.id] ?? 0, MASTERY_CRAFTS)}/${MASTERY_CRAFTS}`}
             </div>
             <div className="row">
-              <button disabled={!hasInputs(s, r)} onClick={() => act((g) => enqueue(g, r.id))}>
+              <button disabled={!hasInputs(s, r)} onClick={() => act((g) => enqueue(g, r.id, false, sel))}>
                 В очередь
               </button>
-              {r.level > 0 && mastered && (
+              {r.level > 0 && mastered && w?.isPlayer && (
                 <button
                   disabled={!hasInputs(s, r)}
                   title="Ковать вручную ради шанса на шедевр"
-                  onClick={() => act((g) => enqueue(g, r.id, true))}
+                  onClick={() => act((g) => enqueue(g, r.id, true, sel))}
                 >
                   Вручную
                 </button>
               )}
             </div>
-          </div>
-        );
-      })}
-
-      <h3>Очередь ({s.jobs.length})</h3>
-      {s.jobs.length === 0 && <p className="muted">Пусто. Кузнецы ждут работы.</p>}
-      {s.jobs.map((j) => {
-        const w = s.workers.find((x) => x.id === j.workerId);
-        return (
-          <div key={j.id} className="queue-row">
-            <span>
-              {RECIPE_BY_ID[j.recipeId].name}
-              {j.manual && ' (вручную)'}
-            </span>
-            {w ? (
-              <span className="muted">{w.name}</span>
-            ) : (
-              <button className="small" onClick={() => act((g) => cancelJob(g, j.id))}>
-                Отменить
-              </button>
-            )}
           </div>
         );
       })}
@@ -210,7 +204,7 @@ function Grow({ s }: { s: GameState }) {
     <>
       <h3>Кузнецы</h3>
       {s.workers.map((w) => (
-        <div key={w.id} className="queue-row">
+        <div key={w.id} className="queue-row clickable" onClick={() => select(w.id)}>
           <span>
             {w.name} <span className="muted">· ковка {w.level}</span>
           </span>

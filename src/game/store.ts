@@ -44,3 +44,21 @@ export function useGame(): GameState {
 setInterval(notify, 200);
 setInterval(() => save(state), 5000);
 window.addEventListener('beforeunload', () => save(state));
+
+// ---------- selected smith (UI state, shared by the scene and the panels) ----------
+
+/** Smith whose queue the player is building; null = the shared queue. */
+let selected: number | null = state.workers.find((w) => w.isPlayer)?.id ?? null;
+
+export function getSelected() {
+  const s = state;
+  if (selected !== null && !s.workers.some((w) => w.id === selected)) {
+    selected = s.workers.find((w) => w.isPlayer)?.id ?? null;
+  }
+  return selected;
+}
+
+export function select(id: number | null) {
+  selected = id;
+  notify();
+}
