@@ -5,9 +5,14 @@ import {
   QUALITY_PRICE,
   RECIPES,
   RECIPE_BY_ID,
+  MATERIALS,
   SHOP,
+  STATION_DEFS,
   UPGRADES,
+  type StationKind,
   MASTERY_CRAFTS,
+  BIN_CAP,
+  REFUND,
   type ItemId,
 } from '../game/data';
 import {
@@ -20,14 +25,19 @@ import {
   hasInputs,
   isMastered,
   parseKey,
+  removeBlocker,
+  removeStation,
   sell,
+  stationBusy,
+  stationName,
+  storageCap,
   unlock,
   xpForNext,
   type GameState,
 } from '../game/state';
-import { act, getSelected, select } from '../game/store';
+import { act, getMode, getSelected, select, setMode } from '../game/store';
 
-type Tab = 'work' | 'store' | 'orders' | 'grow';
+type Tab = 'work' | 'store' | 'orders' | 'build' | 'grow';
 
 export function SidePanel({ s }: { s: GameState }) {
   const [tab, setTab] = useState<Tab>('work');
@@ -35,6 +45,7 @@ export function SidePanel({ s }: { s: GameState }) {
     ['work', 'Работа'],
     ['store', 'Склад'],
     ['orders', `Заказы (${s.orders.length})`],
+    ['build', 'Мастерская'],
     ['grow', 'Развитие'],
   ];
   return (
@@ -50,6 +61,7 @@ export function SidePanel({ s }: { s: GameState }) {
         {tab === 'work' && <Work s={s} />}
         {tab === 'store' && <Store s={s} />}
         {tab === 'orders' && <Orders s={s} />}
+        {tab === 'build' && <Build s={s} />}
         {tab === 'grow' && <Grow s={s} />}
       </div>
     </aside>
@@ -127,19 +139,28 @@ function Store({ s }: { s: GameState }) {
       {(Object.keys(SHOP) as ItemId[]).map((id) => (
         <div key={id} className="queue-row">
           <span>
-            {ITEMS[id].name} <span className="muted">({SHOP[id]} мон.)</span>
+            {ITEMS[id].name} <span className="muted">({SHOP[id]} мон.) · {count(s, id)}/{storageCap(s, id)}</span>
           </span>
           <span className="row">
-            <button className="small" onClick={() => act((g) => buy(g, id, 1))}>
+            <button
+              className="small"
+              disabled={count(s, id) + 1 > storageCap(s, id)}
+              onClick={() => act((g) => buy(g, id, 1))}
+            >
               +1
             </button>
-            <button className="small" onClick={() => act((g) => buy(g, id, 5))}>
+            <button
+              className="small"
+              disabled={count(s, id) + 5 > storageCap(s, id)}
+              onClick={() => act((g) => buy(g, id, 5))}
+            >
               +5
             </button>
           </span>
         </div>
       ))}
 
+      <p className="muted">Места на складе мало? Постройте склад под ресурс во вкладке «Мастерская».</p>
       <h3>Склад</h3>
       {keys.length === 0 && <p className="muted">Пусто.</p>}
       {keys.map((k) => {
@@ -194,6 +215,87 @@ function Orders({ s }: { s: GameState }) {
           </div>
         );
       })}
+    </>
+  );
+}
+
+const BUILDABLE: StationKind[] = ['forge', 'anvil', 'workbench', 'storage', 'bin'];
+
+function Build({ s }: { s: GameState }) {
+  const [binItem, setBinItem] = useState<ItemId>('copper_ore');
+  const mode = getMode();
+  const moving = mode?.type === 'move';
+  return (
+    <>
+      <h3>Перестановка</h3>
+      <p className="muted">
+        Кликните оборудование на сцене, затем клетку, куда его поставить. Занятое кузнецом не двигается.
+      </p>
+      <button className={moving ? 'primary' : ''} onClick={() => setMode(moving ? null : { type: 'move', uid: null })}>
+        {moving ? 'Готово' : 'Переставить оборудование'}
+      </button>
+
+      <h3>Построить</h3>
+      <p className="muted">На одном месте работает один кузнец: больше горнов и наковален — меньше ожидания.</p>
+      {BUILDABLE.map((kind) => {
+        const d = STATION_DEFS[kind];
+        const active = mode?.type === 'build' && mode.kind === kind;
+        return (
+          <div key={kind} className="card">
+            <div className="card-head">
+              <strong>{d.name}</strong>
+              <span className="tag">{d.cost} мон.</span>
+            </div>
+            <div className="muted">
+              {kind === 'bin' ? `Хранит ещё ${BIN_CAP} выбранного материала.` : d.desc} Есть:{' '}
+              {s.stations.filter((x) => x.kind === kind).length}.
+            </div>
+            <div className="row">
+              {kind === 'bin' && (
+                <select className="small" value={binItem} onChange={(e) => setBinItem(e.target.value as ItemId)}>
+                  {MATERIALS.map((id) => (
+                    <option key={id} value={id}>
+                      {ITEMS[id].name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                className={active ? 'primary' : ''}
+                disabled={!active && s.coins < d.cost}
+                onClick={() =>
+                  setMode(active ? null : { type: 'build', kind, item: kind === 'bin' ? binItem : undefined })
+                }
+              >
+                {active ? 'Отмена' : 'Поставить'}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+
+      <h3>Оборудование</h3>
+      <div className="station-list">
+        {s.stations.map((st) => {
+          const why = removeBlocker(s, st.uid);
+          return (
+            <div key={st.uid} className="queue-row">
+              <span>
+                {stationName(st)}
+                {stationBusy(s, st.uid) && <span className="muted"> · занято</span>}
+              </span>
+              <button
+                className="small"
+                disabled={why !== null}
+                title={why ?? `Вернётся ${Math.floor(STATION_DEFS[st.kind].cost * REFUND)} монет`}
+                onClick={() => act((g) => removeStation(g, st.uid))}
+              >
+                Разобрать
+              </button>
+            </div>
+          );
+        })}
+      </div>
     </>
   );
 }

@@ -1,13 +1,38 @@
 // Top-down workshop scene in PixiJS: pixel-art room, stations and smiths,
 // warm forge lighting, sparks and smoke. Also drives the simulation.
 
-import { Application, Container, Graphics, Rectangle, Sprite, Text, type Texture } from 'pixi.js';
-import { GRID_H, GRID_W, RECIPE_BY_ID, STATION_POS, type StationId } from '../game/data';
+import {
+  Application,
+  Container,
+  Graphics,
+  Rectangle,
+  Sprite,
+  Text,
+  type FederatedPointerEvent,
+  type Texture,
+} from 'pixi.js';
+import { GRID_H, GRID_W, RECIPE_BY_ID, STATION_DEFS, type ItemId, type StationKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
-import { count, queueOf, stepTime, tick, type GameState, type Worker } from '../game/state';
-import { getSelected, getState, select } from '../game/store';
+import {
+  build,
+  canPlace,
+  count,
+  moveStation,
+  queueOf,
+  stationAt,
+  stationBusy,
+  stationName,
+  stepTime,
+  storageCap,
+  tick,
+  type GameState,
+  type Station,
+  type Worker,
+} from '../game/state';
+import { act, getMode, getSelected, getState, select, setMode } from '../game/store';
 import {
   anvilArt,
+  binArt,
   floorArt,
   forgeArt,
   hammerArt,
@@ -24,12 +49,8 @@ export const TILE = 16 * PX;
 const SHIRT_PLAYER = '#9c4a24';
 const SHIRT_HIRED = '#5f6b3a';
 
-const LABELS: Record<StationId, string> = {
-  forge: 'Горн',
-  anvil: 'Наковальня',
-  workbench: 'Верстак',
-  storage: 'Склад',
-};
+/** Label height above a station's base, per kind. */
+const LABEL_LIFT: Record<StationKind, number> = { forge: 92, anvil: 70, workbench: 70, storage: 106, bin: 66 };
 
 const labelStyle = (size: number) => ({
   fontFamily: 'system-ui, sans-serif',
@@ -38,16 +59,30 @@ const labelStyle = (size: number) => ({
   stroke: { color: 0x120d0a, width: 3 },
 });
 
-/** Bottom-centre of a station, in screen pixels. */
-function stationBase(id: StationId) {
-  const p = STATION_POS[id];
-  return { x: (p.x + 0.5) * TILE, y: (p.y + 1) * TILE };
+/** Bottom-centre of a station at (x, y), in screen pixels. */
+function baseAt(kind: StationKind, x: number, y: number) {
+  return { x: (x + STATION_DEFS[kind].w / 2) * TILE, y: (y + 1) * TILE };
+}
+const stationBase = (st: Station) => baseAt(st.kind, st.x, st.y);
+
+/** Top-left tile for a station of width w held under the cursor tile. */
+function anchorTile(kind: StationKind, hx: number, hy: number) {
+  return { x: hx - Math.floor((STATION_DEFS[kind].w - 1) / 2), y: hy };
 }
 
 function scaled(tex: Texture) {
   const s = new Sprite(tex);
   s.scale.set(PX);
   return s;
+}
+
+interface StationView {
+  sprite: Sprite;
+  label: Text;
+  texKey: string;
+  glow?: Sprite;
+  core?: Sprite;
+  smokeT: number;
 }
 
 export async function createScene(host: HTMLElement) {
@@ -61,6 +96,7 @@ export async function createScene(host: HTMLElement) {
     roundPixels: true,
   });
   host.appendChild(app.canvas);
+  app.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const world = new Container();
   const stations = new Container();
@@ -71,35 +107,29 @@ export async function createScene(host: HTMLElement) {
   const lights = new Container();
   const fx = new Particles();
   const labels = new Container();
-  app.stage.addChild(world, stations, actors, darkness, lights, fx.layer, labels);
+  const ghost = new Container();
+  const ghostGrid = new Graphics();
+  const ghostSprite = new Sprite();
+  ghostSprite.scale.set(PX);
+  ghostSprite.anchor.set(0.5, 1);
+  ghostSprite.alpha = 0.6;
+  ghost.addChild(ghostGrid, ghostSprite);
+  app.stage.addChild(world, stations, actors, darkness, lights, fx.layer, labels, ghost);
 
-  world.addChild(scaled(floorArt(GRID_W, GRID_H, STATION_POS.forge)));
-
-  // stations, anchored at their base
-  const placed: Partial<Record<StationId, Sprite>> = {};
-  const place = (id: StationId, tex: Texture) => {
-    placed[id]?.destroy();
-    const s = scaled(tex);
-    s.anchor.set(0.5, 1);
-    const b = stationBase(id);
-    s.position.set(b.x, b.y);
-    stations.addChild(s);
-    placed[id] = s;
-    return s;
+  // floor, redrawn when forges move (soot marks follow them)
+  let floor: Sprite | null = null;
+  let floorKey = '';
+  const drawFloor = (s: GameState) => {
+    const forges = s.stations
+      .filter((st) => st.kind === 'forge')
+      .map((st) => ({ x: st.x + STATION_DEFS.forge.w / 2, y: st.y + 1 }));
+    const key = JSON.stringify(forges);
+    if (key === floorKey) return;
+    floorKey = key;
+    floor?.destroy({ texture: true, textureSource: true });
+    floor = scaled(floorArt(GRID_W, GRID_H, forges));
+    world.addChild(floor);
   };
-  let hasBellows = getState().upgrades.includes('bellows');
-  place('forge', forgeArt(hasBellows));
-  place('anvil', anvilArt());
-  place('workbench', workbenchArt());
-  let stockKey = '';
-  for (const id of Object.keys(STATION_POS) as StationId[]) {
-    const t = new Text({ text: LABELS[id], style: labelStyle(11) });
-    t.anchor.set(0.5, 1);
-    const b = stationBase(id);
-    t.position.set(b.x, b.y - (id === 'forge' ? 92 : id === 'storage' ? 106 : 70));
-    t.alpha = 0.75;
-    labels.addChild(t);
-  }
 
   // lights: additive glows over a dim room
   const glowTex = lightTexture();
@@ -113,12 +143,188 @@ export async function createScene(host: HTMLElement) {
     lights.addChild(s);
     return s;
   };
-  const forgeBase = stationBase('forge');
-  const forgeLight = light(forgeBase.x, forgeBase.y - 30, TILE * 6, 0xff7a2e);
-  const forgeCore = light(forgeBase.x, forgeBase.y - 28, TILE * 1.6, 0xffb35c);
-  const anvilBase = stationBase('anvil');
-  const anvilLight = light(anvilBase.x, anvilBase.y - 20, TILE * 2.4, 0xff8a3d);
   light(GRID_W * TILE * 0.45 + 7 * PX, TILE * 1.6, TILE * 3.2, 0x6f8494).alpha = 0.18;
+
+  // station textures, shared by kind; storage pictures depend on stock
+  const texCache = new Map<string, Texture>();
+  const texFor = (key: string, make: () => Texture) => {
+    let tex = texCache.get(key);
+    if (!tex) {
+      tex = make();
+      texCache.set(key, tex);
+    }
+    return tex;
+  };
+  const stationTex = (s: GameState, st: Station): [string, () => Texture] => {
+    switch (st.kind) {
+      case 'forge': {
+        const b = s.upgrades.includes('bellows');
+        return [`forge:${b}`, () => forgeArt(b)];
+      }
+      case 'anvil':
+        return ['anvil', anvilArt];
+      case 'workbench':
+        return ['workbench', workbenchArt];
+      case 'storage': {
+        const stock = stockOf(s);
+        return [`storage:${JSON.stringify(stock)}`, () => storageArt(stock)];
+      }
+      case 'bin': {
+        const item = st.item as ItemId;
+        const fill = Math.round((count(s, item) / Math.max(1, storageCap(s, item))) * 10) / 10;
+        return [`bin:${item}:${fill}`, () => binArt(item, fill)];
+      }
+    }
+  };
+
+  const views = new Map<number, StationView>();
+  let ghostKey = '';
+  const syncStations = (s: GameState, picked: number | null) => {
+    const used = new Set<string>();
+    for (const st of s.stations) {
+      const [key, make] = stationTex(s, st);
+      used.add(key);
+      let v = views.get(st.uid);
+      if (!v) {
+        const sprite = scaled(texFor(key, make));
+        sprite.anchor.set(0.5, 1);
+        stations.addChild(sprite);
+        const label = new Text({ text: stationName(st), style: labelStyle(11) });
+        label.anchor.set(0.5, 1);
+        label.alpha = 0.75;
+        labels.addChild(label);
+        v = { sprite, label, texKey: key, smokeT: 0 };
+        if (st.kind === 'forge') {
+          v.glow = light(0, 0, TILE * 6, 0xff7a2e);
+          v.core = light(0, 0, TILE * 1.6, 0xffb35c);
+        } else if (st.kind === 'anvil') {
+          v.glow = light(0, 0, TILE * 2.4, 0xff8a3d);
+        }
+        views.set(st.uid, v);
+      } else if (v.texKey !== key) {
+        v.sprite.texture = texFor(key, make);
+        v.texKey = key;
+      }
+      const b = stationBase(st);
+      v.sprite.position.set(b.x, b.y);
+      v.sprite.alpha = st.uid === picked ? 0.35 : 1;
+      v.label.position.set(b.x, b.y - LABEL_LIFT[st.kind]);
+      if (st.kind === 'forge') {
+        v.glow!.position.set(b.x, b.y - 30);
+        v.core!.position.set(b.x, b.y - 28);
+      } else if (v.glow) {
+        v.glow.position.set(b.x, b.y - 20);
+      }
+    }
+    for (const [uid, v] of views) {
+      if (s.stations.some((st) => st.uid === uid)) continue;
+      v.sprite.destroy();
+      v.label.destroy();
+      v.glow?.destroy();
+      v.core?.destroy();
+      views.delete(uid);
+    }
+    for (const [key, tex] of texCache) {
+      if (used.has(key) || key === ghostKey) continue;
+      tex.destroy(true);
+      texCache.delete(key);
+    }
+    stations.children.sort((a, b) => a.y - b.y);
+  };
+
+  // ---- building and moving equipment with the pointer ----
+  let hover: { x: number; y: number } | null = null;
+  app.stage.eventMode = 'static';
+  app.stage.hitArea = app.screen;
+  app.stage.on('pointermove', (e: FederatedPointerEvent) => {
+    hover = { x: Math.floor(e.global.x / TILE), y: Math.floor(e.global.y / TILE) };
+  });
+  app.stage.on('pointerleave', () => {
+    hover = null;
+  });
+  app.stage.on('rightclick', () => {
+    const m = getMode();
+    // first right click puts a picked station back, the second leaves the mode
+    setMode(m?.type === 'move' && m.uid !== null ? { type: 'move', uid: null } : null);
+  });
+  app.stage.on('pointertap', (e: FederatedPointerEvent) => {
+    if (e.button !== 0) return;
+    const m = getMode();
+    if (!m) return;
+    const hx = Math.floor(e.global.x / TILE);
+    const hy = Math.floor(e.global.y / TILE);
+    if (m.type === 'build') {
+      const a = anchorTile(m.kind, hx, hy);
+      if (act((g) => build(g, m.kind, a.x, a.y, m.item))) setMode(null);
+      return;
+    }
+    const s = getState();
+    if (m.uid === null) {
+      const st = stationAt(s, hx, hy);
+      if (st && !stationBusy(s, st.uid)) setMode({ type: 'move', uid: st.uid });
+      return;
+    }
+    const st = s.stations.find((x) => x.uid === m.uid);
+    if (!st) return setMode({ type: 'move', uid: null });
+    const a = anchorTile(st.kind, hx, hy);
+    if (act((g) => moveStation(g, st.uid, a.x, a.y))) setMode({ type: 'move', uid: null });
+  });
+
+  const drawGhost = (s: GameState) => {
+    const m = getMode();
+    ghostGrid.clear();
+    ghostSprite.visible = false;
+    actors.interactiveChildren = m === null;
+    app.stage.cursor = m ? 'crosshair' : 'default';
+    if (!m) return;
+    // faint grid so tiles are easy to aim at
+    for (let x = 1; x < GRID_W; x++) ghostGrid.moveTo(x * TILE, TILE).lineTo(x * TILE, GRID_H * TILE);
+    for (let y = 1; y < GRID_H; y++) ghostGrid.moveTo(0, y * TILE).lineTo(GRID_W * TILE, y * TILE);
+    ghostGrid.stroke({ color: 0xe8dcc8, width: 1, alpha: 0.08 });
+    if (!hover) return;
+
+    let kind: StationKind | null = null;
+    let tex: Texture | null = null;
+    let ignore: number | undefined;
+    if (m.type === 'build') {
+      kind = m.kind;
+      const fake: Station = { uid: 0, kind: m.kind, x: 0, y: 0, item: m.item };
+      const [key, make] = stationTex(s, fake);
+      ghostKey = key;
+      tex = texFor(key, make);
+    } else if (m.uid !== null) {
+      const st = s.stations.find((x) => x.uid === m.uid);
+      if (st) {
+        kind = st.kind;
+        ignore = st.uid;
+        tex = views.get(st.uid)?.sprite.texture ?? null;
+      }
+    } else {
+      // nothing picked up: outline the station under the cursor
+      const st = stationAt(s, hover.x, hover.y);
+      if (st) {
+        const busy = stationBusy(s, st.uid);
+        ghostGrid
+          .rect(st.x * TILE, st.y * TILE, STATION_DEFS[st.kind].w * TILE, TILE)
+          .stroke({ color: busy ? 0xd0632b : 0xff8a3d, width: 2, alpha: 0.9 });
+      }
+      return;
+    }
+    if (!kind) return;
+    const a = anchorTile(kind, hover.x, hover.y);
+    const w = STATION_DEFS[kind].w;
+    const ok = canPlace(s, kind, a.x, a.y, ignore);
+    const color = ok ? 0x8a9a5b : 0xd0632b;
+    ghostGrid.rect(a.x * TILE, a.y * TILE, w * TILE, TILE).fill({ color, alpha: 0.35 });
+    ghostGrid.rect(a.x * TILE, (a.y + 1) * TILE, w * TILE, TILE).fill({ color, alpha: 0.12 });
+    if (tex) {
+      const b = baseAt(kind, a.x, a.y);
+      ghostSprite.texture = tex;
+      ghostSprite.position.set(b.x, b.y);
+      ghostSprite.tint = ok ? 0xffffff : 0xff8070;
+      ghostSprite.visible = true;
+    }
+  };
 
   const sprites = new Map<number, SmithSprite>();
   const hammerTex = hammerArt();
@@ -127,49 +333,56 @@ export async function createScene(host: HTMLElement) {
     hired: [0, 1, 2].map((f) => smithArt(SHIRT_HIRED, f as 0 | 1 | 2)),
   };
 
-  const strikeAt = () => ({ x: anvilBase.x - 4, y: anvilBase.y - 46 });
+  /** Where sparks fly when a smith strikes at his anvil. */
+  const strikeAt = (st: Station) => {
+    const b = stationBase(st);
+    return { x: b.x - 4, y: b.y - 46 };
+  };
   const offStrike = onStrike((q) => {
-    const p = strikeAt();
+    const s = getState();
+    const w = s.workers.find((x) => x.isPlayer && x.state === 'minigame');
+    const st = w && stationOf(s, w);
+    if (!st) return;
+    const p = strikeAt(st);
     const n = q === 'perfect' ? 26 : q === 'good' ? 16 : q === 'crack' ? 4 : 8;
     fx.sparks(p.x, p.y, n, q === 'perfect' ? 1.3 : 1);
   });
 
-  let smokeT = 0;
   app.ticker.add((t) => {
     const dt = Math.min(t.deltaMS / 1000, 0.1);
     const s = getState();
     tick(s, dt);
 
-    if (s.upgrades.includes('bellows') !== hasBellows) {
-      hasBellows = !hasBellows;
-      place('forge', forgeArt(hasBellows));
-    }
-    const stock = stockOf(s);
-    const key = JSON.stringify(stock);
-    if (key !== stockKey) {
-      stockKey = key;
-      const old = placed.storage?.texture;
-      place('storage', storageArt(stock));
-      old?.destroy(true);
-    }
+    const m = getMode();
+    drawFloor(s);
+    syncStations(s, m?.type === 'move' ? m.uid : null);
+    drawGhost(s);
 
-    const busy = (st: StationId) =>
-      s.workers.some(
-        (w) => (w.state === 'working' || w.state === 'minigame') && stationOf(s, w) === st,
-      );
-    const forgeBusy = busy('forge');
-    const anvilBusy = busy('anvil');
+    const busyUids = new Set(
+      s.workers
+        .filter((w) => w.state === 'working' || w.state === 'minigame')
+        .map((w) => stationOf(s, w)?.uid),
+    );
     const flicker = 0.85 + 0.1 * Math.sin(s.time * 7.3) + 0.05 * Math.sin(s.time * 17.1);
-    forgeLight.alpha = (forgeBusy ? 0.42 : 0.24) * flicker;
-    forgeCore.alpha = (forgeBusy ? 0.6 : 0.35) * flicker;
-    anvilLight.alpha = anvilBusy ? 0.28 * flicker : 0;
-    setForgeLevel(forgeBusy ? 1 : 0);
-
-    smokeT -= dt;
-    if (smokeT <= 0) {
-      smokeT = forgeBusy ? 0.18 : 0.5;
-      fx.smoke(forgeBase.x + 2, forgeBase.y - 30 * PX);
+    let anyForge = false;
+    for (const st of s.stations) {
+      const v = views.get(st.uid)!;
+      const busy = busyUids.has(st.uid);
+      if (st.kind === 'forge') {
+        anyForge ||= busy;
+        v.glow!.alpha = (busy ? 0.42 : 0.24) * flicker;
+        v.core!.alpha = (busy ? 0.6 : 0.35) * flicker;
+        v.smokeT -= dt;
+        if (v.smokeT <= 0) {
+          v.smokeT = busy ? 0.18 : 0.5;
+          const b = stationBase(st);
+          fx.smoke(b.x + 2, b.y - 30 * PX);
+        }
+      } else if (st.kind === 'anvil') {
+        v.glow!.alpha = busy ? 0.28 * flicker : 0;
+      }
     }
+    setForgeLevel(anyForge ? 1 : 0);
 
     for (const w of s.workers) {
       let sp = sprites.get(w.id);
@@ -181,8 +394,11 @@ export async function createScene(host: HTMLElement) {
         actors.addChild(sp.root);
       }
       if (sp.update(w, s, dt, getSelected() === w.id)) {
-        const p = strikeAt();
-        fx.sparks(p.x, p.y, 10);
+        const st = stationOf(s, w);
+        if (st) {
+          const p = strikeAt(st);
+          fx.sparks(p.x, p.y, 10);
+        }
         playStrike('good', w.isPlayer ? 0.5 : 0.3);
       }
     }
@@ -200,6 +416,7 @@ export async function createScene(host: HTMLElement) {
   return () => {
     offStrike();
     app.destroy(true, { children: true });
+    texCache.forEach((tex) => tex.destroy(true));
   };
 }
 
@@ -212,10 +429,11 @@ function stockOf(s: GameState): StockView {
   };
 }
 
-function stationOf(s: GameState, w: Worker): StationId | null {
+/** The station a smith has booked for his current step. */
+function stationOf(s: GameState, w: Worker): Station | undefined {
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
-  if (!job) return null;
-  return RECIPE_BY_ID[job.recipeId].steps[job.stepIndex]?.station ?? null;
+  if (!job || job.stationUid === null) return undefined;
+  return s.stations.find((st) => st.uid === job.stationUid);
 }
 
 class SmithSprite {
@@ -256,7 +474,11 @@ class SmithSprite {
     this.root.position.set((w.x + 0.5) * TILE, (w.y + 1) * TILE - 4);
     const queued = queueOf(s, w.id).length;
     this.name.text =
-      w.state === 'minigame' ? `${w.name} — ваш ход!` : queued > 0 ? `${w.name} · ${queued}` : w.name;
+      w.state === 'minigame'
+        ? `${w.name} — ваш ход!`
+        : w.state === 'waiting'
+          ? `${w.name} · ждёт место`
+          : queued > 0 ? `${w.name} · ${queued}` : w.name;
     if (selected !== this.ring.visible) {
       this.ring.visible = selected;
       this.name.style.fill = selected ? 0xff8a3d : 0xe8dcc8;
@@ -271,7 +493,7 @@ class SmithSprite {
     }
 
     const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
-    const station = stationOf(s, w);
+    const station = stationOf(s, w)?.kind;
     const forging = w.state === 'working' && station === 'anvil';
     this.hammer.visible = forging || (w.state === 'minigame' && station === 'anvil');
     let landed = false;

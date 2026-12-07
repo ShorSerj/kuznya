@@ -173,13 +173,54 @@ export const UPGRADES: UpgradeDef[] = [
   },
 ];
 
-/** Station tile positions in the workshop grid (14 x 9). */
-export const STATION_POS: Record<StationId, { x: number; y: number }> = {
-  forge: { x: 2, y: 2 },
-  anvil: { x: 6, y: 3 },
-  workbench: { x: 10, y: 2 },
-  storage: { x: 11, y: 6 },
+/** What can be built in the workshop. 'bin' is a storage for one resource. */
+export type StationKind = StationId | 'bin';
+
+export interface StationDef {
+  kind: StationKind;
+  name: string;
+  desc: string;
+  /** Footprint width in tiles; every station is one tile deep. */
+  w: number;
+  cost: number;
+}
+
+export const STATION_DEFS: Record<StationKind, StationDef> = {
+  forge: { kind: 'forge', name: 'Горн', desc: 'Плавка руды в слитки.', w: 2, cost: 120 },
+  anvil: { kind: 'anvil', name: 'Наковальня', desc: 'Ковка изделий.', w: 1, cost: 80 },
+  workbench: { kind: 'workbench', name: 'Верстак', desc: 'Рукояти и доводка.', w: 2, cost: 60 },
+  storage: {
+    kind: 'storage',
+    name: 'Склад',
+    desc: 'Общий склад: по 20 каждого материала.',
+    w: 3,
+    cost: 60,
+  },
+  bin: {
+    kind: 'bin',
+    name: 'Склад под ресурс',
+    desc: 'Хранит один материал.',
+    w: 1,
+    cost: 40,
+  },
 };
+
+/** Materials that have storage limits and can get their own storage. */
+export const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot'];
+/** How much of each material one general storage holds. */
+export const STORAGE_CAP = 20;
+/** How much one resource storage adds for its material. */
+export const BIN_CAP = 30;
+/** Share of the price returned when equipment is taken down. */
+export const REFUND = 0.5;
+
+/** Starting layout: top-left tile of each station (14 x 9 grid). */
+export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number }[] = [
+  { kind: 'forge', x: 2, y: 2 },
+  { kind: 'anvil', x: 6, y: 3 },
+  { kind: 'workbench', x: 10, y: 2 },
+  { kind: 'storage', x: 10, y: 6 },
+];
 
 export const GRID_W = 14;
 export const GRID_H = 9;

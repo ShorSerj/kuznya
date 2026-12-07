@@ -102,3 +102,11 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 .res-delta.up { color: #a9c27a; }
 .res-delta.down { color: #d0632b; }
 @keyframes res-pop { from { opacity: 1; transform: translateY(4px); } to { opacity: 0; transform: translateY(-8px); } }
+.res small { font-size: 11px; color: var(--muted); margin-left: -4px; }
+.res small.res-full { color: #d0632b; }
+.canvas-host { position: relative; }
+.mode-banner {
+  position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center;
+  padding: 5px 12px; font-size: 13px; background: rgba(29, 24, 20, 0.92); border: 1px solid var(--rust); border-radius: 6px;
+}
+.station-list .queue-row button { margin-left: 6px; }
