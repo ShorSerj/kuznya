@@ -75,3 +75,23 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 .progress span { display: block; height: 100%; background: var(--ember); }
 .clickable { cursor: pointer; }
 .clickable:hover { color: var(--ember); }
+.resbar {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; padding: 5px 8px;
+  background: linear-gradient(#3a2f26, #2a221c); border: 1px solid #5a4936; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.res {
+  position: relative; display: flex; align-items: center; gap: 6px; min-width: 74px; padding: 3px 10px 3px 6px;
+  background: #1d1814; border: 1px solid #4a3d30; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  font-variant-numeric: tabular-nums; cursor: default;
+}
+.res b { font-size: 15px; }
+.res-neg b { color: #d0632b; }
+.res-icon { width: 22px; height: 22px; flex: none; image-rendering: pixelated; }
+.res-sep { width: 1px; align-self: stretch; margin: 2px 6px; background: #5a4936; }
+.res-day { min-width: 0; color: var(--muted); font-size: 13px; }
+.res-day b { color: var(--text); }
+.res-delta { position: absolute; right: 4px; top: -10px; font-size: 12px; font-weight: 700; pointer-events: none; animation: res-pop 1.2s ease-out forwards; }
+.res-delta.up { color: #a9c27a; }
+.res-delta.down { color: #d0632b; }
+@keyframes res-pop { from { opacity: 1; transform: translateY(4px); } to { opacity: 0; transform: translateY(-8px); } }

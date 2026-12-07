@@ -1,12 +1,12 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
-import { DAY_SECONDS } from '../game/data';
 import { newGame, resetSave } from '../game/state';
 import { replaceState, useGame } from '../game/store';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
 import { SidePanel } from './Panels';
 import { QueuePanel } from './QueuePanel';
+import { ResourceBar } from './ResourceBar';
 
 export function App() {
   const s = useGame();
@@ -40,9 +40,6 @@ export function App() {
       <header className="top">
         <h1>Кузня</h1>
         <div className="stats">
-          <span>Монеты: <b>{s.coins}</b></span>
-          <span>Знания: <b>{s.knowledge}</b></span>
-          <span>День {Math.floor(s.time / DAY_SECONDS) + 1}</span>
           <button
             className="small ghost"
             onClick={() => setMuted(!muted)}
@@ -53,6 +50,7 @@ export function App() {
           <button className="small ghost" onClick={restart}>Заново</button>
         </div>
       </header>
+      <ResourceBar s={s} />
       <main className="layout">
         <section className="stage">
           <div ref={host} className="canvas-host" />
