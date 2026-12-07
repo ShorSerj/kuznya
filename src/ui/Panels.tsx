@@ -220,11 +220,16 @@ function Orders({ s }: { s: GameState }) {
               <span className="tag">{o.reward} мон.</span>
             </div>
             <div className="muted">
-              Качество не ниже «{QUALITY_NAMES[o.minQuality]}» · есть {have} · уйдёт через {left} с
+              Качество не ниже «{QUALITY_NAMES[o.minQuality]}» · есть {have}
             </div>
-            <button disabled={have < o.qty} onClick={() => act((g) => fulfill(g, o.id))}>
-              Отдать
-            </button>
+            <div className="card-foot">
+              <button disabled={have < o.qty} onClick={() => act((g) => fulfill(g, o.id))}>
+                Отдать
+              </button>
+              <span className={`timer ${left <= 20 ? 'timer-soon' : ''}`} title="Заказчик уйдёт через это время">
+                уйдёт через {left} с
+              </span>
+            </div>
           </div>
         );
       })}
