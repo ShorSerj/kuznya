@@ -41,19 +41,20 @@ type Tab = 'work' | 'store' | 'orders' | 'build' | 'grow';
 
 export function SidePanel({ s }: { s: GameState }) {
   const [tab, setTab] = useState<Tab>('work');
-  const tabs: [Tab, string][] = [
+  const tabs: [Tab, string, number?][] = [
     ['work', 'Работа'],
     ['store', 'Склад'],
-    ['orders', `Заказы (${s.orders.length})`],
+    ['orders', 'Заказы', s.orders.length],
     ['build', 'Мастерская'],
     ['grow', 'Развитие'],
   ];
   return (
     <aside className="panel">
       <nav className="tabs">
-        {tabs.map(([id, label]) => (
+        {tabs.map(([id, label, badge]) => (
           <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
             {label}
+            {badge ? <span className="badge">{badge}</span> : null}
           </button>
         ))}
       </nav>
@@ -88,11 +89,14 @@ function Work({ s }: { s: GameState }) {
       {known.map((r) => {
         const smith = w ?? player;
         const mastered = isMastered(s, smith, r);
+        const practiced = (s.mastery[r.id] ?? 0) >= MASTERY_CRAFTS;
         const mode =
           r.level === 0
             ? 'плавка'
             : mastered
-              ? 'освоено: кует сам'
+              ? practiced
+                ? 'освоено: кует сам'
+                : 'по навыку: кует сам'
               : !w
                 ? 'зависит от кузнеца'
                 : w.isPlayer
@@ -104,7 +108,16 @@ function Work({ s }: { s: GameState }) {
           <div key={r.id} className="card">
             <div className="card-head">
               <strong>{r.name}</strong>
-              <span className={`tag ${mastered ? 'tag-ok' : ''}`}>{mode}</span>
+              <span
+                className={`tag ${mastered ? 'tag-ok' : ''}`}
+                title={
+                  mastered && !practiced && r.level > 0
+                    ? `Уровень кузнеца ${smith.level} намного выше сложности ${r.level}: рецепт освоен без практики`
+                    : undefined
+                }
+              >
+                {mode}
+              </span>
             </div>
             <div className="muted">
               {inputsText(r.inputs)}
