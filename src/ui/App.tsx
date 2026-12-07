@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { DAY_SECONDS } from '../game/data';
 import { newGame, resetSave } from '../game/state';
 import { replaceState, useGame } from '../game/store';
@@ -9,6 +10,7 @@ import { SidePanel } from './Panels';
 export function App() {
   const s = useGame();
   const host = useRef<HTMLDivElement>(null);
+  const muted = useSyncExternalStore(onMuteChange, isMuted);
 
   useEffect(() => {
     let destroy: (() => void) | undefined;
@@ -40,6 +42,13 @@ export function App() {
           <span>Монеты: <b>{s.coins}</b></span>
           <span>Знания: <b>{s.knowledge}</b></span>
           <span>День {Math.floor(s.time / DAY_SECONDS) + 1}</span>
+          <button
+            className="small ghost"
+            onClick={() => setMuted(!muted)}
+            title={muted ? 'Включить звук' : 'Выключить звук'}
+          >
+            {muted ? 'Звук: выкл' : 'Звук: вкл'}
+          </button>
           <button className="small ghost" onClick={restart}>Заново</button>
         </div>
       </header>

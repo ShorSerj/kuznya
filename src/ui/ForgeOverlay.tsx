@@ -14,6 +14,7 @@ import {
 import { finishMinigame, scoreToQuality, type Job, type Worker } from '../game/state';
 import { act } from '../game/store';
 import { emitStrike } from '../scene/fx';
+import { playReheat, playStrike } from '../audio/sound';
 
 const LAST_TEXT = {
   perfect: 'Точно!',
@@ -31,7 +32,16 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
   const hit = () => {
     const before = mg.current.strikesLeft;
     strike(mg.current);
-    if (mg.current.strikesLeft < before && mg.current.last) emitStrike(mg.current.last);
+    if (mg.current.strikesLeft < before && mg.current.last) {
+      emitStrike(mg.current.last);
+      playStrike(mg.current.last);
+    }
+  };
+
+  const toForge = () => {
+    const before = mg.current.reheats;
+    reheat(mg.current);
+    if (mg.current.reheats > before) playReheat();
   };
 
   useEffect(() => {
@@ -53,7 +63,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
         e.preventDefault();
         hit();
       } else if (e.code === 'KeyR') {
-        reheat(mg.current);
+        toForge();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -104,7 +114,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
         {result === null ? (
           <div className="row">
             <button onClick={hit}>Удар (Пробел)</button>
-            <button onClick={() => reheat(m)} disabled={m.reheating > 0}>
+            <button onClick={toForge} disabled={m.reheating > 0}>
               В горн (R)
             </button>
           </div>
