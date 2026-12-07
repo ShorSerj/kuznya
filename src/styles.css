@@ -48,7 +48,7 @@ button.ghost { background: transparent; }
 .queue-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .q { font-size: 12px; }
 .q0 { color: #8c7b6b; } .q1 { color: var(--muted); } .q2 { color: #a9c27a; } .q3 { color: #7fb0d6; } .q4 { color: #f0b84a; }
-.overlay { position: fixed; inset: 0; background: rgba(15, 11, 8, 0.75); display: grid; place-items: center; z-index: 10; }
+.overlay { position: fixed; inset: 0; background: rgba(15, 11, 8, 0.3); display: grid; place-items: center end; padding: 0 max(16px, calc((100vw - 1120px) / 2 + 16px)); z-index: 10; }
 .minigame { width: 460px; background: var(--panel); border: 1px solid var(--rust); border-radius: 10px; padding: 20px; }
 .mg-label { margin: 14px 0 6px; font-size: 13px; }
 .heat { position: relative; height: 14px; background: #1d1814; border-radius: 7px; overflow: hidden; }
