@@ -13,6 +13,7 @@ import {
 } from '../game/minigame';
 import { finishMinigame, scoreToQuality, type Job, type Worker } from '../game/state';
 import { act } from '../game/store';
+import { emitStrike } from '../scene/fx';
 
 const LAST_TEXT = {
   perfect: 'Точно!',
@@ -26,6 +27,12 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
   const mg = useRef<Minigame>(createMinigame(recipe.level, worker.level));
   const [, setFrame] = useState(0);
   const [result, setResult] = useState<number | null>(null);
+
+  const hit = () => {
+    const before = mg.current.strikesLeft;
+    strike(mg.current);
+    if (mg.current.strikesLeft < before && mg.current.last) emitStrike(mg.current.last);
+  };
 
   useEffect(() => {
     let raf = 0;
@@ -44,7 +51,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         e.preventDefault();
-        strike(mg.current);
+        hit();
       } else if (e.code === 'KeyR') {
         reheat(mg.current);
       }
@@ -81,7 +88,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
         </div>
 
         <div className="mg-label">Удары: осталось {m.strikesLeft} из {m.strikes}</div>
-        <div className="rhythm" onMouseDown={() => strike(m)}>
+        <div className="rhythm" onMouseDown={hit}>
           <div
             className="zone-good"
             style={{ left: `${(0.5 - z.good) * 100}%`, width: `${z.good * 200}%` }}
@@ -96,7 +103,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
 
         {result === null ? (
           <div className="row">
-            <button onClick={() => strike(m)}>Удар (Пробел)</button>
+            <button onClick={hit}>Удар (Пробел)</button>
             <button onClick={() => reheat(m)} disabled={m.reheating > 0}>
               В горн (R)
             </button>

@@ -1,27 +1,27 @@
-// Top-down workshop scene in PixiJS. Draws the room, stations and workers,
-// and drives the simulation from Pixi's ticker.
+// Top-down workshop scene in PixiJS: pixel-art room, stations and smiths,
+// warm forge lighting, sparks and smoke. Also drives the simulation.
 
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import { GRID_H, GRID_W, RECIPE_BY_ID, STATION_POS, type StationId } from '../game/data';
-import { stepTime, tick, type Worker } from '../game/state';
+import { count, stepTime, tick, type GameState, type Worker } from '../game/state';
 import { getState } from '../game/store';
+import {
+  anvilArt,
+  floorArt,
+  forgeArt,
+  hammerArt,
+  smithArt,
+  storageArt,
+  workbenchArt,
+  type StockView,
+} from './art';
+import { Particles, onStrike } from './fx';
+import { PX, lightTexture } from './pixel';
 
-export const TILE = 56;
+export const TILE = 16 * PX;
 
-const C = {
-  floorA: 0x4a3d30,
-  floorB: 0x4e4134,
-  wall: 0x2a231d,
-  wallEdge: 0x3b3129,
-  stone: 0x5d5650,
-  iron: 0x3c3f44,
-  wood: 0x6b4a2b,
-  ember: 0xff8a3d,
-  text: 0xe8dcc8,
-  player: 0xb5652c,
-  hired: 0x7d8a52,
-  skin: 0xd9b38c,
-};
+const SHIRT_PLAYER = '#9c4a24';
+const SHIRT_HIRED = '#5f6b3a';
 
 const LABELS: Record<StationId, string> = {
   forge: 'Горн',
@@ -30,50 +30,156 @@ const LABELS: Record<StationId, string> = {
   storage: 'Склад',
 };
 
+const labelStyle = (size: number) => ({
+  fontFamily: 'system-ui, sans-serif',
+  fontSize: size,
+  fill: 0xe8dcc8,
+  stroke: { color: 0x120d0a, width: 3 },
+});
+
+/** Bottom-centre of a station, in screen pixels. */
+function stationBase(id: StationId) {
+  const p = STATION_POS[id];
+  return { x: (p.x + 0.5) * TILE, y: (p.y + 1) * TILE };
+}
+
+function scaled(tex: Texture) {
+  const s = new Sprite(tex);
+  s.scale.set(PX);
+  return s;
+}
+
 export async function createScene(host: HTMLElement) {
   const app = new Application();
   await app.init({
     width: GRID_W * TILE,
     height: GRID_H * TILE,
-    background: C.wall,
-    antialias: true,
+    background: 0x120d0a,
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
+    roundPixels: true,
   });
   host.appendChild(app.canvas);
 
-  app.stage.addChild(drawRoom());
-  const glow = new Graphics();
-  app.stage.addChild(glow);
-  for (const id of Object.keys(STATION_POS) as StationId[]) app.stage.addChild(drawStation(id));
+  const world = new Container();
+  const stations = new Container();
+  const actors = new Container();
+  const darkness = new Graphics()
+    .rect(0, 0, GRID_W * TILE, GRID_H * TILE)
+    .fill({ color: 0x0b0705, alpha: 0.3 });
+  const lights = new Container();
+  const fx = new Particles();
+  const labels = new Container();
+  app.stage.addChild(world, stations, actors, darkness, lights, fx.layer, labels);
 
-  const workerLayer = new Container();
-  app.stage.addChild(workerLayer);
-  const sprites = new Map<number, WorkerSprite>();
+  world.addChild(scaled(floorArt(GRID_W, GRID_H, STATION_POS.forge)));
 
+  // stations, anchored at their base
+  const placed: Partial<Record<StationId, Sprite>> = {};
+  const place = (id: StationId, tex: Texture) => {
+    placed[id]?.destroy();
+    const s = scaled(tex);
+    s.anchor.set(0.5, 1);
+    const b = stationBase(id);
+    s.position.set(b.x, b.y);
+    stations.addChild(s);
+    placed[id] = s;
+    return s;
+  };
+  let hasBellows = getState().upgrades.includes('bellows');
+  place('forge', forgeArt(hasBellows));
+  place('anvil', anvilArt());
+  place('workbench', workbenchArt());
+  let stockKey = '';
+  for (const id of Object.keys(STATION_POS) as StationId[]) {
+    const t = new Text({ text: LABELS[id], style: labelStyle(11) });
+    t.anchor.set(0.5, 1);
+    const b = stationBase(id);
+    t.position.set(b.x, b.y - (id === 'forge' ? 92 : id === 'storage' ? 106 : 70));
+    t.alpha = 0.75;
+    labels.addChild(t);
+  }
+
+  // lights: additive glows over a dim room
+  const glowTex = lightTexture();
+  const light = (x: number, y: number, size: number, tint: number) => {
+    const s = new Sprite(glowTex);
+    s.anchor.set(0.5);
+    s.position.set(x, y);
+    s.width = s.height = size;
+    s.tint = tint;
+    s.blendMode = 'add';
+    lights.addChild(s);
+    return s;
+  };
+  const forgeBase = stationBase('forge');
+  const forgeLight = light(forgeBase.x, forgeBase.y - 30, TILE * 6, 0xff7a2e);
+  const forgeCore = light(forgeBase.x, forgeBase.y - 28, TILE * 1.6, 0xffb35c);
+  const anvilBase = stationBase('anvil');
+  const anvilLight = light(anvilBase.x, anvilBase.y - 20, TILE * 2.4, 0xff8a3d);
+  light(GRID_W * TILE * 0.45 + 7 * PX, TILE * 1.6, TILE * 3.2, 0x6f8494).alpha = 0.18;
+
+  const sprites = new Map<number, SmithSprite>();
+  const hammerTex = hammerArt();
+  const frames = {
+    player: [0, 1, 2].map((f) => smithArt(SHIRT_PLAYER, f as 0 | 1 | 2)),
+    hired: [0, 1, 2].map((f) => smithArt(SHIRT_HIRED, f as 0 | 1 | 2)),
+  };
+
+  const strikeAt = () => ({ x: anvilBase.x - 4, y: anvilBase.y - 46 });
+  const offStrike = onStrike((q) => {
+    const p = strikeAt();
+    const n = q === 'perfect' ? 26 : q === 'good' ? 16 : q === 'crack' ? 4 : 8;
+    fx.sparks(p.x, p.y, n, q === 'perfect' ? 1.3 : 1);
+  });
+
+  let smokeT = 0;
   app.ticker.add((t) => {
+    const dt = Math.min(t.deltaMS / 1000, 0.1);
     const s = getState();
-    tick(s, Math.min(t.deltaMS / 1000, 0.1));
+    tick(s, dt);
 
-    // forge glow: brighter while someone works the forge
-    const forgeBusy = s.workers.some((w) => w.state === 'working' && currentStation(w) === 'forge');
-    const p = STATION_POS.forge;
-    const pulse = 0.5 + 0.5 * Math.sin(s.time * 4);
-    glow.clear();
-    const base = forgeBusy ? 0.05 + 0.02 * pulse : 0.02;
-    for (const r of [2.4, 1.7, 1.1]) {
-      glow.circle((p.x + 0.5) * TILE, (p.y + 0.5) * TILE, TILE * r * (forgeBusy ? 1 : 0.75));
-      glow.fill({ color: C.ember, alpha: base });
+    if (s.upgrades.includes('bellows') !== hasBellows) {
+      hasBellows = !hasBellows;
+      place('forge', forgeArt(hasBellows));
+    }
+    const stock = stockOf(s);
+    const key = JSON.stringify(stock);
+    if (key !== stockKey) {
+      stockKey = key;
+      const old = placed.storage?.texture;
+      place('storage', storageArt(stock));
+      old?.destroy(true);
+    }
+
+    const busy = (st: StationId) =>
+      s.workers.some(
+        (w) => (w.state === 'working' || w.state === 'minigame') && stationOf(s, w) === st,
+      );
+    const forgeBusy = busy('forge');
+    const anvilBusy = busy('anvil');
+    const flicker = 0.85 + 0.1 * Math.sin(s.time * 7.3) + 0.05 * Math.sin(s.time * 17.1);
+    forgeLight.alpha = (forgeBusy ? 0.42 : 0.24) * flicker;
+    forgeCore.alpha = (forgeBusy ? 0.6 : 0.35) * flicker;
+    anvilLight.alpha = anvilBusy ? 0.28 * flicker : 0;
+
+    smokeT -= dt;
+    if (smokeT <= 0) {
+      smokeT = forgeBusy ? 0.18 : 0.5;
+      fx.smoke(forgeBase.x + 2, forgeBase.y - 30 * PX);
     }
 
     for (const w of s.workers) {
       let sp = sprites.get(w.id);
       if (!sp) {
-        sp = new WorkerSprite(w);
+        sp = new SmithSprite(w, w.isPlayer ? frames.player : frames.hired, hammerTex);
         sprites.set(w.id, sp);
-        workerLayer.addChild(sp.root);
+        actors.addChild(sp.root);
       }
-      sp.update(w, s.time);
+      if (sp.update(w, s, dt)) {
+        const p = strikeAt();
+        fx.sparks(p.x, p.y, 10);
+      }
     }
     for (const [id, sp] of sprites) {
       if (!s.workers.some((w) => w.id === id)) {
@@ -81,118 +187,94 @@ export async function createScene(host: HTMLElement) {
         sprites.delete(id);
       }
     }
+    // draw lower smiths in front
+    actors.children.sort((a, b) => a.y - b.y);
+    fx.update(dt);
   });
 
-  return () => app.destroy(true, { children: true });
+  return () => {
+    offStrike();
+    app.destroy(true, { children: true });
+  };
 }
 
-function currentStation(w: Worker): StationId | null {
-  const job = w.jobId === null ? undefined : getState().jobs.find((j) => j.id === w.jobId);
+function stockOf(s: GameState): StockView {
+  return {
+    ore: count(s, 'copper_ore'),
+    coal: count(s, 'coal'),
+    wood: count(s, 'wood'),
+    ingots: count(s, 'copper_ingot') + count(s, 'bronze_ingot'),
+  };
+}
+
+function stationOf(s: GameState, w: Worker): StationId | null {
+  const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (!job) return null;
   return RECIPE_BY_ID[job.recipeId].steps[job.stepIndex]?.station ?? null;
 }
 
-/** Cheap deterministic noise so the floor looks worn, not tiled. */
-function noise(x: number, y: number) {
-  const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
-  return n - Math.floor(n);
-}
-
-function drawRoom() {
-  const g = new Graphics();
-  for (let y = 1; y < GRID_H; y++) {
-    for (let x = 0; x < GRID_W; x++) {
-      g.rect(x * TILE, y * TILE, TILE, TILE).fill(noise(x, y) > 0.5 ? C.floorA : C.floorB);
-      if (noise(y, x) > 0.8) {
-        g.circle(x * TILE + noise(x + 1, y) * TILE, y * TILE + noise(x, y + 1) * TILE, 3).fill({
-          color: 0x2a231d,
-          alpha: 0.35,
-        });
-      }
-    }
-  }
-  // back wall with planks
-  g.rect(0, 0, GRID_W * TILE, TILE).fill(C.wall);
-  for (let x = 0; x < GRID_W; x++) g.rect(x * TILE + 2, 6, TILE - 4, TILE - 14).fill(C.wallEdge);
-  g.rect(0, TILE - 6, GRID_W * TILE, 6).fill(0x1d1814);
-  return g;
-}
-
-function drawStation(id: StationId) {
-  const c = new Container();
-  const p = STATION_POS[id];
-  c.position.set(p.x * TILE, p.y * TILE);
-  const g = new Graphics();
-  if (id === 'forge') {
-    g.roundRect(-8, -8, TILE + 16, TILE + 8, 8).fill(C.stone);
-    g.roundRect(6, 6, TILE - 12, TILE - 20, 6).fill(0x1d1814);
-    g.ellipse(TILE / 2, TILE / 2 - 4, 16, 9).fill(C.ember);
-    g.ellipse(TILE / 2, TILE / 2 - 4, 8, 4).fill(0xffd08a);
-  } else if (id === 'anvil') {
-    g.rect(18, 30, 20, 20).fill(C.wood);
-    g.roundRect(6, 14, 44, 16, 4).fill(C.iron);
-    g.poly([6, 14, -6, 20, 6, 26]).fill(C.iron);
-  } else if (id === 'workbench') {
-    g.roundRect(-20, 8, TILE + 40, 34, 4).fill(C.wood);
-    g.rect(-14, 14, 20, 4).fill(0x8a8f95);
-    g.rect(30, 20, 26, 6).fill(0x4d3520);
-  } else {
-    for (const [dx, dy] of [
-      [-10, 6],
-      [22, 6],
-      [6, 26],
-    ]) {
-      g.rect(dx, dy, 30, 26).fill(C.wood).stroke({ color: 0x3d2a17, width: 2 });
-      g.moveTo(dx, dy).lineTo(dx + 30, dy + 26).stroke({ color: 0x3d2a17, width: 2 });
-    }
-  }
-  c.addChild(g);
-  const label = new Text({
-    text: LABELS[id],
-    style: { fontFamily: 'system-ui, sans-serif', fontSize: 12, fill: C.text },
-  });
-  label.anchor.set(0.5, 1);
-  label.position.set(TILE / 2, -10);
-  label.alpha = 0.8;
-  c.addChild(label);
-  return c;
-}
-
-class WorkerSprite {
+class SmithSprite {
   root = new Container();
-  private body = new Graphics();
+  private body: Sprite;
+  private hammer: Sprite;
   private bar = new Graphics();
   private name: Text;
+  private walkT = 0;
+  private swingT = 0;
 
-  constructor(w: Worker) {
-    const color = w.isPlayer ? C.player : C.hired;
-    this.body.ellipse(0, 10, 13, 6).fill({ color: 0x000000, alpha: 0.25 });
-    this.body.circle(0, 0, 13).fill(color);
-    this.body.circle(0, -6, 7).fill(C.skin);
-    this.root.addChild(this.body);
-    this.root.addChild(this.bar);
-    this.name = new Text({
-      text: w.name,
-      style: { fontFamily: 'system-ui, sans-serif', fontSize: 11, fill: C.text },
-    });
+  constructor(
+    w: Worker,
+    private frames: Texture[],
+    hammerTex: Texture,
+  ) {
+    const shadow = new Graphics().ellipse(0, 0, 14, 5).fill({ color: 0x000000, alpha: 0.35 });
+    this.body = scaled(frames[0]);
+    this.body.anchor.set(0.5, 1);
+    this.hammer = scaled(hammerTex);
+    this.hammer.anchor.set(0.5, 0.9);
+    this.hammer.position.set(14, -18);
+    this.hammer.visible = false;
+    this.name = new Text({ text: w.name, style: labelStyle(11) });
     this.name.anchor.set(0.5, 1);
-    this.name.position.set(0, -30);
-    this.root.addChild(this.name);
+    this.name.position.set(0, -52);
+    this.root.addChild(shadow, this.body, this.hammer, this.bar, this.name);
   }
 
-  update(w: Worker, time: number) {
-    const bob = w.state === 'walking' ? Math.sin(time * 14) * 2 : 0;
-    this.root.position.set((w.x + 0.5) * TILE, (w.y + 0.5) * TILE + bob);
+  /** Returns true on the frame a hammer blow lands. */
+  update(w: Worker, s: GameState, dt: number) {
+    this.root.position.set((w.x + 0.5) * TILE, (w.y + 1) * TILE - 4);
     this.name.text = w.state === 'minigame' ? `${w.name} — ваш ход!` : w.name;
 
-    this.bar.clear();
-    const s = getState();
+    if (w.state === 'walking') {
+      this.walkT += dt;
+      this.body.texture = this.frames[1 + (Math.floor(this.walkT * 8) % 2)];
+    } else {
+      this.walkT = 0;
+      this.body.texture = this.frames[0];
+    }
+
     const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+    const station = stationOf(s, w);
+    const forging = w.state === 'working' && station === 'anvil';
+    this.hammer.visible = forging || (w.state === 'minigame' && station === 'anvil');
+    let landed = false;
+    if (forging) {
+      const prev = Math.sin(this.swingT * 9);
+      this.swingT += dt;
+      const now = Math.sin(this.swingT * 9);
+      this.hammer.rotation = -0.9 + (now + 1) * 0.75;
+      landed = prev < 0.95 && now >= 0.95;
+    } else {
+      this.hammer.rotation = -0.4;
+    }
+
+    this.bar.clear();
     if (job && w.state === 'working') {
       const r = RECIPE_BY_ID[job.recipeId];
       const f = Math.min(1, job.progress / stepTime(s, r, job.stepIndex));
-      this.bar.rect(-18, -26, 36, 4).fill(0x1d1814);
-      this.bar.rect(-18, -26, 36 * f, 4).fill(C.ember);
+      this.bar.rect(-18, -50, 36, 4).fill(0x120d0a);
+      this.bar.rect(-17, -49, 34 * f, 2).fill(0xff8a3d);
     }
+    return landed;
   }
 }

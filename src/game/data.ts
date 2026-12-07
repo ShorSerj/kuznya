@@ -173,16 +173,16 @@ export const UPGRADES: UpgradeDef[] = [
   },
 ];
 
-/** Station tile positions in the workshop grid (12 x 8). */
+/** Station tile positions in the workshop grid (14 x 9). */
 export const STATION_POS: Record<StationId, { x: number; y: number }> = {
   forge: { x: 2, y: 2 },
-  anvil: { x: 5, y: 3 },
-  workbench: { x: 9, y: 2 },
-  storage: { x: 9, y: 5 },
+  anvil: { x: 6, y: 3 },
+  workbench: { x: 10, y: 2 },
+  storage: { x: 11, y: 6 },
 };
 
-export const GRID_W = 12;
-export const GRID_H = 8;
+export const GRID_W = 14;
+export const GRID_H = 9;
 export const DAY_SECONDS = 60;
 export const APPRENTICE_WAGE = 5;
 /** A recipe counts as mastered after this many good crafts. */
