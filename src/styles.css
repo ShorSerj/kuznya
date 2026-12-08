@@ -177,3 +177,4 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
   background: rgba(29, 24, 20, 0.75); border-radius: 4px; pointer-events: none;
 }
 .row .short { margin: 8px 0 0; }
+.queue-row .row .short { margin: 0; font-size: 12px; }
