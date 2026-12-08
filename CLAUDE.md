@@ -26,7 +26,8 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     inventory.ts          inventory keys (`item@quality`), count, add/take, event log
     rules.ts              formulas: mastery, quality, step time, unlock checks, xp
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps
-    actions.ts            player actions: buy/sell, enqueue/cancel/move/reassign jobs, unlock, upgrades, orders, finishMinigame
+    actions.ts            player actions: buy/sell, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
+    orders.ts             orders: accept/decline/fulfill; planOrder queues a taken order's crafts and intermediates
     sim.ts                tick(): clock, wages, orders, runs each smith
     jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver; carrying/activity text
     save.ts               localStorage save/load + migrations of old saves
