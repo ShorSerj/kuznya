@@ -347,7 +347,8 @@ export function needsMinigame(s: GameState, w: Worker, job: Job) {
 }
 
 export function stepTime(s: GameState, r: RecipeDef, i: number) {
-  const step = r.steps[i];
+  // past the last step (carrying the piece to the store): the last step's time
+  const step = r.steps[Math.min(i, r.steps.length - 1)];
   const fast = step.station === 'forge' && s.upgrades.includes('bellows');
   return fast ? step.time * 0.75 : step.time;
 }
@@ -757,8 +758,12 @@ function advanceStep(s: GameState, w: Worker, job: Job) {
   job.stepIndex += 1;
   job.progress = 0;
   job.stationUid = null;
-  w.state = 'working';
-  if (job.stepIndex < r.steps.length) return;
+  if (job.stepIndex < r.steps.length) {
+    w.state = 'working';
+    return;
+  }
+  // every step done: from now on he carries the piece to the store
+  w.state = 'walking';
   emit({ type: 'jobDone', station: r.steps[r.steps.length - 1].station, spoiled: job.spoiled });
   if (job.spoiled) {
     // scrap stays at the station, nothing to carry
