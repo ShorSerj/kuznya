@@ -1,0 +1,162 @@
+// Bottom icon dock: each icon opens its section in a window over the scene.
+// A second click on the same icon, the × or Esc closes it.
+
+import type { GameState } from '../../game/state';
+import { getMode } from '../../game/store';
+import { PixelIcon, type Icon } from '../PixelIcon';
+import { QueuePanel } from '../QueuePanel';
+import { BuildTab } from './BuildTab';
+import { GrowTab } from './GrowTab';
+import { OrdersTab } from './OrdersTab';
+import { StoreTab } from './StoreTab';
+import { WorkTab } from './WorkTab';
+
+export type Section = 'work' | 'store' | 'orders' | 'build' | 'grow';
+
+const O = '#1a1410';
+
+// 12x12 pixel icons, same style as the resource strip
+const ICONS: Record<Section, Icon> = {
+  work: {
+    pal: { o: O, m: '#9aa3a8', h: '#c9d0d4', w: '#8a5a32', l: '#b07a48' },
+    rows: [
+      '............',
+      '.oooooo.....',
+      'ohhhmmmo....',
+      'ommmmmmo....',
+      '.ooomwoo....',
+      '....owlo....',
+      '....owlo....',
+      '....owlo....',
+      '....owlo....',
+      '....owlo....',
+      '....oooo....',
+      '............',
+    ],
+  },
+  store: {
+    pal: { o: O, w: '#8a5a32', l: '#b07a48', d: '#5e3c22', i: '#9aa3a8' },
+    rows: [
+      '............',
+      '............',
+      '.oooooooooo.',
+      'olllllllllo.',
+      'owwwwwwwwwo.',
+      'oddddiidddo.',
+      'oooooiioooo.',
+      'olllllllllo.',
+      'owwwwwwwwwo.',
+      'owwwwwwwwwo.',
+      'oddddddddddo',
+      '.oooooooooo.',
+    ],
+  },
+  orders: {
+    pal: { o: O, p: '#e8dcc8', s: '#bfae92', t: '#6b5a48', r: '#9c4a24' },
+    rows: [
+      '............',
+      '.ooooooooo..',
+      'osppppppppo.',
+      '.oppppppppo.',
+      '.opttttttpo.',
+      '.oppppppppo.',
+      '.optttttppo.',
+      '.oppppppppo.',
+      '.opttttpprro',
+      '.oppppppprro',
+      '.oooooooooo.',
+      '............',
+    ],
+  },
+  build: {
+    pal: { o: O, m: '#6c7177', h: '#a9b0b6', d: '#3e3a38' },
+    rows: [
+      '............',
+      '............',
+      '............',
+      'oooooooooo..',
+      'ohhhhhhhhhoo',
+      '.ommmmmmmmmo',
+      '..oommmmoo..',
+      '....ommo....',
+      '....ommo....',
+      '..oommmmoo..',
+      '.odddddddddo',
+      '.oooooooooo.',
+    ],
+  },
+  grow: {
+    pal: { o: O, e: '#ff8a3d', y: '#f0b84a' },
+    rows: [
+      '.....oo.....',
+      '....oyyo....',
+      '...oyeeyo...',
+      '..oyeeeeyo..',
+      '.oyeeeeeeyo.',
+      'ooooeeeeoooo',
+      '...oeeeeo...',
+      '...oeeeeo...',
+      '...oeeeeo...',
+      '...oeeeeo...',
+      '...oooooo...',
+      '............',
+    ],
+  },
+};
+
+const TITLES: Record<Section, string> = {
+  work: 'Работа',
+  store: 'Склад',
+  orders: 'Заказы',
+  build: 'Мастерская',
+  grow: 'Развитие',
+};
+
+export const SECTIONS = Object.keys(TITLES) as Section[];
+
+export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; onOpen: (x: Section | null) => void }) {
+  const badges: Partial<Record<Section, number>> = { orders: s.orders.length };
+  // while placing equipment the window steps aside so the floor is free
+  const hidden = getMode() !== null;
+  return (
+    <>
+      {open && !hidden && (
+        <div className={`window window-${open}`} role="dialog" aria-label={TITLES[open]}>
+          <div className="window-head">
+            <h2>{TITLES[open]}</h2>
+            <button className="small ghost" onClick={() => onOpen(null)} title="Закрыть (Esc)" aria-label="Закрыть">
+              ×
+            </button>
+          </div>
+          <div className="window-body">
+            {open === 'work' && (
+              <>
+                <QueuePanel s={s} />
+                <WorkTab s={s} />
+              </>
+            )}
+            {open === 'store' && <StoreTab s={s} />}
+            {open === 'orders' && <OrdersTab s={s} />}
+            {open === 'build' && <BuildTab s={s} />}
+            {open === 'grow' && <GrowTab s={s} />}
+          </div>
+        </div>
+      )}
+      <nav className="dock">
+        {SECTIONS.map((id, i) => (
+          <button
+            key={id}
+            className={`dock-btn ${open === id ? 'active' : ''}`}
+            onClick={() => onOpen(open === id ? null : id)}
+            title={`${TITLES[id]} (${i + 1})`}
+            aria-pressed={open === id}
+          >
+            <PixelIcon icon={ICONS[id]} className="dock-icon" />
+            <span>{TITLES[id]}</span>
+            {badges[id] ? <span className="badge">{badges[id]}</span> : null}
+          </button>
+        ))}
+      </nav>
+    </>
+  );
+}

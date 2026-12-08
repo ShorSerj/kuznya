@@ -1,17 +1,15 @@
 // Equipment in the 3D scene: which model each station gets, where it stands,
-// and keeping the models, labels and lights in step with the game state.
+// and keeping the models and lights in step with the game state.
 
 import * as THREE from 'three';
-import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import type { ItemId, StationKind } from '../game/data';
-import { count, footprint, stationName, storageCap, type GameState, type Rot, type Station } from '../game/state';
+import { count, footprint, storageCap, type GameState, type Rot, type Station } from '../game/state';
 import { anvilModel, binModel, box, forgeModel, mat, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 
 export interface View {
   group: THREE.Group;
   key: string;
-  label: CSS2DObject;
   coals?: THREE.Mesh;
   light?: THREE.PointLight;
   piece?: THREE.Mesh;
@@ -66,12 +64,8 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     const [key, make] = stationModel(s, st);
     let v = views.get(st.uid);
     if (!v) {
-      const el = document.createElement('div');
-      el.className = 'label3d station';
-      const label = new CSS2DObject(el);
-      v = { group: new THREE.Group(), key: '', label, smokeT: 0 };
+      v = { group: new THREE.Group(), key: '', smokeT: 0 };
       stations.add(v.group);
-      scene.add(label);
       if (st.kind === 'forge') {
         v.light = new THREE.PointLight('#ff7a2e', 8, 9, 1.4);
         // point-light shadows cost six renders each: only the first two forges cast them
@@ -100,17 +94,13 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
       v.key = wantKey;
     }
     place(v.group, st.kind, st.x, st.y, st.rot);
-    v.label.element.textContent = stationName(st);
     const c = stationCentre(st);
-    v.label.position.set(c.x, st.kind === 'forge' ? 2.0 : st.kind === 'storage' ? 1.5 : 1.15, c.z);
     if (v.light) v.light.position.set(c.x, st.kind === 'forge' ? 1.3 : 1.1, c.z);
   }
   for (const [uid, v] of views) {
     if (s.stations.some((st) => st.uid === uid)) continue;
     disposeTree(v.group);
     v.group.removeFromParent();
-    v.label.element.remove();
-    v.label.removeFromParent();
     v.light?.removeFromParent();
     v.light?.dispose();
     views.delete(uid);
