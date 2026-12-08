@@ -2,9 +2,9 @@
 // A second click on the same icon, the × or Esc closes it.
 
 import type { GameState } from '../../game/state';
-import { getMode } from '../../game/store';
+import { getMode, isAssigning, setAssigning } from '../../game/store';
 import { PixelIcon, type Icon } from '../PixelIcon';
-import { QueuePanel } from '../QueuePanel';
+import { QueuePanel, SmithChips } from '../QueuePanel';
 import { BuildTab } from './BuildTab';
 import { GrowTab } from './GrowTab';
 import { OrdersTab } from './OrdersTab';
@@ -128,13 +128,27 @@ export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; 
               ×
             </button>
           </div>
-          <div className="window-body">
-            {open === 'work' && (
-              <>
-                <QueuePanel s={s} />
+          {open === 'work' && (
+            // recipes scroll on their own and the queue keeps its place below,
+            // so adding tasks never pushes the buttons away
+            <div className="window-body work">
+              <div className="work-top">
+                <label className="toggle" title="Давать задачи конкретным кузнецам, у каждого своя очередь">
+                  <input type="checkbox" checked={isAssigning()} onChange={(e) => setAssigning(e.target.checked)} />
+                  Распределять задачи по кузнецам
+                </label>
+                {isAssigning() && <SmithChips s={s} />}
+              </div>
+              <div className="work-recipes">
                 <WorkTab s={s} />
-              </>
-            )}
+              </div>
+              <div className="work-queue">
+                <h3>Очередь</h3>
+                <QueuePanel s={s} />
+              </div>
+            </div>
+          )}
+          <div className="window-body" hidden={open === 'work'}>
             {open === 'store' && <StoreTab s={s} />}
             {open === 'orders' && <OrdersTab s={s} />}
             {open === 'build' && <BuildTab s={s} />}

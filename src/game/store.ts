@@ -147,3 +147,32 @@ export function setView(v: ViewMode) {
   }
   notify();
 }
+
+// ---------- assigning work to particular smiths (optional, off by default) ----------
+
+const ASSIGN_KEY = 'kuznya-assign';
+
+function initialAssigning() {
+  try {
+    return localStorage.getItem(ASSIGN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+let assigning = initialAssigning();
+
+/** Off: every task goes to the shared queue and the first free smith takes it. */
+export function isAssigning() {
+  return assigning;
+}
+
+export function setAssigning(on: boolean) {
+  assigning = on;
+  try {
+    localStorage.setItem(ASSIGN_KEY, on ? '1' : '0');
+  } catch {
+    /* remembered for this visit only */
+  }
+  notify();
+}
