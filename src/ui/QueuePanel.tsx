@@ -1,6 +1,6 @@
-// Personal job queues, at the top of the «Работа» window.
-// Pick a smith (here or by clicking him on the scene), then add work
-// from the recipes below: it goes to that smith's queue.
+// Job queues in the «Работа» window. By default there is one shared queue
+// that the first free smith takes from; with assigning on, pick a smith
+// (here or by clicking him on the scene) and work goes to his own queue.
 
 import { RECIPE_BY_ID } from '../game/data';
 import {
@@ -14,79 +14,95 @@ import {
   type GameState,
   type Job,
 } from '../game/state';
-import { act, getSelected, select } from '../game/store';
+import { act, getSelected, isAssigning, select } from '../game/store';
 
 function jobName(j: Job) {
   return RECIPE_BY_ID[j.recipeId].name + (j.manual ? ' (вручную)' : '');
 }
 
-export function QueuePanel({ s }: { s: GameState }) {
+/** Smith picker, shown only when work is assigned to particular smiths. */
+export function SmithChips({ s }: { s: GameState }) {
   const sel = getSelected();
+  return (
+    <div className="chips">
+      {s.workers.map((x) => {
+        const n = queueOf(s, x.id).length + (x.jobId !== null ? 1 : 0);
+        return (
+          <button
+            key={x.id}
+            className={`chip ${sel === x.id ? 'active' : ''} ${x.state === 'idle' ? 'chip-idle' : ''}`}
+            onClick={() => select(x.id)}
+            title={`${x.name}: ${activity(s, x)}`}
+          >
+            {x.name} <span className="muted">· задач: {n}</span>
+          </button>
+        );
+      })}
+      <button
+        className={`chip ${sel === null ? 'active' : ''}`}
+        onClick={() => select(null)}
+        title="Задачи, которые берёт первый освободившийся кузнец"
+      >
+        Любой свободный <span className="muted">· задач: {queueOf(s, null).length}</span>
+      </button>
+    </div>
+  );
+}
+
+export function QueuePanel({ s }: { s: GameState }) {
+  const assigning = isAssigning();
+  const sel = assigning ? getSelected() : null;
   const w = sel === null ? undefined : s.workers.find((x) => x.id === sel);
-  const queue = queueOf(s, sel);
-  const current = w && s.jobs.find((j) => j.id === w.jobId);
-  const shared = queueOf(s, null).length;
+  // shared mode lists every waiting job, so ones assigned earlier are not lost from view
+  const queue = assigning ? queueOf(s, sel) : s.jobs.filter((j) => j.workerId === null);
+  const busy = assigning ? (w ? [w] : []) : s.workers;
+  const nameOf = (id: number | null) => s.workers.find((x) => x.id === id)?.name;
 
   return (
-    <div className="queues">
-      <div className="chips">
-        {s.workers.map((x) => {
-          const n = queueOf(s, x.id).length + (x.jobId !== null ? 1 : 0);
-          return (
-            <button
-              key={x.id}
-              className={`chip ${sel === x.id ? 'active' : ''} ${x.state === 'idle' ? 'chip-idle' : ''}`}
-              onClick={() => select(x.id)}
-              title={`${x.name}: ${activity(s, x)}`}
-            >
-              {x.name} <span className="muted">· задач: {n}</span>
-            </button>
-          );
-        })}
-        <button
-          className={`chip ${sel === null ? 'active' : ''}`}
-          onClick={() => select(null)}
-          title="Задачи, которые берёт первый освободившийся кузнец"
-        >
-          Любой свободный <span className="muted">· задач: {shared}</span>
-        </button>
-      </div>
-
-      <div className="queue-list">
-        {w && (
-          <div className="queue-row">
+    <div className="queue-list">
+      {busy.map((x) => {
+        const current = s.jobs.find((j) => j.id === x.jobId);
+        return (
+          <div key={x.id} className="queue-row">
             <span>
-              <b>{w.name}</b> <span className="muted">· ковка {w.level} · {activity(s, w)}</span>
+              <b>{x.name}</b> <span className="muted">· ковка {x.level} · {activity(s, x)}</span>
             </span>
             {current && <CurrentJob s={s} job={current} />}
           </div>
-        )}
-        {queue.length === 0 && (
-          <p className="muted">
-            {w
-              ? `Очередь пуста. Добавьте задачи ниже${s.workers.length > 1 ? ' или кликните другого кузнеца на сцене' : ''}.`
-              : 'Общая очередь пуста. Её берёт тот, у кого кончилась своя.'}
-          </p>
-        )}
-        {queue.map((j, i) => (
+        );
+      })}
+      {queue.length === 0 && (
+        <p className="muted">
+          {w
+            ? `Очередь пуста. Добавьте задачи выше${s.workers.length > 1 ? ' или кликните другого кузнеца на сцене' : ''}.`
+            : assigning
+              ? 'Общая очередь пуста. Её берёт тот, у кого кончилась своя.'
+              : 'Очередь пуста. Добавьте задачи выше.'}
+        </p>
+      )}
+      {queue.map((j, i) => {
+        const same = queue.filter((x) => x.assignee === j.assignee);
+        const k = same.indexOf(j);
+        return (
           <div key={j.id} className="queue-row">
             <span>
               <span className="muted">{i + 1}.</span> {jobName(j)}
+              {!assigning && j.assignee !== null && <span className="muted"> · {nameOf(j.assignee)}</span>}
               {!hasInputs(s, RECIPE_BY_ID[j.recipeId]) && <span className="muted warn"> · нет материалов</span>}
             </span>
             <span className="row tight">
-              <button className="small" disabled={i === 0} title="Выше" onClick={() => act((g) => moveJob(g, j.id, -1))}>
+              <button className="small" disabled={k === 0} title="Выше" onClick={() => act((g) => moveJob(g, j.id, -1))}>
                 ↑
               </button>
               <button
                 className="small"
-                disabled={i === queue.length - 1}
+                disabled={k === same.length - 1}
                 title="Ниже"
                 onClick={() => act((g) => moveJob(g, j.id, 1))}
               >
                 ↓
               </button>
-              {!j.manual && (
+              {assigning && !j.manual && (
                 <select
                   className="small"
                   value=""
@@ -113,8 +129,8 @@ export function QueuePanel({ s }: { s: GameState }) {
               </button>
             </span>
           </div>
-        ))}
-      </div>
+        );
+      })}
     </div>
   );
 }

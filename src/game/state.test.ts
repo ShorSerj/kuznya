@@ -361,10 +361,21 @@ describe('carrying materials', () => {
     expect(s.inv.copper_ingot).toBe(1);
   });
 
-  it('queues work without materials and skips it until they are bought', () => {
+  it('queues only as much work as the materials cover, counting the queue', () => {
     const s = newGame();
     s.inv = {};
+    expect(enqueue(s, 'copper_ingot')).toBe(false);
+    s.inv = { copper_ore: 5, coal: 3 };
     expect(enqueue(s, 'copper_ingot')).toBe(true);
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    expect(enqueue(s, 'copper_ingot')).toBe(false); // 2 x 2 ore reserved, 1 left
+    expect(enqueue(s, 'nails')).toBe(true); // ingots the queue will make count
+  });
+
+  it('a job whose materials were sold waits in the queue until they are bought', () => {
+    const s = newGame();
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    s.inv = {};
     run(s, 3);
     expect(s.workers[0].jobId).toBeNull();
     expect(s.jobs[0].workerId).toBeNull();
@@ -385,10 +396,11 @@ describe('carrying materials', () => {
     const s = newGame();
     s.coins = 1000;
     buyUpgrade(s, 'apprentice');
-    s.inv = { copper_ore: 2, coal: 2 };
+    s.inv = { copper_ore: 4, coal: 2 };
     const [a, b] = s.workers;
     enqueue(s, 'copper_ingot', false, a.id);
     enqueue(s, 'copper_ingot', false, b.id);
+    s.inv.copper_ore = 2; // ore sold after queuing
     run(s, 40);
     expect(s.inv.copper_ingot).toBe(1);
     expect(s.inv.coal).toBe(1);

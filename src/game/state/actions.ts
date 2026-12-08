@@ -5,7 +5,7 @@ import { ITEMS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type R
 import { emit } from '../events';
 import { freeTile } from '../movement';
 import { add, count, log, parseKey } from './inventory';
-import { advanceStep } from './jobs';
+import { advanceStep, missingInputs } from './jobs';
 import { storageCap } from './layout';
 import { makeWorker } from './newgame';
 import { canUnlock, scoreToQuality } from './rules';
@@ -45,14 +45,32 @@ export function hasRoom(s: GameState, r: RecipeDef) {
 }
 
 /**
+ * Units of an item still free for new work: what is in the store, plus what
+ * queued jobs will make, minus what queued jobs have yet to pick up.
+ * Counting future output lets the player plan a chain (ingots, then nails).
+ */
+export function freeStock(s: GameState, item: ItemId) {
+  const reserved = s.jobs.reduce((a, j) => {
+    const left = missingInputs(j, RECIPE_BY_ID[j.recipeId]).find(([it]) => it === item);
+    return a + (left ? left[1] : 0);
+  }, 0);
+  return count(s, item) + pendingOutput(s, item) - reserved;
+}
+
+/** Are there materials for one more of this recipe, after what the queue already needs? */
+export function hasMaterials(s: GameState, r: RecipeDef) {
+  return (Object.entries(r.inputs) as [ItemId, number][]).every(([item, n]) => freeStock(s, item) >= n);
+}
+
+/**
  * Queue a craft for a smith (or for anyone when assignee is null).
  * Nothing leaves the store here: the smith carries the inputs off himself
- * when he takes the job. A job may wait in the queue for materials.
+ * when he takes the job. Only as many jobs as the materials cover can be queued.
  * Manual jobs go to the player.
  */
 export function enqueue(s: GameState, recipeId: string, manual = false, assignee: number | null = null) {
   const r = RECIPE_BY_ID[recipeId];
-  if (!r || !s.unlocked.includes(recipeId) || !hasRoom(s, r)) return false;
+  if (!r || !s.unlocked.includes(recipeId) || !hasRoom(s, r) || !hasMaterials(s, r)) return false;
   if (assignee !== null && !s.workers.some((w) => w.id === assignee)) return false;
   if (manual) assignee = s.workers.find((w) => w.isPlayer)!.id;
   s.jobs.push({

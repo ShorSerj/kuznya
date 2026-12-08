@@ -105,7 +105,7 @@ function storesFor(s: GameState, item: ItemId) {
 }
 
 /** Input items the smith still has to pick up for a job. */
-function missingInputs(job: Job, r: RecipeDef) {
+export function missingInputs(job: Job, r: RecipeDef) {
   const held: Partial<Record<ItemId, number>> = {};
   for (const [k, n] of Object.entries(job.carried)) {
     const it = parseKey(k).item;

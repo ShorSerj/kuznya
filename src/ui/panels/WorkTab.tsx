@@ -1,21 +1,29 @@
 // «Работа»: recipes to queue for the selected smith.
 
-import { ITEMS, RECIPES, MASTERY_CRAFTS } from '../../game/data';
-import { count, enqueue, hasInputs, hasRoom, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
-import { act, getSelected } from '../../game/store';
+import { ITEMS, RECIPES, MASTERY_CRAFTS, type ItemId } from '../../game/data';
+import { count, enqueue, freeStock, hasMaterials, hasRoom, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
+import { act, getSelected, isAssigning } from '../../game/store';
 import { inputsText } from './common';
 
 export function WorkTab({ s }: { s: GameState }) {
-  const sel = getSelected();
+  const assigning = isAssigning();
+  // without assigning, every task goes to the shared queue
+  const sel = assigning ? getSelected() : null;
   const w = sel === null ? undefined : s.workers.find((x) => x.id === sel);
   const player = s.workers.find((x) => x.isPlayer)!;
   const known = RECIPES.filter((r) => s.unlocked.includes(r.id));
   return (
     <>
-      <h3>Задачи для: {w ? w.name : 'любого свободного'}</h3>
-      <p className="muted">
-        Кликните кузнеца на сцене или выберите его выше, затем добавляйте задачи в его очередь.
-      </p>
+      {assigning ? (
+        <>
+          <h3>Задачи для: {w ? w.name : 'любого свободного'}</h3>
+          <p className="muted">
+            Кликните кузнеца на сцене или выберите его выше, затем добавляйте задачи в его очередь.
+          </p>
+        </>
+      ) : (
+        <p className="muted">Задачи встают в общую очередь, их берёт первый свободный кузнец.</p>
+      )}
       {known.map((r) => {
         const smith = w ?? player;
         const mastered = isMastered(s, smith, r);
@@ -36,6 +44,11 @@ export function WorkTab({ s }: { s: GameState }) {
                     : 'кует сам';
         const room = hasRoom(s, r);
         const pending = pendingOutput(s, r.output);
+        const enough = hasMaterials(s, r);
+        const short = (Object.entries(r.inputs) as [ItemId, number][])
+          .filter(([it, n]) => freeStock(s, it) < n)
+          .map(([it, n]) => `${ITEMS[it].name.toLowerCase()} ${Math.max(0, freeStock(s, it))} из ${n}`)
+          .join(', ');
         return (
           <div key={r.id} className="card">
             <div className="card-head">
@@ -62,24 +75,27 @@ export function WorkTab({ s }: { s: GameState }) {
                 ресурс во вкладке «Мастерская».
               </div>
             )}
-            {room && !hasInputs(s, r) && (
-              <div className="muted">Материалов на складе пока нет: задача подождёт в очереди, пока их не купят.</div>
-            )}
             <div className="row">
               <button
-                disabled={!room}
+                disabled={!room || !enough}
                 onClick={() => act((g) => enqueue(g, r.id, false, sel))}
               >
                 В очередь
               </button>
-              {r.level > 0 && mastered && w?.isPlayer && (
+              {r.level > 0 && mastered && (assigning ? w?.isPlayer : true) && (
                 <button
-                  disabled={!room}
+                  disabled={!room || !enough}
                   title="Ковать вручную ради шанса на шедевр"
                   onClick={() => act((g) => enqueue(g, r.id, true, sel))}
                 >
                   Вручную
                 </button>
+              )}
+              {/* beside the buttons, so the list never jumps when it shows up */}
+              {room && !enough && (
+                <span className="muted warn short" title="С учётом задач, уже стоящих в очереди. Купите материалы на складе.">
+                  не хватает: {short}
+                </span>
               )}
             </div>
           </div>
