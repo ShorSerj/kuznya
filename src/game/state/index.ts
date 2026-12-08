@@ -8,6 +8,7 @@ export * from './rules';
 export * from './layout';
 export { newGame } from './newgame';
 export * from './actions';
+export * from './orders';
 export { tick } from './sim';
 export { carrying, activity } from './jobs';
 export * from './save';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, isMastered, moveJob, newGame, queueOf,
+  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, newGame, queueOf,
   reassignJob, sell, stepTime, tick, unlock,
   type GameState,
 } from './state';
@@ -117,6 +117,29 @@ describe('economy', () => {
     const waiting = s.orders[0].id;
     tick(s, 61, rng);
     expect(s.orders.some((x) => x.id === waiting)).toBe(false);
+  });
+
+  it('a taken order goes to work: the item and the ingots for it, in the shared queue', () => {
+    const s = newGame(); // 6 ore, 4 coal
+    s.inv.copper_ingot = 1;
+    s.orders.push({ id: 50, item: 'nails', qty: 2, minQuality: 1, reward: 20, urgent: false, accepted: false, expiresAt: 99 });
+    expect(acceptOrder(s, 50)).toBe(true);
+    expect(s.jobs.map((j) => j.recipeId)).toEqual(['nails', 'copper_ingot', 'nails']);
+    expect(s.jobs.every((j) => j.assignee === null)).toBe(true);
+    // asking again queues nothing more: the queue already covers it
+    expect(startOrder(s, 50)!.queued).toBe(0);
+    expect(s.jobs).toHaveLength(3);
+  });
+
+  it('a taken order short of raw materials queues nothing and says what is missing', () => {
+    const s = newGame(); // 6 ore, 4 coal: three ingots at most
+    s.orders.push({ id: 51, item: 'nails', qty: 4, minQuality: 1, reward: 40, urgent: false, accepted: false, expiresAt: 99 });
+    acceptOrder(s, 51);
+    expect(s.jobs).toHaveLength(0);
+    expect(startOrder(s, 51)!.missing).toEqual({ copper_ore: 2 });
+    expect(s.log[0]).toContain('не хватает');
+    s.inv.copper_ore = 8;
+    expect(startOrder(s, 51)!.queued).toBe(8);
   });
 
   it('bronze needs the bellows before it can be studied', () => {
