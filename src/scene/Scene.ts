@@ -584,8 +584,8 @@ class SmithSprite {
     });
 
     this.bar.clear();
-    if (job && w.state === 'working') {
-      const r = RECIPE_BY_ID[job.recipeId];
+    const r = job && RECIPE_BY_ID[job.recipeId];
+    if (job && r && w.state === 'working' && job.stepIndex < r.steps.length) {
       const f = Math.min(1, job.progress / stepTime(s, r, job.stepIndex));
       this.bar.rect(-18, -50, 36, 4).fill(0x120d0a);
       this.bar.rect(-17, -49, 34 * f, 2).fill(0xff8a3d);

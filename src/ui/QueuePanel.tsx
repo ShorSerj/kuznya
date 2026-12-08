@@ -121,7 +121,10 @@ export function QueuePanel({ s }: { s: GameState }) {
 
 function CurrentJob({ s, job }: { s: GameState; job: Job }) {
   const r = RECIPE_BY_ID[job.recipeId];
-  const f = job.stepIndex / r.steps.length + Math.min(1, job.progress / stepTime(s, r, job.stepIndex)) / r.steps.length;
+  const f =
+    job.stepIndex >= r.steps.length
+      ? 1
+      : job.stepIndex / r.steps.length + Math.min(1, job.progress / stepTime(s, r, job.stepIndex)) / r.steps.length;
   return (
     <span className="current">
       {jobName(job)}

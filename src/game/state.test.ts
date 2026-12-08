@@ -3,7 +3,7 @@ import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
   activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
-  reassignJob, sell, tick, unlock,
+  reassignJob, sell, stepTime, tick, unlock,
   type GameState,
 } from './state';
 
@@ -302,6 +302,24 @@ describe('storage room for queued work', () => {
 });
 
 describe('carrying materials', () => {
+  it('a smith carrying the finished piece is not shown as working, and its progress does not crash', () => {
+    const s = newGame();
+    enqueue(s, 'copper_ingot');
+    const smith = s.workers[0];
+    const r = RECIPE_BY_ID.copper_ingot;
+    let seen = false;
+    for (let t = 0; t < 40 && s.jobs.length; t += 0.1) {
+      tick(s, 0.1, rng);
+      const job = s.jobs[0];
+      if (job?.phase === 'deliver') {
+        seen = true;
+        expect(smith.state).not.toBe('working');
+        expect(() => stepTime(s, r, job.stepIndex)).not.toThrow();
+      }
+    }
+    expect(seen).toBe(true);
+  });
+
   it('takes ore and coal only when the smith reaches the store, then carries them to the forge', () => {
     const s = newGame();
     const w = s.workers[0];
