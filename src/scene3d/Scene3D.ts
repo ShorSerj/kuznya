@@ -42,7 +42,9 @@ export function createScene3D(host: HTMLElement) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#120d0a');
-  scene.fog = new THREE.Fog('#120d0a', 14, 28);
+  // Fog only hides the dark beyond the walls: it follows the zoom (see fitFog), so the room stays readable when zoomed out.
+  const fog = new THREE.Fog('#120d0a', 14, 28);
+  scene.fog = fog;
   const centre = new THREE.Vector3(GRID_W / 2, 0, GRID_H / 2 + 0.8);
   const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
   camera.position.set(centre.x + 0.8, 8.6, centre.z + 9.4);
@@ -54,6 +56,11 @@ export function createScene3D(host: HTMLElement) {
   controls.maxDistance = 22;
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.update();
+  const fitFog = () => {
+    const d = camera.position.distanceTo(controls.target);
+    fog.near = d + 5;
+    fog.far = d + 22;
+  };
   const resize = new ResizeObserver(() => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -105,6 +112,7 @@ export function createScene3D(host: HTMLElement) {
     const m = getMode();
     syncStations(scene, stations, views, s, m?.type === 'move' ? m.uid : null);
     drawGhost(s);
+    fitFog();
 
     const busy = new Set(s.workers.filter((w) => w.state === 'working' || w.state === 'minigame').map((w) => stationOf(s, w)?.uid));
     const flicker = 0.85 + 0.1 * Math.sin(s.time * 7.3) + 0.05 * Math.sin(s.time * 17.1);
