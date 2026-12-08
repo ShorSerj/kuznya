@@ -255,3 +255,24 @@ describe('workshop layout and bookings', () => {
     expect(buy(s, 'coal', 5)).toBe(true);
   });
 });
+
+describe('storage room for queued work', () => {
+  it('does not queue more ingots than the store can hold, counting the queue', () => {
+    const s = newGame();
+    s.inv = { copper_ore: 60, coal: 30 };
+    s.inv.copper_ingot = 18;
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    expect(enqueue(s, 'copper_ingot')).toBe(false); // 18 + 2 queued = 20 = cap
+    expect(s.jobs.length).toBe(2);
+    s.coins = 1000;
+    build(s, 'bin', 1, 6, 'copper_ingot');
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+  });
+
+  it('finished goods have no limit', () => {
+    const s = newGame();
+    s.inv = { copper_ingot: 5, 'nails@1': 500 };
+    expect(enqueue(s, 'nails')).toBe(true);
+  });
+});

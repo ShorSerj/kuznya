@@ -349,9 +349,22 @@ export function sell(s: GameState, key: string, n = 1) {
  * Queue a craft for a smith (or for anyone when assignee is null).
  * Inputs are taken from the store right away. Manual jobs go to the player.
  */
+/** Units of an item that queued and running jobs will still put in the store. */
+export function pendingOutput(s: GameState, item: ItemId) {
+  return s.jobs.reduce((a, j) => {
+    const r = RECIPE_BY_ID[j.recipeId];
+    return r.output === item ? a + r.qty : a;
+  }, 0);
+}
+
+/** Is there storage room for this recipe's output, counting jobs already queued? */
+export function hasRoom(s: GameState, r: RecipeDef) {
+  return count(s, r.output) + pendingOutput(s, r.output) + r.qty <= storageCap(s, r.output);
+}
+
 export function enqueue(s: GameState, recipeId: string, manual = false, assignee: number | null = null) {
   const r = RECIPE_BY_ID[recipeId];
-  if (!r || !s.unlocked.includes(recipeId) || !hasInputs(s, r)) return false;
+  if (!r || !s.unlocked.includes(recipeId) || !hasInputs(s, r) || !hasRoom(s, r)) return false;
   if (assignee !== null && !s.workers.some((w) => w.id === assignee)) return false;
   if (manual) assignee = s.workers.find((w) => w.isPlayer)!.id;
   for (const [item, n] of Object.entries(r.inputs)) takeAny(s, item as ItemId, n ?? 0);
