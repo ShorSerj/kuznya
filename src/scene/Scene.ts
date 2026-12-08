@@ -23,7 +23,6 @@ import {
   queueOf,
   stationAt,
   stationBusy,
-  stationName,
   stepTime,
   storageCap,
   tick,
@@ -51,9 +50,6 @@ export const TILE = 16 * PX;
 
 const SHIRT_PLAYER = '#9c4a24';
 const SHIRT_HIRED = '#5f6b3a';
-
-/** Label height above a station's base, per kind. */
-const LABEL_LIFT: Record<StationKind, number> = { forge: 92, anvil: 70, workbench: 70, storage: 106, bin: 66 };
 
 const labelStyle = (size: number) => ({
   fontFamily: 'system-ui, sans-serif',
@@ -109,7 +105,6 @@ function scaled(tex: Texture) {
 
 interface StationView {
   sprite: Sprite;
-  label: Text;
   texKey: string;
   glow?: Sprite;
   core?: Sprite;
@@ -118,9 +113,9 @@ interface StationView {
 
 export async function createScene(host: HTMLElement) {
   const app = new Application();
+  // the canvas fills its host; the room is scaled to fit and centred in it
   await app.init({
-    width: GRID_W * TILE,
-    height: GRID_H * TILE,
+    resizeTo: host,
     background: 0x120d0a,
     resolution: window.devicePixelRatio || 1,
     autoDensity: true,
@@ -137,7 +132,7 @@ export async function createScene(host: HTMLElement) {
     .fill({ color: 0x0b0705, alpha: 0.3 });
   const lights = new Container();
   const fx = new Particles();
-  const labels = new Container();
+
   const ghost = new Container();
   const ghostGrid = new Graphics();
   const ghostSprite = new Sprite();
@@ -145,7 +140,17 @@ export async function createScene(host: HTMLElement) {
   ghostSprite.anchor.set(0.5, 1);
   ghostSprite.alpha = 0.6;
   ghost.addChild(ghostGrid, ghostSprite);
-  app.stage.addChild(world, stations, actors, darkness, lights, fx.layer, labels, ghost);
+  const root = new Container();
+  root.addChild(world, stations, actors, darkness, lights, fx.layer, ghost);
+  app.stage.addChild(root);
+  const fit = () => {
+    const { width, height } = app.screen;
+    const k = Math.min(width / (GRID_W * TILE), height / (GRID_H * TILE));
+    root.scale.set(k);
+    root.position.set(Math.round((width - GRID_W * TILE * k) / 2), Math.round((height - GRID_H * TILE * k) / 2));
+  };
+  fit();
+  app.renderer.on('resize', fit);
 
   // floor, redrawn when forges move (soot marks follow them)
   let floor: Sprite | null = null;
@@ -223,11 +228,8 @@ export async function createScene(host: HTMLElement) {
         const sprite = scaled(texFor(key, make));
         sprite.anchor.set(0.5, 1);
         stations.addChild(sprite);
-        const label = new Text({ text: stationName(st), style: labelStyle(11) });
-        label.anchor.set(0.5, 1);
-        label.alpha = 0.75;
-        labels.addChild(label);
-        v = { sprite, label, texKey: key, smokeT: 0 };
+        // no name labels: the art says what each station is
+        v = { sprite, texKey: key, smokeT: 0 };
         if (st.kind === 'forge') {
           v.glow = light(0, 0, TILE * 6, 0xff7a2e);
           v.core = light(0, 0, TILE * 1.6, 0xffb35c);
@@ -247,12 +249,6 @@ export async function createScene(host: HTMLElement) {
       // turned equipment lies on the floor: keep its sort line at the bottom of its footprint
       const f = footprint(st.kind, rot);
       v.sprite.zIndex = (st.y + f.h) * TILE;
-      if (rot === 0) {
-        v.label.position.set(b.x, b.y - LABEL_LIFT[st.kind]);
-      } else {
-        const r = v.sprite.getBounds();
-        v.label.position.set(r.x + r.width / 2, r.y - 2);
-      }
       if (st.kind === 'forge') {
         const g = onStation(st, 0, -30);
         const c = onStation(st, 0, -28);
@@ -266,7 +262,6 @@ export async function createScene(host: HTMLElement) {
     for (const [uid, v] of views) {
       if (s.stations.some((st) => st.uid === uid)) continue;
       v.sprite.destroy();
-      v.label.destroy();
       v.glow?.destroy();
       v.core?.destroy();
       views.delete(uid);
@@ -284,7 +279,8 @@ export async function createScene(host: HTMLElement) {
   app.stage.eventMode = 'static';
   app.stage.hitArea = app.screen;
   app.stage.on('pointermove', (e: FederatedPointerEvent) => {
-    hover = { x: Math.floor(e.global.x / TILE), y: Math.floor(e.global.y / TILE) };
+    const p = root.toLocal(e.global);
+    hover = { x: Math.floor(p.x / TILE), y: Math.floor(p.y / TILE) };
   });
   app.stage.on('pointerleave', () => {
     hover = null;
@@ -298,8 +294,9 @@ export async function createScene(host: HTMLElement) {
     if (e.button !== 0) return;
     const m = getMode();
     if (!m) return;
-    const hx = Math.floor(e.global.x / TILE);
-    const hy = Math.floor(e.global.y / TILE);
+    const p = root.toLocal(e.global);
+    const hx = Math.floor(p.x / TILE);
+    const hy = Math.floor(p.y / TILE);
     if (m.type === 'build') {
       const a = anchorTile(m.kind, hx, hy, m.rot);
       if (act((g) => build(g, m.kind, a.x, a.y, m.item, m.rot))) setMode(null);

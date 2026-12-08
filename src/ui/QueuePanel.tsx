@@ -1,6 +1,6 @@
-// Personal job queues, shown under the scene so they are always in view.
+// Personal job queues, at the top of the «Работа» window.
 // Pick a smith (here or by clicking him on the scene), then add work
-// from the «Работа» tab: it goes to that smith's queue.
+// from the recipes below: it goes to that smith's queue.
 
 import { RECIPE_BY_ID } from '../game/data';
 import {
@@ -64,7 +64,7 @@ export function QueuePanel({ s }: { s: GameState }) {
         {queue.length === 0 && (
           <p className="muted">
             {w
-              ? `Очередь пуста. Добавьте задачи во вкладке «Работа»${s.workers.length > 1 ? ' или кликните другого кузнеца на сцене' : ''}.`
+              ? `Очередь пуста. Добавьте задачи ниже${s.workers.length > 1 ? ' или кликните другого кузнеца на сцене' : ''}.`
               : 'Общая очередь пуста. Её берёт тот, у кого кончилась своя.'}
           </p>
         )}

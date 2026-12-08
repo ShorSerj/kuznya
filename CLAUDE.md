@@ -49,18 +49,19 @@ src/scene3d/              trial 3D view (Three.js), loaded lazily when the playe
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
 src/ui/                   React
-  App.tsx                 layout, hotkeys (P pause, Q/E rotate, Esc), mute/reset buttons
+  App.tsx                 full-screen layout (top strip, scene, bottom dock), hotkeys (P pause, Q/E rotate, 1-5 sections, Esc), mute/reset buttons
   ResourceBar.tsx         top resource strip
-  QueuePanel.tsx          per-smith job queues under the scene
+  PixelIcon.tsx           SVG pixel icons (resource strip, dock)
+  QueuePanel.tsx          per-smith job queues, top of the «Работа» window
   ForgeOverlay.tsx        mini-game window
-  panels/SidePanel.tsx    side tabs; one file per tab: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
+  panels/Dock.tsx         bottom icon dock; each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
 .github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
 ```
 
 Where to look by topic: new item/recipe/price -> `data.ts`; what a smith does -> `state/jobs.ts`; how he walks -> `movement.ts`;
-player button -> `state/actions.ts` + the tab in `ui/panels/`; equipment placement -> `state/layout.ts` + `Scene.ts` (pointer/ghost);
+player button -> `state/actions.ts` + the section in `ui/panels/`; equipment placement -> `state/layout.ts` + `Scene.ts` (pointer/ghost);
 save format change -> `state/types.ts` + migration in `state/save.ts`.
 
 ## Conventions

@@ -4,9 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { DAY_SECONDS, ITEMS, MATERIALS } from '../game/data';
 import { count, storageCap, type GameState } from '../game/state';
-
-// 10x10 pixel icons. Letters map to colours in each icon's palette, '.' is empty.
-type Icon = { rows: string[]; pal: Record<string, string> };
+import { PixelIcon, type Icon } from './PixelIcon';
 
 const OUT = '#1a1410';
 
@@ -132,21 +130,6 @@ const ICONS: Record<string, Icon> = {
     ],
   },
 };
-
-function PixelIcon({ icon }: { icon: Icon }) {
-  const rects = [];
-  for (let y = 0; y < icon.rows.length; y++) {
-    for (let x = 0; x < icon.rows[y].length; x++) {
-      const fill = icon.pal[icon.rows[y][x]];
-      if (fill) rects.push(<rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill} />);
-    }
-  }
-  return (
-    <svg className="res-icon" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden>
-      {rects}
-    </svg>
-  );
-}
 
 function Resource({ id, label, value, cap }: { id: string; label: string; value: number; cap?: number }) {
   const prev = useRef(value);

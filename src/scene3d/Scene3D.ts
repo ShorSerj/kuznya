@@ -20,8 +20,9 @@ const SHIRT_PLAYER = '#9c4a24';
 const SHIRT_HIRED = '#5f6b3a';
 
 export function createScene3D(host: HTMLElement) {
-  const W = GRID_W * TILE;
-  const H = GRID_H * TILE;
+  // fills its host and follows its size
+  const W = host.clientWidth || GRID_W * TILE;
+  const H = host.clientHeight || GRID_H * TILE;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(W, H);
@@ -31,8 +32,6 @@ export function createScene3D(host: HTMLElement) {
   renderer.toneMappingExposure = 1.45;
   const wrap = document.createElement('div');
   wrap.className = 'scene3d';
-  wrap.style.width = `${W}px`;
-  wrap.style.height = `${H}px`;
   wrap.appendChild(renderer.domElement);
   const labels = new CSS2DRenderer();
   labels.setSize(W, H);
@@ -55,6 +54,16 @@ export function createScene3D(host: HTMLElement) {
   controls.maxDistance = 22;
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.update();
+  const resize = new ResizeObserver(() => {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h);
+    labels.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  });
+  resize.observe(host);
 
   const room = roomModel(GRID_W, GRID_H);
   scene.add(room.group);
@@ -146,6 +155,7 @@ export function createScene3D(host: HTMLElement) {
 
   return () => {
     offStrike();
+    resize.disconnect();
     renderer.setAnimationLoop(null);
     controls.dispose();
     scene.traverse((o) => {
