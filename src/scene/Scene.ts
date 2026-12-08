@@ -32,7 +32,7 @@ import {
   type Station,
   type Worker,
 } from '../game/state';
-import { act, getMode, getSelected, getState, select, setMode } from '../game/store';
+import { act, getMode, getSelected, getState, isPaused, select, setMode } from '../game/store';
 import {
   anvilArt,
   binArt,
@@ -397,9 +397,12 @@ export async function createScene(host: HTMLElement) {
   });
 
   app.ticker.add((t) => {
-    const dt = Math.min(t.deltaMS / 1000, 0.1);
+    // paused: dt = 0 freezes the simulation, animation and particles,
+    // while building, moving stations and selecting smiths still work
+    const paused = isPaused();
+    const dt = paused ? 0 : Math.min(t.deltaMS / 1000, 0.1);
     const s = getState();
-    tick(s, dt);
+    if (!paused) tick(s, dt);
 
     const m = getMode();
     drawFloor(s);
@@ -430,7 +433,7 @@ export async function createScene(host: HTMLElement) {
         v.glow!.alpha = busy ? 0.28 * flicker : 0;
       }
     }
-    setForgeLevel(anyForge ? 1 : 0);
+    setForgeLevel(anyForge && !paused ? 1 : 0);
 
     for (const w of s.workers) {
       let sp = sprites.get(w.id);

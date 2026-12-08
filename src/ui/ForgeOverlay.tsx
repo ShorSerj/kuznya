@@ -12,7 +12,7 @@ import {
   type Minigame,
 } from '../game/minigame';
 import { finishMinigame, scoreToQuality, type Job, type Worker } from '../game/state';
-import { act } from '../game/store';
+import { act, isPaused, togglePause } from '../game/store';
 import { emitStrike } from '../scene/fx';
 import { playReheat, playStrike } from '../audio/sound';
 
@@ -29,7 +29,9 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
   const [, setFrame] = useState(0);
   const [result, setResult] = useState<number | null>(null);
 
+
   const hit = () => {
+    if (isPaused()) return;
     const before = mg.current.strikesLeft;
     strike(mg.current);
     if (mg.current.strikesLeft < before && mg.current.last) {
@@ -39,6 +41,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
   };
 
   const toForge = () => {
+    if (isPaused()) return;
     const before = mg.current.reheats;
     reheat(mg.current);
     if (mg.current.reheats > before) playReheat();
@@ -48,7 +51,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
     let raf = 0;
     let prev = performance.now();
     const loop = (now: number) => {
-      update(mg.current, Math.min((now - prev) / 1000, 0.05));
+      if (!isPaused()) update(mg.current, Math.min((now - prev) / 1000, 0.05));
       prev = now;
       setFrame((f) => f + 1);
       if (isDone(mg.current)) {
@@ -75,6 +78,7 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
 
   const m = mg.current;
   const z = zone(m);
+  const paused = isPaused();
   const done = () => act((s) => finishMinigame(s, worker.id, result ?? 0));
 
   return (
@@ -109,13 +113,18 @@ export function ForgeOverlay({ worker, job }: { worker: Worker; job: Job }) {
           />
           <div className="marker" style={{ left: `${m.pos * 100}%` }} />
         </div>
-        <div className={`last last-${m.last ?? 'none'}`}>{m.last ? LAST_TEXT[m.last] : ' '}</div>
+        <div className={`last last-${m.last ?? 'none'}`}>
+          {paused ? 'Пауза' : m.last ? LAST_TEXT[m.last] : ' '}
+        </div>
 
         {result === null ? (
           <div className="row">
-            <button onClick={hit}>Удар (Пробел)</button>
-            <button onClick={toForge} disabled={m.reheating > 0}>
+            <button onClick={hit} disabled={paused}>Удар (Пробел)</button>
+            <button onClick={toForge} disabled={paused || m.reheating > 0}>
               В горн (R)
+            </button>
+            <button className="ghost" onClick={togglePause}>
+              {paused ? 'Продолжить (P)' : 'Пауза (P)'}
             </button>
           </div>
         ) : (

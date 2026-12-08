@@ -88,3 +88,21 @@ export function setMode(m: EditMode) {
   mode = m;
   notify();
 }
+
+// ---------- pause (UI state, not saved) ----------
+
+/** Stops game time: the simulation, smiths' animation and the forging mini-game. */
+let paused = false;
+
+export function isPaused() {
+  return paused;
+}
+
+export function setPaused(p: boolean) {
+  paused = p;
+  notify();
+}
+
+export function togglePause() {
+  setPaused(!paused);
+}
