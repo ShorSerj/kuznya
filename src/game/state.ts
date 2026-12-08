@@ -44,7 +44,12 @@ export interface Station {
   y: number;
   /** For a resource storage: the material it holds. */
   item?: ItemId;
+  /** Which side the smith stands on; missing means 0 (in front, below). */
+  rot?: Rot;
 }
+
+/** Side of a station where its work tile is: 0 below, 1 left, 2 above, 3 right (clockwise). */
+export type Rot = 0 | 1 | 2 | 3;
 
 export interface Worker {
   id: number;
@@ -154,9 +159,22 @@ function makeWorker(id: number, name: string, isPlayer: boolean, stations: Stati
   return { id, name, isPlayer, level: 1, xp: 0, x: home.x, y: home.y, state: 'idle', jobId: null };
 }
 
-/** Where a worker stands to use a station: centred, one row below it. */
+/** Width and height in tiles of a station turned this way. */
+export function footprint(kind: StationKind, rot: Rot = 0) {
+  const w = STATION_DEFS[kind].w;
+  return rot % 2 === 0 ? { w, h: 1 } : { w: 1, h: w };
+}
+
+/** Where a worker stands to use a station: centred on its work side. */
 export function standSpot(st: Station) {
-  return { x: st.x + (STATION_DEFS[st.kind].w - 1) / 2, y: st.y + 1 };
+  const rot = st.rot ?? 0;
+  const f = footprint(st.kind, rot);
+  const cx = st.x + (f.w - 1) / 2;
+  const cy = st.y + (f.h - 1) / 2;
+  if (rot === 0) return { x: cx, y: st.y + 1 };
+  if (rot === 2) return { x: cx, y: st.y - 1 };
+  if (rot === 1) return { x: st.x - 1, y: cy };
+  return { x: st.x + 1, y: cy };
 }
 
 // ---------- workshop layout ----------
@@ -165,42 +183,50 @@ export function stationName(st: Station) {
   return st.kind === 'bin' && st.item ? `Склад: ${ITEMS[st.item].name.toLowerCase()}` : STATION_DEFS[st.kind].name;
 }
 
-/** Tiles taken by a station: its footprint and the row in front where smiths stand. */
-function tilesOf(kind: StationKind, x: number, y: number) {
-  const w = STATION_DEFS[kind].w;
-  const body: string[] = [];
-  const front: string[] = [];
-  for (let i = 0; i < w; i++) {
-    body.push(`${x + i},${y}`);
-    front.push(`${x + i},${y + 1}`);
+/** Tiles taken by a station: its footprint and the line on its work side where smiths stand. */
+function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
+  const f = footprint(kind, rot);
+  const body: [number, number][] = [];
+  const front: [number, number][] = [];
+  for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) body.push([x + i, y + j]);
+  for (let i = 0; i < STATION_DEFS[kind].w; i++) {
+    if (rot === 0) front.push([x + i, y + 1]);
+    else if (rot === 2) front.push([x + i, y - 1]);
+    else if (rot === 1) front.push([x - 1, y + i]);
+    else front.push([x + 1, y + i]);
   }
   return { body, front };
 }
 
-/** Can a station of this kind go with its top-left tile at (x, y)? */
-export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number) {
-  const w = STATION_DEFS[kind].w;
-  // row 0 is the back wall; the row in front must stay on the floor
-  if (x < 0 || y < 1 || x + w > GRID_W || y + 1 >= GRID_H) return false;
+const key = ([x, y]: [number, number]) => `${x},${y}`;
+/** Row 0 is the back wall: everything must stay on the floor. */
+const onFloor = ([x, y]: [number, number]) => x >= 0 && x < GRID_W && y >= 1 && y < GRID_H;
+
+/** Can a station of this kind, turned by rot, go with its top-left tile at (x, y)? */
+export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number, rot: Rot = 0) {
+  const mine = tilesOf(kind, x, y, rot);
+  if (!mine.body.every(onFloor) || !mine.front.every(onFloor)) return false;
   const taken = new Set<string>();
   const blocked = new Set<string>();
   for (const st of s.stations) {
     if (st.uid === ignoreUid) continue;
-    const t = tilesOf(st.kind, st.x, st.y);
-    t.body.forEach((k) => {
-      taken.add(k);
-      blocked.add(k);
+    const t = tilesOf(st.kind, st.x, st.y, st.rot);
+    t.body.forEach((p) => {
+      taken.add(key(p));
+      blocked.add(key(p));
     });
-    t.front.forEach((k) => blocked.add(k));
+    t.front.forEach((p) => blocked.add(key(p)));
   }
-  const mine = tilesOf(kind, x, y);
-  // own footprint may not cover anything; own front row may not cover equipment
-  return mine.body.every((k) => !blocked.has(k)) && mine.front.every((k) => !taken.has(k));
+  // own footprint may not cover anything; own work tiles may not cover equipment
+  return mine.body.every((p) => !blocked.has(key(p))) && mine.front.every((p) => !taken.has(key(p)));
 }
 
 /** Station whose footprint covers this tile. */
 export function stationAt(s: GameState, x: number, y: number) {
-  return s.stations.find((st) => st.y === y && x >= st.x && x < st.x + STATION_DEFS[st.kind].w);
+  return s.stations.find((st) => {
+    const f = footprint(st.kind, st.rot);
+    return x >= st.x && x < st.x + f.w && y >= st.y && y < st.y + f.h;
+  });
 }
 
 /** A smith has booked this station for a job. */
@@ -208,23 +234,28 @@ export function stationBusy(s: GameState, uid: number) {
   return s.jobs.some((j) => j.workerId !== null && j.stationUid === uid);
 }
 
-export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId) {
+export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0) {
   const def = STATION_DEFS[kind];
-  if (s.coins < def.cost || !canPlace(s, kind, x, y)) return false;
+  if (s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot)) return false;
   if (kind === 'bin' && (!item || !MATERIALS.includes(item))) return false;
   s.coins -= def.cost;
   const st: Station = { uid: s.nextId++, kind, x, y };
   if (kind === 'bin') st.item = item;
+  if (rot) st.rot = rot;
   s.stations.push(st);
   log(s, `Построено: ${stationName(st)}.`);
   return true;
 }
 
-export function moveStation(s: GameState, uid: number, x: number, y: number) {
+export function moveStation(s: GameState, uid: number, x: number, y: number, rot?: Rot) {
   const st = s.stations.find((x) => x.uid === uid);
-  if (!st || stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid)) return false;
+  if (!st) return false;
+  const r = rot ?? st.rot ?? 0;
+  if (stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid, r)) return false;
   st.x = x;
   st.y = y;
+  if (r) st.rot = r;
+  else delete st.rot;
   return true;
 }
 

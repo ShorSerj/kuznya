@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { ItemId, StationKind } from './data';
-import { load, save, type GameState } from './state';
+import { load, save, type GameState, type Rot } from './state';
 
 let state: GameState = load();
 let version = 0;
@@ -68,14 +68,20 @@ export function select(id: number | null) {
 
 /** Placing a new station, or moving one (uid null = nothing picked up yet). */
 export type EditMode =
-  | { type: 'build'; kind: StationKind; item?: ItemId }
-  | { type: 'move'; uid: number | null }
+  | { type: 'build'; kind: StationKind; item?: ItemId; rot?: Rot }
+  | { type: 'move'; uid: number | null; rot?: Rot }
   | null;
 
 let mode: EditMode = null;
 
 export function getMode() {
   return mode;
+}
+
+/** Q/E: turn the station being built or carried by 90°. */
+export function rotateMode(dir: 1 | -1) {
+  if (!mode || (mode.type === 'move' && mode.uid === null)) return;
+  setMode({ ...mode, rot: (((mode.rot ?? 0) + dir + 4) % 4) as Rot });
 }
 
 export function setMode(m: EditMode) {

@@ -18,6 +18,7 @@ import {
   canPlace,
   carrying,
   count,
+  footprint,
   moveStation,
   queueOf,
   stationAt,
@@ -27,6 +28,7 @@ import {
   storageCap,
   tick,
   type GameState,
+  type Rot,
   type Station,
   type Worker,
 } from '../game/state';
@@ -60,15 +62,43 @@ const labelStyle = (size: number) => ({
   stroke: { color: 0x120d0a, width: 3 },
 });
 
-/** Bottom-centre of a station at (x, y), in screen pixels. */
-function baseAt(kind: StationKind, x: number, y: number) {
-  return { x: (x + STATION_DEFS[kind].w / 2) * TILE, y: (y + 1) * TILE };
+/** Centre of the work-side edge of a station at (x, y), in screen pixels; its sprite stands on it. */
+function baseAt(kind: StationKind, x: number, y: number, rot: Rot = 0) {
+  const half = STATION_DEFS[kind].w / 2;
+  if (rot === 0) return { x: (x + half) * TILE, y: (y + 1) * TILE };
+  if (rot === 2) return { x: (x + half) * TILE, y: y * TILE };
+  if (rot === 1) return { x: x * TILE, y: (y + half) * TILE };
+  return { x: (x + 1) * TILE, y: (y + half) * TILE };
 }
-const stationBase = (st: Station) => baseAt(st.kind, st.x, st.y);
+const stationBase = (st: Station) => baseAt(st.kind, st.x, st.y, st.rot);
 
-/** Top-left tile for a station of width w held under the cursor tile. */
-function anchorTile(kind: StationKind, hx: number, hy: number) {
-  return { x: hx - Math.floor((STATION_DEFS[kind].w - 1) / 2), y: hy };
+/** An offset drawn for an unturned station (y up = towards its back), turned with it. */
+function turn(rot: Rot = 0, dx: number, dy: number) {
+  let x = dx;
+  let y = dy;
+  for (let i = 0; i < rot; i++) [x, y] = [-y, x];
+  return { x, y };
+}
+/** A point near a station's sprite, given as an offset for the unturned one. */
+function onStation(st: Station, dx: number, dy: number) {
+  const b = stationBase(st);
+  const o = turn(st.rot, dx, dy);
+  return { x: b.x + o.x, y: b.y + o.y };
+}
+
+/** Top-left tile for a station held centred under the cursor tile. */
+function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0) {
+  const f = footprint(kind, rot);
+  return { x: hx - Math.floor((f.w - 1) / 2), y: hy - Math.floor((f.h - 1) / 2) };
+}
+
+/** The tiles a smith stands on, as a rectangle in tiles. */
+function workRect(kind: StationKind, x: number, y: number, rot: Rot = 0) {
+  const f = footprint(kind, rot);
+  if (rot === 0) return { x, y: y + 1, w: f.w, h: 1 };
+  if (rot === 2) return { x, y: y - 1, w: f.w, h: 1 };
+  if (rot === 1) return { x: x - 1, y, w: 1, h: f.h };
+  return { x: x + 1, y, w: 1, h: f.h };
 }
 
 function scaled(tex: Texture) {
@@ -123,7 +153,10 @@ export async function createScene(host: HTMLElement) {
   const drawFloor = (s: GameState) => {
     const forges = s.stations
       .filter((st) => st.kind === 'forge')
-      .map((st) => ({ x: st.x + STATION_DEFS.forge.w / 2, y: st.y + 1 }));
+      .map((st) => {
+        const b = stationBase(st);
+        return { x: b.x / TILE, y: b.y / TILE };
+      });
     const key = JSON.stringify(forges);
     if (key === floorKey) return;
     floorKey = key;
@@ -207,14 +240,27 @@ export async function createScene(host: HTMLElement) {
         v.texKey = key;
       }
       const b = stationBase(st);
+      const rot = st.rot ?? 0;
       v.sprite.position.set(b.x, b.y);
+      v.sprite.rotation = (rot * Math.PI) / 2;
       v.sprite.alpha = st.uid === picked ? 0.35 : 1;
-      v.label.position.set(b.x, b.y - LABEL_LIFT[st.kind]);
+      // turned equipment lies on the floor: keep its sort line at the bottom of its footprint
+      const f = footprint(st.kind, rot);
+      v.sprite.zIndex = (st.y + f.h) * TILE;
+      if (rot === 0) {
+        v.label.position.set(b.x, b.y - LABEL_LIFT[st.kind]);
+      } else {
+        const r = v.sprite.getBounds();
+        v.label.position.set(r.x + r.width / 2, r.y - 2);
+      }
       if (st.kind === 'forge') {
-        v.glow!.position.set(b.x, b.y - 30);
-        v.core!.position.set(b.x, b.y - 28);
+        const g = onStation(st, 0, -30);
+        const c = onStation(st, 0, -28);
+        v.glow!.position.set(g.x, g.y);
+        v.core!.position.set(c.x, c.y);
       } else if (v.glow) {
-        v.glow.position.set(b.x, b.y - 20);
+        const g = onStation(st, 0, -20);
+        v.glow.position.set(g.x, g.y);
       }
     }
     for (const [uid, v] of views) {
@@ -230,7 +276,7 @@ export async function createScene(host: HTMLElement) {
       tex.destroy(true);
       texCache.delete(key);
     }
-    stations.children.sort((a, b) => a.y - b.y);
+    stations.children.sort((a, b) => a.zIndex - b.zIndex);
   };
 
   // ---- building and moving equipment with the pointer ----
@@ -255,20 +301,20 @@ export async function createScene(host: HTMLElement) {
     const hx = Math.floor(e.global.x / TILE);
     const hy = Math.floor(e.global.y / TILE);
     if (m.type === 'build') {
-      const a = anchorTile(m.kind, hx, hy);
-      if (act((g) => build(g, m.kind, a.x, a.y, m.item))) setMode(null);
+      const a = anchorTile(m.kind, hx, hy, m.rot);
+      if (act((g) => build(g, m.kind, a.x, a.y, m.item, m.rot))) setMode(null);
       return;
     }
     const s = getState();
     if (m.uid === null) {
       const st = stationAt(s, hx, hy);
-      if (st && !stationBusy(s, st.uid)) setMode({ type: 'move', uid: st.uid });
+      if (st && !stationBusy(s, st.uid)) setMode({ type: 'move', uid: st.uid, rot: st.rot ?? 0 });
       return;
     }
     const st = s.stations.find((x) => x.uid === m.uid);
     if (!st) return setMode({ type: 'move', uid: null });
-    const a = anchorTile(st.kind, hx, hy);
-    if (act((g) => moveStation(g, st.uid, a.x, a.y))) setMode({ type: 'move', uid: null });
+    const a = anchorTile(st.kind, hx, hy, m.rot);
+    if (act((g) => moveStation(g, st.uid, a.x, a.y, m.rot))) setMode({ type: 'move', uid: null });
   });
 
   const drawGhost = (s: GameState) => {
@@ -305,23 +351,27 @@ export async function createScene(host: HTMLElement) {
       const st = stationAt(s, hover.x, hover.y);
       if (st) {
         const busy = stationBusy(s, st.uid);
+        const f = footprint(st.kind, st.rot);
         ghostGrid
-          .rect(st.x * TILE, st.y * TILE, STATION_DEFS[st.kind].w * TILE, TILE)
+          .rect(st.x * TILE, st.y * TILE, f.w * TILE, f.h * TILE)
           .stroke({ color: busy ? 0xd0632b : 0xff8a3d, width: 2, alpha: 0.9 });
       }
       return;
     }
     if (!kind) return;
-    const a = anchorTile(kind, hover.x, hover.y);
-    const w = STATION_DEFS[kind].w;
-    const ok = canPlace(s, kind, a.x, a.y, ignore);
+    const rot = m.rot ?? 0;
+    const a = anchorTile(kind, hover.x, hover.y, rot);
+    const f = footprint(kind, rot);
+    const ok = canPlace(s, kind, a.x, a.y, ignore, rot);
     const color = ok ? 0x8a9a5b : 0xd0632b;
-    ghostGrid.rect(a.x * TILE, a.y * TILE, w * TILE, TILE).fill({ color, alpha: 0.35 });
-    ghostGrid.rect(a.x * TILE, (a.y + 1) * TILE, w * TILE, TILE).fill({ color, alpha: 0.12 });
+    ghostGrid.rect(a.x * TILE, a.y * TILE, f.w * TILE, f.h * TILE).fill({ color, alpha: 0.35 });
+    const wr = workRect(kind, a.x, a.y, rot);
+    ghostGrid.rect(wr.x * TILE, wr.y * TILE, wr.w * TILE, wr.h * TILE).fill({ color, alpha: 0.12 });
     if (tex) {
-      const b = baseAt(kind, a.x, a.y);
+      const b = baseAt(kind, a.x, a.y, rot);
       ghostSprite.texture = tex;
       ghostSprite.position.set(b.x, b.y);
+      ghostSprite.rotation = (rot * Math.PI) / 2;
       ghostSprite.tint = ok ? 0xffffff : 0xff8070;
       ghostSprite.visible = true;
     }
@@ -335,10 +385,7 @@ export async function createScene(host: HTMLElement) {
   };
 
   /** Where sparks fly when a smith strikes at his anvil. */
-  const strikeAt = (st: Station) => {
-    const b = stationBase(st);
-    return { x: b.x - 4, y: b.y - 46 };
-  };
+  const strikeAt = (st: Station) => onStation(st, -4, -46);
   const offStrike = onStrike((q) => {
     const s = getState();
     const w = s.workers.find((x) => x.isPlayer && x.state === 'minigame');
@@ -376,8 +423,8 @@ export async function createScene(host: HTMLElement) {
         v.smokeT -= dt;
         if (v.smokeT <= 0) {
           v.smokeT = busy ? 0.18 : 0.5;
-          const b = stationBase(st);
-          fx.smoke(b.x + 2, b.y - 30 * PX);
+          const p = onStation(st, 2, -30 * PX);
+          fx.smoke(p.x, p.y);
         }
       } else if (st.kind === 'anvil') {
         v.glow!.alpha = busy ? 0.28 * flicker : 0;

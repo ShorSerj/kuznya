@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
+  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
   reassignJob, sell, tick, unlock,
   type GameState,
 } from './state';
@@ -223,6 +223,26 @@ describe('workshop layout and bookings', () => {
     expect(canPlace(s, 'anvil', 0, 8)).toBe(false); // no room in front
     expect(canPlace(s, 'anvil', 7, 3)).toBe(true); // next to it
     expect(build(s, 'forge', 13, 4)).toBe(false); // 2 wide, sticks out
+  });
+
+  it('turns equipment: footprint and work tile turn together', () => {
+    const s = newGame();
+    s.coins = 1000;
+    // a forge turned to the right stands 1 wide, 2 tall; the smith stands on its right
+    expect(build(s, 'forge', 1, 5, undefined, 3)).toBe(true);
+    const forge = s.stations[s.stations.length - 1];
+    expect(standSpot(forge)).toEqual({ x: 2, y: 5.5 });
+    expect(stationAt(s, 1, 6)).toBe(forge);
+    expect(canPlace(s, 'anvil', 2, 5)).toBe(false); // on its work tiles
+    expect(canPlace(s, 'anvil', 0, 6)).toBe(true); // behind it is free
+    // work tile above: must not reach the back wall
+    expect(canPlace(s, 'anvil', 8, 1, undefined, 2)).toBe(false);
+    expect(canPlace(s, 'anvil', 8, 2, undefined, 2)).toBe(true);
+    // turning while moving; omitted rot keeps the current one
+    expect(moveStation(s, forge.uid, 4, 6, 1)).toBe(true);
+    expect(standSpot(forge)).toEqual({ x: 3, y: 6.5 });
+    expect(moveStation(s, forge.uid, 4, 6, 0)).toBe(true);
+    expect(forge.rot).toBeUndefined();
   });
 
   it('moves and takes down equipment, but not while in use or the last one', () => {
