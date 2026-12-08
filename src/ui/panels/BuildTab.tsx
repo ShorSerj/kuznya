@@ -8,7 +8,7 @@ import { act, getMode, setMode } from '../../game/store';
 const BUILDABLE: StationKind[] = ['forge', 'anvil', 'workbench', 'storage', 'bin'];
 
 export function BuildTab({ s }: { s: GameState }) {
-  const [binItem, setBinItem] = useState<ItemId>('copper_ore');
+  const [binItem, setBinItem] = useState<ItemId>('copper_ingot');
   const mode = getMode();
   const moving = mode?.type === 'move';
   return (

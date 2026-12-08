@@ -10,12 +10,12 @@ import { add, count, log, parseKey } from './inventory';
 import { advanceStep, missingInputs } from './jobs';
 import { storageCap } from './layout';
 import { makeWorker } from './newgame';
-import { canUnlock, scoreToQuality } from './rules';
+import { canBuy, canUnlock, scoreToQuality } from './rules';
 import type { GameState } from './types';
 
 export function buy(s: GameState, item: ItemId, n: number) {
   const price = SHOP[item];
-  if (price === undefined || s.coins < price * n) return false;
+  if (price === undefined || !canBuy(s, item) || s.coins < price * n) return false;
   if (count(s, item) + n > storageCap(s, item)) return false;
   s.coins -= price * n;
   add(s, item, n);
@@ -146,6 +146,7 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
   const u = UPGRADES.find((x) => x.id === id)!;
   const repeatable = id === 'apprentice';
   if (s.coins < u.cost || (!repeatable && s.upgrades.includes(id))) return false;
+  if (u.after && !s.unlocked.includes(u.after)) return false;
   if (id === 'apprentice' && s.workers.length >= 3) return false;
   s.coins -= u.cost;
   if (id === 'apprentice') {

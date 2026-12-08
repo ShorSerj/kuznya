@@ -1,6 +1,8 @@
 // Pure rule checks and formulas: mastery, quality, step times, unlocking.
 
-import { MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef } from '../data';
+import {
+  MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef,
+} from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
 
@@ -35,6 +37,17 @@ export function canUnlock(s: GameState, r: RecipeDef) {
   if (r.requires && !s.upgrades.includes(r.requires)) return false;
   if (r.after && !s.unlocked.includes(r.after)) return false;
   return s.knowledge >= r.unlockCost;
+}
+
+/** Does the merchant sell this item to the smithy yet? Ore and the like only once it can smelt them. */
+export function canBuy(s: GameState, item: ItemId) {
+  const after = SHOP_AFTER[item];
+  return SHOP[item] !== undefined && (!after || s.unlocked.includes(after));
+}
+
+/** Materials worth showing: on sale, or lying in the store. */
+export function knownMaterial(s: GameState, item: ItemId) {
+  return canBuy(s, item) || count(s, item) > 0;
 }
 
 /** Score 0..1 from the mini-game to a quality grade. */
