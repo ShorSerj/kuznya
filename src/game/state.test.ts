@@ -207,7 +207,8 @@ describe('workshop layout and bookings', () => {
     s.inv.copper_ingot = 2;
     enqueue(s, 'nails', false, player.id);
     enqueue(s, 'nails', false, appr.id);
-    run(s, 4);
+    // they take turns at the storage: one waits while the other picks up
+    run(s, 6);
     expect(player.state).toBe('working');
     expect(appr.state).toBe('working');
     expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
@@ -375,5 +376,52 @@ describe('carrying materials', () => {
     expect(s.inv.coal).toBe(1);
     expect(s.jobs.length).toBe(1);
     expect(s.jobs[0].workerId).toBeNull();
+  });
+});
+
+describe('smiths do not walk through each other', () => {
+  const cells = (w: { x: number; y: number }) => {
+    const xs = [Math.floor(w.x + 1e-6), Math.ceil(w.x - 1e-6)];
+    const ys = [Math.floor(w.y + 1e-6), Math.ceil(w.y - 1e-6)];
+    return new Set(xs.flatMap((x) => ys.map((y) => `${x},${y}`)));
+  };
+
+  it('three smiths share the workshop without overlapping and finish every job', () => {
+    const s = newGame();
+    s.coins = 10000;
+    buyUpgrade(s, 'apprentice');
+    buyUpgrade(s, 'apprentice');
+    s.mastery.nails = 5;
+    s.mastery.horseshoe = 5;
+    s.inv.copper_ingot = 30;
+    s.inv.copper_ore = 30;
+    s.inv.coal = 30;
+    // a second anvil in the middle makes the paths cross
+    expect(build(s, 'anvil', 7, 5)).toBe(true);
+    for (let i = 0; i < 4; i++) {
+      for (const w of s.workers) {
+        enqueue(s, i % 2 ? 'nails' : 'horseshoe', false, w.id);
+        enqueue(s, 'copper_ingot', false, w.id);
+      }
+    }
+    expect(s.jobs.length).toBeGreaterThan(10);
+    for (let t = 0; t < 400 && s.jobs.length; t += 0.05) {
+      tick(s, 0.05, rng);
+      for (let i = 0; i < s.workers.length; i++)
+        for (let j = i + 1; j < s.workers.length; j++) {
+          const a = cells(s.workers[i]);
+          const shared = [...cells(s.workers[j])].filter((k) => a.has(k));
+          expect(shared, `t=${t.toFixed(2)}`).toEqual([]);
+        }
+    }
+    expect(s.jobs.length).toBe(0);
+  });
+
+  it('a newly hired smith appears on a free tile', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    const [a, b] = s.workers;
+    expect(`${a.x},${a.y}`).not.toBe(`${b.x},${b.y}`);
   });
 });

@@ -29,6 +29,7 @@ import {
   type UpgradeId,
 } from './data';
 import { emit } from './events';
+import { freeTile, giveWay, idleSpot, walkTo } from './movement';
 
 export type Rng = () => number;
 
@@ -61,6 +62,18 @@ export interface Worker {
   y: number;
   state: WorkerState;
   jobId: number | null;
+  // Walking (transient, see movement.ts): the step in progress, the planned
+  // route and its goal tile, time stuck, who is in the way, who asked us to
+  // step aside, where we wait when idle.
+  seg?: { x: number; y: number } | null;
+  path?: { x: number; y: number }[];
+  goal?: string;
+  waitT?: number;
+  blockedBy?: number | null;
+  yieldFor?: number | null;
+  idleAt?: { x: number; y: number } | null;
+  pauseT?: number;
+  detour?: { x: number; y: number }[];
 }
 
 export interface Job {
@@ -121,7 +134,6 @@ export interface GameState {
   nextOrderAt: number;
 }
 
-const WALK_SPEED = 3; // tiles per second
 const ORDER_EVERY = 25;
 const ORDER_TTL = 180;
 const MAX_ORDERS = 3;
@@ -184,7 +196,7 @@ export function stationName(st: Station) {
 }
 
 /** Tiles taken by a station: its footprint and the line on its work side where smiths stand. */
-function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
+export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
   const f = footprint(kind, rot);
   const body: [number, number][] = [];
   const front: [number, number][] = [];
@@ -501,7 +513,9 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
   if (id === 'apprentice') {
     const names = ['Тимофей', 'Ярослава', 'Прохор'];
     const name = names[(s.workers.length - 1) % names.length];
-    s.workers.push(makeWorker(s.nextId++, name, false, s.stations));
+    const nw = makeWorker(s.nextId++, name, false, s.stations);
+    Object.assign(nw, freeTile(s, nw));
+    s.workers.push(nw);
     log(s, `${name} теперь работает в кузне.`);
   } else {
     s.upgrades.push(id);
@@ -588,6 +602,7 @@ function updateOrders(s: GameState, rng: Rng) {
 
 function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (w.state === 'minigame') return;
+  if (giveWay(s, w, dt)) return;
   let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (!job) {
     // own queue first, then the shared one
@@ -600,9 +615,11 @@ function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
       w.jobId = null;
       w.state = 'idle';
       const home = nearest(w, s.stations.filter((x) => x.kind === 'storage'));
-      if (home) walkTo(w, standSpot(home), dt);
+      const spot = idleSpot(s, w, home);
+      if (spot) walkTo(s, w, spot, dt);
       return;
     }
+    w.idleAt = null;
     job.workerId = w.id;
     job.phase = 'fetch';
     job.carried = {};
@@ -619,11 +636,15 @@ function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
       // every such station is taken: wait for one to free up
       job.stationUid = null;
       w.state = 'waiting';
+      // wait off the tiles in front of equipment, out of everyone's way
+      const spot = idleSpot(s, w, nearest(w, s.stations.filter((x) => x.kind === 'storage')), true);
+      if (spot) walkTo(s, w, spot, dt);
       return;
     }
     job.stationUid = st.uid;
+    w.idleAt = null;
   }
-  if (!walkTo(w, standSpot(st), dt)) {
+  if (!walkTo(s, w, standSpot(st), dt)) {
     w.state = 'walking';
     return;
   }
@@ -668,22 +689,6 @@ function nearest(w: Worker, list: Station[]) {
   return best;
 }
 
-/** Returns true when the worker stands on the target. */
-function walkTo(w: Worker, to: { x: number; y: number }, dt: number) {
-  const dx = to.x - w.x;
-  const dy = to.y - w.y;
-  const d = Math.hypot(dx, dy);
-  const stepLen = WALK_SPEED * dt;
-  if (d <= stepLen) {
-    w.x = to.x;
-    w.y = to.y;
-    return true;
-  }
-  w.x += (dx / d) * stepLen;
-  w.y += (dy / d) * stepLen;
-  return false;
-}
-
 /** Stores a smith can take this item from or put it into: its own resource storage or a general one. */
 function storesFor(s: GameState, item: ItemId) {
   return s.stations.filter((st) => st.kind === 'storage' || (st.kind === 'bin' && st.item === item));
@@ -711,7 +716,7 @@ function fetchInputs(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number
   const [item] = missing[0];
   const st = nearest(w, storesFor(s, item));
   if (!st) return giveUp(s, w, job, r);
-  if (!walkTo(w, standSpot(st), dt)) {
+  if (!walkTo(s, w, standSpot(st), dt)) {
     w.state = 'walking';
     return;
   }
@@ -740,7 +745,7 @@ function giveUp(s: GameState, w: Worker, job: Job, r: RecipeDef) {
 /** Carry the finished piece to the nearest storage that takes it. */
 function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
   const st = nearest(w, storesFor(s, r.output));
-  if (st && !walkTo(w, standSpot(st), dt)) {
+  if (st && !walkTo(s, w, standSpot(st), dt)) {
     w.state = 'walking';
     return;
   }
