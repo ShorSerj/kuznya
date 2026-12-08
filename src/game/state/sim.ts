@@ -1,15 +1,13 @@
 // The game clock: one tick moves time, pays wages, brings and expires
 // orders, and runs every smith (see jobs.ts).
 
-import { APPRENTICE_WAGE, DAY_SECONDS, ITEMS, RECIPES, type Quality } from '../data';
+import {
+  APPRENTICE_WAGE, DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
+} from '../data';
 import { emit } from '../events';
 import { log } from './inventory';
 import { stepWorker } from './jobs';
 import type { GameState, Rng } from './types';
-
-const ORDER_EVERY = 25;
-const ORDER_TTL = 180;
-const MAX_ORDERS = 3;
 
 export function tick(s: GameState, dt: number, rng: Rng = Math.random) {
   s.time += dt;
@@ -30,22 +28,26 @@ function payWages(s: GameState) {
 }
 
 function updateOrders(s: GameState, rng: Rng) {
-  const before = s.orders.length;
-  s.orders = s.orders.filter((o) => o.expiresAt > s.time);
-  if (s.orders.length < before) {
-    log(s, 'Заказчик не дождался и ушёл.');
-    emit({ type: 'orderLost' });
+  const gone = s.orders.filter((o) => o.expiresAt !== null && o.expiresAt <= s.time);
+  if (gone.length > 0) {
+    s.orders = s.orders.filter((o) => !gone.includes(o));
+    // an unanswered offer just walks away; a missed deadline is a failure
+    if (gone.some((o) => o.accepted)) {
+      log(s, 'Срочный заказ не успели сделать: заказчик ушёл.');
+      emit({ type: 'orderLost' });
+    } else log(s, 'Заказчик не дождался ответа и ушёл.');
   }
   if (s.time < s.nextOrderAt) return;
   s.nextOrderAt = s.time + ORDER_EVERY;
-  if (s.orders.length >= MAX_ORDERS) return;
+  if (s.orders.filter((o) => !o.accepted).length >= MAX_OFFERS) return;
   const pool = RECIPES.filter((r) => s.unlocked.includes(r.id) && ITEMS[r.output].hasQuality);
   if (pool.length === 0) return;
   const r = pool[Math.floor(rng() * pool.length)];
   const qty = 1 + Math.floor(rng() * 3);
   const minQuality: Quality = rng() < 0.3 ? 2 : 1;
-  const reward = Math.round(ITEMS[r.output].price * qty * (minQuality === 2 ? 2 : 1.5));
-  s.orders.push({ id: s.nextId++, item: r.output, qty, minQuality, reward, expiresAt: s.time + ORDER_TTL });
-  log(s, `Новый заказ: ${ITEMS[r.output].name} × ${qty}.`);
+  const urgent = rng() < URGENT_CHANCE;
+  const reward = Math.round(ITEMS[r.output].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
+  s.orders.push({ id: s.nextId++, item: r.output, qty, minQuality, reward, urgent, accepted: false, expiresAt: s.time + OFFER_TTL });
+  log(s, `${urgent ? 'Срочный заказ' : 'Новый заказ'}: ${ITEMS[r.output].name} × ${qty}. Ждёт ответа.`);
   emit({ type: 'order' });
 }

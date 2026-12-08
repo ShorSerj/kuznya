@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
+  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, isMastered, moveJob, newGame, queueOf,
   reassignJob, sell, stepTime, tick, unlock,
   type GameState,
 } from './state';
@@ -76,12 +76,47 @@ describe('economy', () => {
     s.inv['knife@4'] = 1;
     sell(s, 'knife@4');
     expect(s.coins).toBe(63);
-    s.orders.push({ id: 99, item: 'nails', qty: 2, minQuality: 2, reward: 30, expiresAt: 999 });
+    s.orders.push({ id: 99, item: 'nails', qty: 2, minQuality: 2, reward: 30, urgent: false, accepted: true, expiresAt: null });
     s.inv['nails@1'] = 5;
     expect(fulfill(s, 99)).toBe(false);
     s.inv['nails@3'] = 2;
     expect(fulfill(s, 99)).toBe(true);
     expect(s.inv['nails@1']).toBe(5);
+  });
+
+  it('orders come as offers: taken before handing over, urgent ones pay more and have a deadline', () => {
+    const s = newGame();
+    s.inv['nails@3'] = 10;
+    // rng 0.5: regular order; 0.1: urgent
+    tick(s, 8, () => 0.5);
+    tick(s, 25, () => 0.1);
+    const [plain, urgent] = s.orders;
+    expect(plain.accepted).toBe(false);
+    expect(plain.urgent).toBe(false);
+    expect(urgent.urgent).toBe(true);
+    expect(urgent.reward).toBeGreaterThan(plain.reward * (urgent.qty / plain.qty));
+    expect(fulfill(s, plain.id)).toBe(false); // not taken yet
+    expect(acceptOrder(s, plain.id)).toBe(true);
+    expect(plain.expiresAt).toBeNull();
+    expect(acceptOrder(s, urgent.id)).toBe(true);
+    expect(urgent.expiresAt).toBe(s.time + 150);
+    tick(s, 151, () => 0.99); // the urgent one misses its deadline, the regular one waits
+    expect(s.orders.some((o) => o.id === urgent.id)).toBe(false);
+    expect(s.orders.some((o) => o.id === plain.id)).toBe(true);
+  });
+
+  it('unanswered offers leave, declined ones go at once', () => {
+    const s = newGame();
+    tick(s, 8, rng);
+    const o = s.orders[0];
+    expect(declineOrder(s, o.id)).toBe(true);
+    expect(s.orders).toHaveLength(0);
+    s.nextOrderAt = s.time;
+    tick(s, 0.1, rng);
+    expect(s.orders).toHaveLength(1);
+    const waiting = s.orders[0].id;
+    tick(s, 61, rng);
+    expect(s.orders.some((x) => x.id === waiting)).toBe(false);
   });
 
   it('bronze needs the bellows before it can be studied', () => {

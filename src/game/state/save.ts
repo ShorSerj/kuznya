@@ -33,6 +33,11 @@ export function load(): GameState {
             j.phase = 'fetch';
           } else j.phase = 'work';
         }
+        // saves from before taking orders: every old order had a timer and was already taken
+        for (const o of s.orders) {
+          o.accepted ??= true;
+          o.urgent ??= true;
+        }
         return s;
       }
     }
