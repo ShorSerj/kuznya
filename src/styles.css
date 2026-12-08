@@ -115,3 +115,4 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
   padding: 5px 12px; font-size: 13px; background: rgba(29, 24, 20, 0.92); border: 1px solid var(--rust); border-radius: 6px;
 }
 .station-list .queue-row button { margin-left: 6px; }
+.warn { color: #d0632b; margin-top: 4px; }

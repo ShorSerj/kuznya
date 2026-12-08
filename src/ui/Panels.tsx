@@ -23,6 +23,8 @@ import {
   enqueue,
   fulfill,
   hasInputs,
+  hasRoom,
+  pendingOutput,
   isMastered,
   parseKey,
   removeBlocker,
@@ -104,6 +106,8 @@ function Work({ s }: { s: GameState }) {
                   : r.level > w.level
                     ? 'кует сам, риск брака'
                     : 'кует сам';
+        const room = hasRoom(s, r);
+        const pending = pendingOutput(s, r.output);
         return (
           <div key={r.id} className="card">
             <div className="card-head">
@@ -123,13 +127,23 @@ function Work({ s }: { s: GameState }) {
               {inputsText(r.inputs)}
               {r.level > 0 && ` · сложность ${r.level} · освоение ${Math.min(s.mastery[r.id] ?? 0, MASTERY_CRAFTS)}/${MASTERY_CRAFTS}`}
             </div>
+            {!room && (
+              <div className="muted warn">
+                Нет места на складе: {ITEMS[r.output].name.toLowerCase()} {count(s, r.output)}
+                {pending > 0 && ` + ${pending} в очереди`} из {storageCap(s, r.output)}. Постройте склад под этот
+                ресурс во вкладке «Мастерская».
+              </div>
+            )}
             <div className="row">
-              <button disabled={!hasInputs(s, r)} onClick={() => act((g) => enqueue(g, r.id, false, sel))}>
+              <button
+                disabled={!hasInputs(s, r) || !room}
+                onClick={() => act((g) => enqueue(g, r.id, false, sel))}
+              >
                 В очередь
               </button>
               {r.level > 0 && mastered && w?.isPlayer && (
                 <button
-                  disabled={!hasInputs(s, r)}
+                  disabled={!hasInputs(s, r) || !room}
                   title="Ковать вручную ради шанса на шедевр"
                   onClick={() => act((g) => enqueue(g, r.id, true, sel))}
                 >
