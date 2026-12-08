@@ -5,6 +5,8 @@ import { buyUpgrade, canUnlock, count, unlock, xpForNext, type GameState } from 
 import { act, select } from '../../game/store';
 import { inputsText } from './common';
 
+const studyName = (id: string) => RECIPE_BY_ID[id].study ?? RECIPE_BY_ID[id].name;
+
 export function GrowTab({ s }: { s: GameState }) {
   const locked = RECIPES.filter((r) => !s.unlocked.includes(r.id));
   return (
@@ -25,6 +27,7 @@ export function GrowTab({ s }: { s: GameState }) {
       {UPGRADES.map((u) => {
         const owned = u.id !== 'apprentice' && s.upgrades.includes(u.id);
         const full = u.id === 'apprentice' && s.workers.length >= 3;
+        const early = u.after && !s.unlocked.includes(u.after) ? studyName(u.after) : null;
         return (
           <div key={u.id} className="card">
             <div className="card-head">
@@ -34,10 +37,10 @@ export function GrowTab({ s }: { s: GameState }) {
             <div className="muted">{u.desc}</div>
             {!owned && (
               <button
-                disabled={s.coins < u.cost || full}
+                disabled={s.coins < u.cost || full || !!early}
                 onClick={() => act((g) => buyUpgrade(g, u.id))}
               >
-                {full ? 'Мест нет' : 'Купить'}
+                {full ? 'Мест нет' : early ? `Сначала «${early}»` : 'Купить'}
               </button>
             )}
           </div>
@@ -50,14 +53,15 @@ export function GrowTab({ s }: { s: GameState }) {
         const why = r.requires && !s.upgrades.includes(r.requires)
           ? `нужны ${UPGRADES.find((u) => u.id === r.requires)!.name.toLowerCase()}`
           : r.after && !s.unlocked.includes(r.after)
-            ? `сначала «${RECIPE_BY_ID[r.after].name}»`
+            ? `сначала «${studyName(r.after)}»`
             : null;
         return (
           <div key={r.id} className="card">
             <div className="card-head">
-              <strong>{r.name}</strong>
+              <strong>{r.study ?? r.name}</strong>
               <span className="tag">{r.unlockCost} знаний</span>
             </div>
+            {r.desc && <div className="muted">{r.desc}</div>}
             <div className="muted">{why ?? inputsText(r.inputs)}</div>
             <button disabled={!canUnlock(s, r)} onClick={() => act((g) => unlock(g, r.id))}>
               Изучить

@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DAY_SECONDS, ITEMS, MATERIALS } from '../game/data';
-import { count, storageCap, type GameState } from '../game/state';
+import { count, knownMaterial, storageCap, type GameState } from '../game/state';
 import { PixelIcon, type Icon } from './PixelIcon';
 
 const OUT = '#1a1410';
@@ -163,7 +163,7 @@ export function ResourceBar({ s, paused, onPause }: { s: GameState; paused: bool
       <Resource id="coins" label="Монеты" value={s.coins} />
       <Resource id="knowledge" label="Знания" value={s.knowledge} />
       <span className="res-sep" />
-      {MATERIALS.map((id) => (
+      {MATERIALS.filter((id) => knownMaterial(s, id)).map((id) => (
         <Resource
           key={id}
           id={id}

@@ -64,6 +64,10 @@ export interface RecipeDef {
   requires?: UpgradeId;
   /** Required recipe unlocked first, if any. */
   after?: string;
+  /** What studying it gives, shown in the development tree. */
+  desc?: string;
+  /** Its name in the development tree when that differs from the product. */
+  study?: string;
 }
 
 export const RECIPES: RecipeDef[] = [
@@ -75,7 +79,10 @@ export const RECIPES: RecipeDef[] = [
     inputs: { copper_ore: 2, coal: 1 },
     steps: [{ station: 'forge', time: 10 }],
     level: 0,
-    unlockCost: 0,
+    // a young smithy buys its ingots; smelting comes later
+    unlockCost: 4,
+    study: 'Плавка меди',
+    desc: 'Плавка в горне: слитки из руды и угля вдвое дешевле покупных. Торговец начнёт продавать руду и уголь.',
   },
   {
     id: 'nails',
@@ -120,6 +127,9 @@ export const RECIPES: RecipeDef[] = [
     level: 0,
     unlockCost: 5,
     requires: 'bellows',
+    after: 'copper_ingot',
+    study: 'Плавка бронзы',
+    desc: 'Сплав меди с оловом: дешевле покупной бронзы. Торговец начнёт продавать олово.',
   },
   {
     id: 'axe',
@@ -133,7 +143,7 @@ export const RECIPES: RecipeDef[] = [
     ],
     level: 3,
     unlockCost: 5,
-    after: 'bronze_ingot',
+    after: 'knife',
   },
 ];
 
@@ -143,10 +153,19 @@ export const RECIPE_BY_ID: Record<string, RecipeDef> = Object.fromEntries(
 
 /** Merchant buy prices, coins per unit. */
 export const SHOP: Partial<Record<ItemId, number>> = {
-  copper_ore: 2,
-  coal: 1,
+  copper_ingot: 6,
+  bronze_ingot: 22,
   wood: 1,
+  copper_ore: 1,
+  coal: 1,
   tin: 4,
+};
+
+/** Raw materials the merchant sells only once the smithy knows the recipe that uses them. */
+export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
+  copper_ore: 'copper_ingot',
+  coal: 'copper_ingot',
+  tin: 'bronze_ingot',
 };
 
 export type UpgradeId = 'bellows' | 'apprentice';
@@ -156,6 +175,8 @@ export interface UpgradeDef {
   name: string;
   desc: string;
   cost: number;
+  /** Recipe that must be known first, if any. */
+  after?: string;
 }
 
 export const UPGRADES: UpgradeDef[] = [
@@ -164,6 +185,7 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Меха для горна',
     desc: 'Горн жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
     cost: 150,
+    after: 'copper_ingot',
   },
   {
     id: 'apprentice',
@@ -186,7 +208,7 @@ export interface StationDef {
 }
 
 export const STATION_DEFS: Record<StationKind, StationDef> = {
-  forge: { kind: 'forge', name: 'Горн', desc: 'Плавка руды в слитки.', w: 2, cost: 120 },
+  forge: { kind: 'forge', name: 'Горн', desc: 'Нагрев металла, а после изучения плавки — слитки из руды.', w: 2, cost: 120 },
   anvil: { kind: 'anvil', name: 'Наковальня', desc: 'Ковка изделий.', w: 1, cost: 80 },
   workbench: { kind: 'workbench', name: 'Верстак', desc: 'Рукояти и доводка.', w: 2, cost: 60 },
   storage: {

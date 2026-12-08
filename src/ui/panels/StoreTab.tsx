@@ -1,7 +1,7 @@
 // «Склад»: buying from the merchant and selling goods.
 
 import { ITEMS, QUALITY_NAMES, QUALITY_PRICE, SHOP, type ItemId } from '../../game/data';
-import { buy, count, parseKey, sell, storageCap, type GameState } from '../../game/state';
+import { buy, canBuy, count, parseKey, sell, storageCap, type GameState } from '../../game/state';
 import { act } from '../../game/store';
 
 export function StoreTab({ s }: { s: GameState }) {
@@ -9,7 +9,7 @@ export function StoreTab({ s }: { s: GameState }) {
   return (
     <>
       <h3>Торговец: купить</h3>
-      {(Object.keys(SHOP) as ItemId[]).map((id) => (
+      {(Object.keys(SHOP) as ItemId[]).filter((id) => canBuy(s, id)).map((id) => (
         <div key={id} className="queue-row">
           <span>
             {ITEMS[id].name} <span className="muted">({SHOP[id]} мон.) · {count(s, id)}/{storageCap(s, id)}</span>
@@ -43,6 +43,9 @@ export function StoreTab({ s }: { s: GameState }) {
         </div>
       ))}
 
+      {!canBuy(s, 'copper_ore') && (
+        <p className="muted">Руду и уголь торговец продаст, когда кузня освоит плавку («Развитие»).</p>
+      )}
       <p className="muted">Места на складе мало? Постройте склад под ресурс во вкладке «Мастерская».</p>
       <h3>Склад</h3>
       {keys.length === 0 && <p className="muted">Пусто.</p>}

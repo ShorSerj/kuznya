@@ -2,12 +2,63 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, newGame, queueOf,
-  reassignJob, sell, stepTime, tick, unlock,
+  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
+  newGame as freshGame, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial,
   type GameState,
 } from './state';
 
 const rng = () => 0.5;
+/** Most tests start from a smithy that already smelts: 6 ore, 4 coal, 2 wood. */
+function newGame() {
+  const s = freshGame();
+  s.unlocked.push('copper_ingot');
+  s.inv = { copper_ore: 6, coal: 4, wood: 2 };
+  return s;
+}
+
+describe('progression', () => {
+  it('a new smithy buys ingots; ore and coal come with smelting', () => {
+    const s = freshGame();
+    expect(s.inv).toEqual({ copper_ingot: 4, wood: 2 });
+    expect(enqueue(s, 'copper_ingot')).toBe(false);
+    expect(canBuy(s, 'copper_ore')).toBe(false);
+    expect(buy(s, 'coal', 1)).toBe(false);
+    expect(knownMaterial(s, 'copper_ore')).toBe(false);
+    expect(buy(s, 'copper_ingot', 2)).toBe(true);
+    expect(s.coins).toBe(48);
+    expect(enqueue(s, 'nails')).toBe(true);
+    expect(unlock(s, 'copper_ingot')).toBe(false); // no knowledge yet
+    s.knowledge = 4;
+    expect(unlock(s, 'copper_ingot')).toBe(true);
+    expect(buy(s, 'copper_ore', 2)).toBe(true);
+    expect(canBuy(s, 'tin')).toBe(false); // tin waits for bronze
+  });
+
+  it('the bellows and bronze come after smelting', () => {
+    const s = freshGame();
+    s.coins = 500;
+    s.knowledge = 20;
+    expect(buyUpgrade(s, 'bellows')).toBe(false);
+    unlock(s, 'copper_ingot');
+    expect(buyUpgrade(s, 'bellows')).toBe(true);
+    expect(unlock(s, 'bronze_ingot')).toBe(true);
+    expect(canBuy(s, 'tin')).toBe(true);
+  });
+
+  it('without smelting a taken order asks for ingots, not ore', () => {
+    const s = freshGame(); // 4 ingots
+    s.orders.push({ id: 52, item: 'nails', qty: 6, minQuality: 1, reward: 60, urgent: false, accepted: false, expiresAt: 99 });
+    acceptOrder(s, 52);
+    expect(s.jobs).toHaveLength(0);
+    expect(startOrder(s, 52)!.missing).toEqual({ copper_ingot: 2 });
+  });
+
+  it('old saves keep smelting: the recipe was known from the start', () => {
+    const s = newGame();
+    expect(canBuy(s, 'copper_ore')).toBe(true);
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+  });
+});
 function run(s: GameState, seconds: number) {
   for (let t = 0; t < seconds; t += 0.1) tick(s, 0.1, rng);
 }
@@ -70,7 +121,7 @@ describe('crafting', () => {
 describe('economy', () => {
   it('buys, sells by quality, fulfills orders', () => {
     const s = newGame();
-    s.coins = 10;
+    s.coins = 5;
     expect(buy(s, 'copper_ore', 5)).toBe(true);
     expect(s.coins).toBe(0);
     s.inv['knife@4'] = 1;
