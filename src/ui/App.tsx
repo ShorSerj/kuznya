@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { newGame, resetSave } from '../game/state';
-import { getMode, isPaused, replaceState, rotateMode, setMode, togglePause, useGame } from '../game/store';
+import { getMode, getView, isPaused, replaceState, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
@@ -13,11 +13,17 @@ export function App() {
   const s = useGame();
   const host = useRef<HTMLDivElement>(null);
   const muted = useSyncExternalStore(onMuteChange, isMuted);
+  const view = getView();
 
+  // one scene at a time; the 3D one is loaded only when asked for, so 2D stays light
   useEffect(() => {
     let destroy: (() => void) | undefined;
     let cancelled = false;
-    createScene(host.current!).then((d) => {
+    const made =
+      view === '3d'
+        ? import('../scene3d/Scene3D').then((m) => m.createScene3D(host.current!))
+        : createScene(host.current!);
+    made.then((d) => {
       if (cancelled) d();
       else destroy = d;
     });
@@ -25,7 +31,7 @@ export function App() {
       cancelled = true;
       destroy?.();
     };
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -66,6 +72,13 @@ export function App() {
         <div className="stats">
           <button
             className="small ghost"
+            onClick={() => setView(view === '3d' ? '2d' : '3d')}
+            title="Пробный 3D-вид мастерской"
+          >
+            {view === '3d' ? 'Вид: 3D' : 'Вид: 2D'}
+          </button>
+          <button
+            className="small ghost"
             onClick={() => setMuted(!muted)}
             title={muted ? 'Включить звук' : 'Выключить звук'}
           >
@@ -83,6 +96,9 @@ export function App() {
               <button className="pause-banner" onClick={togglePause} title="Продолжить (P)">
                 Пауза
               </button>
+            )}
+            {view === '3d' && !modeText && (
+              <div className="hint3d">Левая кнопка — повернуть, колесо — приблизить, правая — сдвинуть</div>
             )}
             {modeText && (
               <div className="mode-banner">

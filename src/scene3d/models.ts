@@ -1,0 +1,214 @@
+// Low-poly models built from primitives: stations, room and smiths.
+// Muted palette of the 2D art; flat shading so faces read like cut stone and planks.
+
+import * as THREE from 'three';
+import type { ItemId } from '../game/data';
+import { PAL, seeded } from '../scene/pixel';
+
+const mats = new Map<string, THREE.MeshStandardMaterial>();
+/** Shared flat-shaded material per colour (and roughness/metalness). */
+export function mat(color: string, rough = 0.9, metal = 0, emissive?: string) {
+  const key = `${color}|${rough}|${metal}|${emissive ?? ''}`;
+  let m = mats.get(key);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, flatShading: true });
+    if (emissive) {
+      m.emissive.set(emissive);
+      m.emissiveIntensity = 1.5;
+    }
+    mats.set(key, m);
+  }
+  return m;
+}
+
+const IRON = () => mat(PAL.metalDark, 0.55, 0.7);
+export const IRON_LIGHT = () => mat(PAL.metalMid, 0.45, 0.75);
+
+/** A box mesh with its base at y (so stacking reads like building). */
+export function box(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  b.position.set(x, y + h / 2, z);
+  b.castShadow = b.receiveShadow = true;
+  return b;
+}
+
+export function cyl(rt: number, rb: number, h: number, m: THREE.Material, seg = 7) {
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  c.castShadow = c.receiveShadow = true;
+  return c;
+}
+
+export function rock(r: number, m: THREE.Material, rnd: () => number) {
+  const g = new THREE.DodecahedronGeometry(r, 0);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (0.8 + rnd() * 0.4), p.getY(i) * 0.7, p.getZ(i) * (0.8 + rnd() * 0.4));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, m);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
+// ---------- stations: built for rot 0, centred on the footprint, work side towards +z ----------
+
+/** Forge: stone hearth, coal bed (returned to animate its glow), hood and chimney. */
+export function forgeModel(bellows: boolean) {
+  const g = new THREE.Group();
+  const stone = mat(PAL.stone);
+  const dark = mat(PAL.stoneDark);
+  g.add(box(1.8, 0.7, 0.85, stone, 0, 0, -0.02));
+  // uneven rim of stones around the bed
+  const rnd = seeded(7);
+  for (let i = 0; i < 9; i++) {
+    const s = rock(0.11, i % 2 ? dark : stone, rnd);
+    const a = (i / 9) * Math.PI * 2;
+    s.position.set(Math.cos(a) * 0.48, 0.74, Math.sin(a) * 0.24);
+    g.add(s);
+  }
+  const coals = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 9), mat('#ff7a2e', 0.8, 0, '#ff5a1a'));
+  coals.scale.z = 0.5;
+  coals.position.set(0, 0.72, 0);
+  g.add(coals);
+  // hood and chimney at the back
+  const hood = cyl(0.12, 0.5, 0.55, dark, 4);
+  hood.rotation.y = Math.PI / 4;
+  hood.scale.set(1.6, 1, 0.8);
+  hood.position.set(0, 1.55, -0.22);
+  g.add(hood);
+  const chim = box(0.32, 1.1, 0.32, mat(PAL.soot), 0, 1.8, -0.22);
+  g.add(chim);
+  g.add(box(0.12, 0.85, 0.12, dark, -0.55, 0.7, -0.3), box(0.12, 0.85, 0.12, dark, 0.55, 0.7, -0.3));
+  if (bellows) {
+    const b = new THREE.Group();
+    b.add(box(0.5, 0.08, 0.32, mat(PAL.wood)), box(0.46, 0.14, 0.3, mat(PAL.leatherDark), 0, 0.08));
+    b.add(box(0.5, 0.06, 0.32, mat(PAL.wood), 0, 0.22));
+    b.position.set(1.05, 0.35, -0.1);
+    b.rotation.z = 0.25;
+    g.add(b);
+  }
+  return { group: g, coals };
+}
+
+export function anvilModel() {
+  const g = new THREE.Group();
+  const stump = cyl(0.28, 0.32, 0.45, mat(PAL.woodDark), 8);
+  stump.position.y = 0.225;
+  g.add(stump);
+  g.add(box(0.26, 0.12, 0.2, IRON(), 0, 0.45), box(0.14, 0.12, 0.14, IRON(), 0, 0.57));
+  const top = box(0.44, 0.13, 0.22, IRON_LIGHT(), -0.04, 0.69);
+  g.add(top);
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 6), IRON_LIGHT());
+  horn.rotation.z = -Math.PI / 2;
+  horn.position.set(0.31, 0.76, 0);
+  horn.castShadow = true;
+  g.add(horn);
+  // a pair of tongs leaning on the stump
+  const tong = box(0.03, 0.5, 0.03, IRON(), -0.3, 0, 0.12);
+  tong.rotation.z = 0.25;
+  g.add(tong);
+  return g;
+}
+
+export function workbenchModel() {
+  const g = new THREE.Group();
+  const wood = mat(PAL.wood);
+  const dark = mat(PAL.woodDark);
+  g.add(box(1.8, 0.1, 0.7, mat(PAL.woodLight), 0, 0.72));
+  for (const [x, z] of [[-0.8, -0.27], [0.8, -0.27], [-0.8, 0.27], [0.8, 0.27]]) g.add(box(0.1, 0.72, 0.1, dark, x, 0, z));
+  g.add(box(1.6, 0.06, 0.55, wood, 0, 0.22));
+  // vise, a plank, handles, a hammer
+  g.add(box(0.2, 0.16, 0.14, IRON(), 0.7, 0.82, 0.22), box(0.04, 0.04, 0.24, IRON_LIGHT(), 0.7, 0.9, 0.3));
+  g.add(box(0.7, 0.05, 0.18, mat('#a07848'), -0.3, 0.82, -0.05));
+  for (let i = 0; i < 3; i++) {
+    const h = cyl(0.025, 0.025, 0.32, dark, 5);
+    h.rotation.z = Math.PI / 2;
+    h.position.set(-0.4 + i * 0.12, 0.86, 0.18);
+    g.add(h);
+  }
+  g.add(box(0.06, 0.06, 0.3, IRON(), 0.25, 0.82, 0.05));
+  // tools hanging on a back board
+  g.add(box(1.6, 0.55, 0.05, dark, 0, 0.95, -0.33));
+  for (let i = 0; i < 4; i++) g.add(box(0.05, 0.3, 0.04, i % 2 ? IRON() : mat(PAL.wood), -0.5 + i * 0.32, 1.1, -0.29));
+  return g;
+}
+
+const MAT_COLOR: Record<string, string> = {
+  copper_ore: '#8a5a3c',
+  coal: '#2b2522',
+  wood: '#8a5a32',
+  tin: '#a9b0b6',
+  copper_ingot: '#c7743c',
+  bronze_ingot: '#b08a3e',
+};
+export const itemColor = (item: ItemId) => MAT_COLOR[item] ?? PAL.metalMid;
+
+/** A heap of one material, size 0..1 of a full store. */
+function pile(item: ItemId, fill: number, seed: number) {
+  const g = new THREE.Group();
+  const rnd = seeded(seed);
+  const n = Math.round(fill * 12);
+  const m = mat(itemColor(item), item.endsWith('ingot') || item === 'tin' ? 0.4 : 0.95, item.endsWith('ingot') ? 0.6 : 0);
+  for (let i = 0; i < n; i++) {
+    const layer = Math.floor(i / 5);
+    const a = i * 2.4;
+    const r = 0.12 * (1 - layer * 0.3);
+    let piece: THREE.Mesh;
+    if (item === 'wood') {
+      piece = cyl(0.05, 0.05, 0.42, m, 6);
+      piece.rotation.z = Math.PI / 2;
+      piece.position.set((rnd() - 0.5) * 0.05, 0.05 + layer * 0.09, -0.12 + (i % 5) * 0.06);
+    } else if (item.endsWith('ingot') || item === 'tin') {
+      piece = box(0.18, 0.06, 0.08, m);
+      piece.position.set(((i % 2) - 0.5) * 0.2, layer * 0.065 + 0.0, ((i % 5) - 2) * 0.1 * 0.5);
+    } else {
+      piece = rock(0.07, m, rnd);
+      piece.position.set(Math.cos(a) * r, 0.05 + layer * 0.08, Math.sin(a) * r);
+    }
+    g.add(piece);
+  }
+  return g;
+}
+
+export interface Stock {
+  ore: number;
+  coal: number;
+  wood: number;
+  ingots: number;
+}
+
+/** Shared storage: three open bays (ore, coal, wood) and a rack of ingots along the back. */
+export function storageModel(stock: Stock) {
+  const g = new THREE.Group();
+  const wood = mat(PAL.woodDark);
+  g.add(box(2.8, 0.06, 0.7, mat(PAL.wood), 0, 0.02));
+  for (const x of [-1.4, -0.47, 0.47, 1.4]) g.add(box(0.06, 0.35, 0.7, wood, x, 0));
+  g.add(box(2.8, 0.35, 0.06, wood, 0, 0, -0.33));
+  // ingot rack: a low shelf behind the bays
+  g.add(box(2.8, 0.05, 0.25, mat(PAL.wood), 0, 0.55, -0.38));
+  for (const x of [-1.35, 1.35]) g.add(box(0.06, 0.55, 0.06, wood, x, 0, -0.45));
+  const fill = (n: number) => Math.min(1, n / 20);
+  const heaps: [ItemId, number, number][] = [['copper_ore', stock.ore, -0.93], ['coal', stock.coal, 0], ['wood', stock.wood, 0.93]];
+  for (const [item, n, x] of heaps) {
+    const p = pile(item, fill(n), x * 10 + 3);
+    p.position.set(x, 0.05, 0.02);
+    p.scale.setScalar(1.7);
+    g.add(p);
+  }
+  const ing = pile('copper_ingot', fill(stock.ingots), 9);
+  ing.position.set(0, 0.6, -0.38);
+  ing.scale.set(2.2, 1.3, 1);
+  g.add(ing);
+  return g;
+}
+
+/** Storage for one resource: an open crate filled to `fill`. */
+export function binModel(item: ItemId, fill: number) {
+  const g = new THREE.Group();
+  const w = mat(PAL.wood);
+  const d = mat(PAL.woodDark);
+  g.add(box(0.8, 0.06, 0.7, d));
+  g.add(box(0.8, 0.5, 0.06, w, 0, 0, -0.32), box(0.8, 0.5, 0.06, w, 0, 0, 0.32));
+  g.add(box(0.06, 0.5, 0.7, w, -0.37, 0), box(0.06, 0.5, 0.7, w, 0.37, 0));
+  g.add(box(0.82, 0.05, 0.08, d, 0, 0.22, 0.34), box(0.82, 0.05, 0.08, d, 0, 0.22, -0.34));
+  if (fill > 0) g.add(box(0.66, 0.44 * fill, 0.56, mat(itemColor(item), 0.95), 0, 0.06));
+  return g;
+}
