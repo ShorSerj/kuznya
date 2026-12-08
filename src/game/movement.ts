@@ -9,7 +9,8 @@
 // step aside; two smiths facing each other let the one with the larger id yield.
 
 import { GRID_H, GRID_W } from './data';
-import { standSpot, tilesOf, type GameState, type Station, type Worker } from './state';
+import { standSpot, tilesOf } from './state/layout';
+import type { GameState, Station, Worker } from './state/types';
 
 export const WALK_SPEED = 3; // tiles per second
 /** Seconds stuck behind someone before planning a route around him. */

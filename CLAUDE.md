@@ -1,0 +1,71 @@
+# Кузня — notes for Claude
+
+Browser crafting/management game about a smithy, top-down view. Vite + TypeScript, PixiJS scene, React UI, Web Audio, Vitest.
+No external assets: pixel art and sounds are generated in code. Live: https://shorserj.github.io/kuznya/ (deploys on push to main).
+
+Read this map first and open only the files the task needs. Do not read `package-lock.json` or `docs/demo.gif`.
+
+## Commands
+
+- `npm ci` — install (once per fresh clone)
+- `npm test` — Vitest, all rule tests (`src/game/state.test.ts`), < 1 s
+- `npx tsc -b` — type check (strict, `noUnusedLocals`, `noUnusedParameters`)
+- `npm run build` — type check + production build (what CI runs, with `npm test`)
+- `npm run dev` — dev server
+
+## Code map
+
+```
+src/main.tsx              entry: mounts React, wires game events to sound
+src/game/                 game rules, pure TS, no rendering (tests drive it directly)
+  data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
+  state/                  the game state and every rule that changes it; import from '../game/state'
+    index.ts              public API (re-exports); helpers like add/log/takeAny stay internal
+    types.ts              GameState, Worker, Job, Station, Order, Rot
+    newgame.ts            newGame(), default layout, makeWorker
+    inventory.ts          inventory keys (`item@quality`), count, add/take, event log
+    rules.ts              formulas: mastery, quality, step time, unlock checks, xp
+    layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps
+    actions.ts            player actions: buy/sell, enqueue/cancel/move/reassign jobs, unlock, upgrades, orders, finishMinigame
+    sim.ts                tick(): clock, wages, orders, runs each smith
+    jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver; carrying/activity text
+    save.ts               localStorage save/load + migrations of old saves
+  movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
+  minigame.ts             forging mini-game rules (hammer rhythm + heat)
+  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, pause); autosave every 5 s
+  events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
+  state.test.ts           all rule tests
+src/scene/                PixiJS
+  Scene.ts                createScene(): room, stations, smiths (SmithSprite), lighting, build/move ghost and pointer input; its ticker calls tick()
+  art.ts                  pixel-art painters for every sprite
+  pixel.ts                Painter, palette (PAL), textures
+  fx.ts                   sparks/smoke particles, strike events from the mini-game
+src/ui/                   React
+  App.tsx                 layout, hotkeys (P pause, Q/E rotate, Esc), mute/reset buttons
+  ResourceBar.tsx         top resource strip
+  QueuePanel.tsx          per-smith job queues under the scene
+  ForgeOverlay.tsx        mini-game window
+  panels/SidePanel.tsx    side tabs; one file per tab: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
+src/audio/sound.ts        synthesized sounds, mute flag
+src/styles.css            all CSS
+.github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
+```
+
+Where to look by topic: new item/recipe/price -> `data.ts`; what a smith does -> `state/jobs.ts`; how he walks -> `movement.ts`;
+player button -> `state/actions.ts` + the tab in `ui/panels/`; equipment placement -> `state/layout.ts` + `Scene.ts` (pointer/ghost);
+save format change -> `state/types.ts` + migration in `state/save.ts`.
+
+## Conventions
+
+- Rules live in `src/game` and never touch Pixi, React or the DOM (except `save.ts`/`store.ts` for localStorage). UI calls rules via `act((s) => ...)`.
+- Every rule change gets a test in `state.test.ts`. Randomness goes through the `rng` parameter so tests are deterministic.
+- A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
+- Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
+- Setting: harsh, no magic, real metals only. Sandbox, no ending. Forging is hybrid: mini-game for unmastered recipes, automatic for mastered.
+- Keep files under ~300 lines: when one grows past that, split it by topic like `state/`.
+
+## Git and PRs
+
+- Commit author is Ser only. No `Co-Authored-By`, `Claude-Session` or "Generated with Claude Code" lines in commits or PRs.
+- PR titles and descriptions in Russian, describing the player-visible change.
+- Finished PRs are merged right away (squash) without asking.
