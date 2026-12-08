@@ -15,20 +15,30 @@ export function StoreTab({ s }: { s: GameState }) {
             {ITEMS[id].name} <span className="muted">({SHOP[id]} мон.) · {count(s, id)}/{storageCap(s, id)}</span>
           </span>
           <span className="row">
-            <button
-              className="small"
-              disabled={count(s, id) + 1 > storageCap(s, id)}
-              onClick={() => act((g) => buy(g, id, 1))}
-            >
-              +1
-            </button>
-            <button
-              className="small"
-              disabled={count(s, id) + 5 > storageCap(s, id)}
-              onClick={() => act((g) => buy(g, id, 5))}
-            >
-              +5
-            </button>
+            {/* in the same row, so the list never jumps when it shows up */}
+            {s.coins < SHOP[id]! && <span className="muted warn short">не хватает {SHOP[id]! - Math.max(0, s.coins)} мон.</span>}
+            {[1, 5].map((n) => {
+              const cost = SHOP[id]! * n;
+              const noRoom = count(s, id) + n > storageCap(s, id);
+              const noCoins = s.coins < cost;
+              return (
+                <button
+                  key={n}
+                  className="small"
+                  disabled={noRoom || noCoins}
+                  title={
+                    noCoins
+                      ? `Нужно ${cost} мон., не хватает ${cost - Math.max(0, s.coins)}`
+                      : noRoom
+                        ? 'Нет места на складе'
+                        : `Купить ${n} за ${cost} мон.`
+                  }
+                  onClick={() => act((g) => buy(g, id, n))}
+                >
+                  +{n}
+                </button>
+              );
+            })}
           </span>
         </div>
       ))}
