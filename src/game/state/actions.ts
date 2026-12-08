@@ -1,7 +1,9 @@
 // Player actions called from the UI through act(): trade, queues,
 // unlocking, upgrades, orders, the end of the mini-game.
 
-import { ITEMS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId } from '../data';
+import {
+  ITEMS, MAX_TAKEN_ORDERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, URGENT_TTL, type ItemId, type RecipeDef, type UpgradeId,
+} from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
 import { add, count, log, parseKey } from './inventory';
@@ -160,9 +162,29 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
   return true;
 }
 
-export function fulfill(s: GameState, orderId: number) {
+/** Takes an offered order: urgent ones start their deadline now. */
+export function acceptOrder(s: GameState, orderId: number) {
+  const o = s.orders.find((x) => x.id === orderId);
+  if (!o || o.accepted) return false;
+  if (s.orders.filter((x) => x.accepted).length >= MAX_TAKEN_ORDERS) return false;
+  o.accepted = true;
+  o.expiresAt = o.urgent ? s.time + URGENT_TTL : null;
+  log(s, `Заказ принят: ${ITEMS[o.item].name} × ${o.qty}.`);
+  return true;
+}
+
+/** Turns down an offer, or gives up a taken order (no penalty: the customer just leaves). */
+export function declineOrder(s: GameState, orderId: number) {
   const o = s.orders.find((x) => x.id === orderId);
   if (!o) return false;
+  s.orders = s.orders.filter((x) => x !== o);
+  log(s, o.accepted ? `Отказались от заказа: ${ITEMS[o.item].name}.` : `Заказ отклонён: ${ITEMS[o.item].name}.`);
+  return true;
+}
+
+export function fulfill(s: GameState, orderId: number) {
+  const o = s.orders.find((x) => x.id === orderId);
+  if (!o || !o.accepted) return false;
   const keys = Object.keys(s.inv)
     .filter((k) => {
       const p = parseKey(k);

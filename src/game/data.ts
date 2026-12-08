@@ -230,3 +230,19 @@ export const APPRENTICE_WAGE = 5;
 export const MASTERY_CRAFTS = 5;
 /** ...or when the smith's skill is this far above the recipe level. */
 export const MASTERY_SKILL_GAP = 2;
+
+// Orders: customers offer, the player takes or turns them down.
+/** Seconds between customers. */
+export const ORDER_EVERY = 25;
+/** How long a customer waits for an answer to an offer. */
+export const OFFER_TTL = 60;
+/** Unanswered offers at once; no new customers beyond this. */
+export const MAX_OFFERS = 3;
+/** Taken orders at once. */
+export const MAX_TAKEN_ORDERS = 5;
+/** Share of orders that come with a deadline. */
+export const URGENT_CHANCE = 0.35;
+/** Urgent orders pay this much more. */
+export const URGENT_BONUS = 1.6;
+/** Seconds to finish an urgent order after taking it. */
+export const URGENT_TTL = 150;

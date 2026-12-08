@@ -115,7 +115,8 @@ const TITLES: Record<Section, string> = {
 export const SECTIONS = Object.keys(TITLES) as Section[];
 
 export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; onOpen: (x: Section | null) => void }) {
-  const badges: Partial<Record<Section, number>> = { orders: s.orders.length };
+  // the badge counts offers waiting for an answer
+  const badges: Partial<Record<Section, number>> = { orders: s.orders.filter((o) => !o.accepted).length };
   // while placing equipment the window steps aside so the floor is free
   const hidden = getMode() !== null;
   return (

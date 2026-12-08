@@ -79,7 +79,12 @@ export interface Order {
   qty: number;
   minQuality: Quality;
   reward: number;
-  expiresAt: number;
+  /** Urgent orders pay more but must be done by a deadline once taken. */
+  urgent: boolean;
+  /** Offers wait for the player's answer; only taken orders can be handed over. */
+  accepted: boolean;
+  /** Offer: when the customer stops waiting for an answer. Taken: the deadline (urgent only, else null). */
+  expiresAt: number | null;
 }
 
 export interface GameState {
