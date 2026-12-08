@@ -1,8 +1,8 @@
 // Player actions called from the UI through act(): trade, queues,
-// unlocking, upgrades, orders, the end of the mini-game.
+// unlocking, upgrades, the end of the mini-game (orders are in orders.ts).
 
 import {
-  ITEMS, MAX_TAKEN_ORDERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, URGENT_TTL, type ItemId, type RecipeDef, type UpgradeId,
+  ITEMS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
 } from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
@@ -159,52 +159,6 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
     s.upgrades.push(id);
     log(s, `Куплено: ${u.name}.`);
   }
-  return true;
-}
-
-/** Takes an offered order: urgent ones start their deadline now. */
-export function acceptOrder(s: GameState, orderId: number) {
-  const o = s.orders.find((x) => x.id === orderId);
-  if (!o || o.accepted) return false;
-  if (s.orders.filter((x) => x.accepted).length >= MAX_TAKEN_ORDERS) return false;
-  o.accepted = true;
-  o.expiresAt = o.urgent ? s.time + URGENT_TTL : null;
-  log(s, `Заказ принят: ${ITEMS[o.item].name} × ${o.qty}.`);
-  return true;
-}
-
-/** Turns down an offer, or gives up a taken order (no penalty: the customer just leaves). */
-export function declineOrder(s: GameState, orderId: number) {
-  const o = s.orders.find((x) => x.id === orderId);
-  if (!o) return false;
-  s.orders = s.orders.filter((x) => x !== o);
-  log(s, o.accepted ? `Отказались от заказа: ${ITEMS[o.item].name}.` : `Заказ отклонён: ${ITEMS[o.item].name}.`);
-  return true;
-}
-
-export function fulfill(s: GameState, orderId: number) {
-  const o = s.orders.find((x) => x.id === orderId);
-  if (!o || !o.accepted) return false;
-  const keys = Object.keys(s.inv)
-    .filter((k) => {
-      const p = parseKey(k);
-      return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
-    })
-    .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
-  const have = keys.reduce((a, k) => a + s.inv[k], 0);
-  if (have < o.qty) return false;
-  let need = o.qty;
-  for (const k of keys) {
-    const t = Math.min(need, s.inv[k]);
-    add(s, k, -t);
-    need -= t;
-    if (need === 0) break;
-  }
-  s.coins += o.reward;
-  s.knowledge += 1;
-  s.orders = s.orders.filter((x) => x !== o);
-  log(s, `Заказ выполнен: +${o.reward} монет, +1 знание.`);
-  emit({ type: 'coins', amount: o.reward });
   return true;
 }
 

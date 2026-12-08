@@ -1,7 +1,9 @@
 // «Заказы»: customer offers to take or turn down, and the orders already taken.
 
-import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL } from '../../game/data';
-import { acceptOrder, declineOrder, fulfill, parseKey, type GameState, type Order } from '../../game/state';
+import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
+import {
+  acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planOrder, startOrder, type GameState, type Order,
+} from '../../game/state';
 import { act } from '../../game/store';
 
 export function OrdersTab({ s }: { s: GameState }) {
@@ -76,24 +78,41 @@ function OfferCard({ s, o, full }: { s: GameState; o: Order; full: boolean }) {
 }
 
 function TakenCard({ s, o }: { s: GameState; o: Order }) {
-  const have = Object.keys(s.inv)
-    .filter((k) => {
-      const p = parseKey(k);
-      return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
-    })
-    .reduce((a, k) => a + s.inv[k], 0);
+  const have = orderStock(s, o);
+  const coming = pendingOutput(s, o.item);
+  // what queuing would need now: tried on a copy so the game is untouched
+  const short =
+    have + coming < o.qty
+      ? (Object.entries(planOrder(structuredClone(s), o).missing) as [ItemId, number][])
+      : [];
   const left = secondsLeft(s, o);
   return (
     <div className="card">
       <Head o={o} />
+      {short.length > 0 && (
+        <div className="muted short">Не хватает: {short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}</div>
+      )}
       <div className="card-foot">
         <span>
           {have >= o.qty ? (
-            <button onClick={() => act((g) => fulfill(g, o.id))}>Отдать</button>
+            <button className="primary" onClick={() => act((g) => fulfill(g, o.id))}>Отдать</button>
           ) : (
-            <span className="progress-count" title="Сколько подходящих вещей есть на складе">
-              {have}/{o.qty}
-            </span>
+            <>
+              <span className="progress-count" title="Сколько подходящих вещей есть на складе">
+                {have}/{o.qty}
+              </span>{' '}
+              {have + coming < o.qty ? (
+                <button
+                  className="small"
+                  title="Поставить нужные изделия и слитки в общую очередь"
+                  onClick={() => act((g) => startOrder(g, o.id))}
+                >
+                  В работу
+                </button>
+              ) : (
+                <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
+              )}
+            </>
           )}{' '}
           <button className="ghost small" title="Заказчик уйдёт без оплаты" onClick={() => act((g) => declineOrder(g, o.id))}>
             Отказаться
