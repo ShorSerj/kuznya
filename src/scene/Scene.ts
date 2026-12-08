@@ -16,6 +16,7 @@ import { playStrike, setForgeLevel } from '../audio/sound';
 import {
   build,
   canPlace,
+  carrying,
   count,
   moveStation,
   queueOf,
@@ -420,6 +421,16 @@ export async function createScene(host: HTMLElement) {
   };
 }
 
+/** Colour of what a smith carries in his arms. */
+const LOAD_COLOR: Partial<Record<ItemId, number>> = {
+  copper_ore: 0xb06a3a,
+  coal: 0x2b2522,
+  wood: 0x8a5a32,
+  tin: 0xa9b0b6,
+  copper_ingot: 0xd08048,
+  bronze_ingot: 0xb8903e,
+};
+
 function stockOf(s: GameState): StockView {
   return {
     ore: count(s, 'copper_ore'),
@@ -441,6 +452,7 @@ class SmithSprite {
   private body: Sprite;
   private hammer: Sprite;
   private bar = new Graphics();
+  private load = new Graphics();
   private ring = new Graphics().ellipse(0, 0, 17, 7).stroke({ color: 0xff8a3d, width: 2, alpha: 0.9 });
   private name: Text;
   private walkT = 0;
@@ -462,7 +474,7 @@ class SmithSprite {
     this.name.anchor.set(0.5, 1);
     this.name.position.set(0, -52);
     this.ring.visible = false;
-    this.root.addChild(shadow, this.ring, this.body, this.hammer, this.bar, this.name);
+    this.root.addChild(shadow, this.ring, this.body, this.load, this.hammer, this.bar, this.name);
     // click a smith to build his personal queue
     this.root.eventMode = 'static';
     this.root.cursor = 'pointer';
@@ -506,6 +518,17 @@ class SmithSprite {
     } else {
       this.hammer.rotation = -0.4;
     }
+
+    // what he carries: one small bundle per material, stacked in his arms
+    this.load.clear();
+    carrying(s, w).forEach((c, i) => {
+      const y = -22 - i * 6;
+      const hot = c.n === 0; // a glowing workpiece between forge and anvil
+      const col = hot ? 0xff8a3d : (LOAD_COLOR[c.item] ?? 0x8d939a);
+      this.load.rect(-6, y, 12, 6).fill(0x1a1410);
+      this.load.rect(-5, y + 1, 10, 4).fill(col);
+      this.load.rect(-5, y + 1, 10, 1).fill({ color: 0xffffff, alpha: hot ? 0.5 : 0.2 });
+    });
 
     this.bar.clear();
     if (job && w.state === 'working') {
