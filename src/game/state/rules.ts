@@ -1,0 +1,54 @@
+// Pure rule checks and formulas: mastery, quality, step times, unlocking.
+
+import { MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef } from '../data';
+import { count } from './inventory';
+import type { GameState, Job, Rng, Worker } from './types';
+
+export function xpForNext(level: number) {
+  return 50 * level;
+}
+
+export function hasInputs(s: GameState, r: RecipeDef) {
+  return Object.entries(r.inputs).every(([item, n]) => count(s, item as ItemId) >= (n ?? 0));
+}
+
+export function isMastered(s: GameState, w: Worker, r: RecipeDef) {
+  if (r.level === 0) return true;
+  return (s.mastery[r.id] ?? 0) >= MASTERY_CRAFTS || w.level >= r.level + MASTERY_SKILL_GAP;
+}
+
+export function needsMinigame(s: GameState, w: Worker, job: Job) {
+  const r = RECIPE_BY_ID[job.recipeId];
+  if (!w.isPlayer || r.level === 0) return false;
+  return job.manual || !isMastered(s, w, r);
+}
+
+export function stepTime(s: GameState, r: RecipeDef, i: number) {
+  // past the last step (carrying the piece to the store): the last step's time
+  const step = r.steps[Math.min(i, r.steps.length - 1)];
+  const fast = step.station === 'forge' && s.upgrades.includes('bellows');
+  return fast ? step.time * 0.75 : step.time;
+}
+
+export function canUnlock(s: GameState, r: RecipeDef) {
+  if (s.unlocked.includes(r.id)) return false;
+  if (r.requires && !s.upgrades.includes(r.requires)) return false;
+  if (r.after && !s.unlocked.includes(r.after)) return false;
+  return s.knowledge >= r.unlockCost;
+}
+
+/** Score 0..1 from the mini-game to a quality grade. */
+export function scoreToQuality(score: number): Quality {
+  if (score < 0.3) return 0;
+  if (score < 0.55) return 1;
+  if (score < 0.75) return 2;
+  if (score < 0.92) return 3;
+  return 4;
+}
+
+/** Quality when a worker forges on their own. */
+export function autoQuality(w: Worker, r: RecipeDef, rng: Rng): Quality {
+  const gap = w.level - r.level;
+  const roll = 1 + gap * 0.5 + (rng() * 1.6 - 0.7);
+  return Math.max(0, Math.min(gap >= 2 ? 4 : 3, Math.round(roll))) as Quality;
+}

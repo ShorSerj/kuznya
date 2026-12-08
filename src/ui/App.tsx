@@ -5,7 +5,7 @@ import { getMode, isPaused, replaceState, rotateMode, setMode, togglePause, useG
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
-import { SidePanel } from './Panels';
+import { SidePanel } from './panels/SidePanel';
 import { QueuePanel } from './QueuePanel';
 import { ResourceBar } from './ResourceBar';
 

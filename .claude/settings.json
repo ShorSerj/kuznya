@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "deny": ["Read(./package-lock.json)", "Read(./docs/demo.gif)", "Read(./dist/**)", "Read(./node_modules/**)"]
+  }
+}

@@ -1,0 +1,106 @@
+// Shapes of the saved game state. No logic here.
+
+import type { ItemId, Quality, StationKind, UpgradeId } from '../data';
+
+export type Rng = () => number;
+
+/** 'waiting' = every station the next step needs is taken by other smiths. */
+export type WorkerState = 'idle' | 'walking' | 'waiting' | 'working' | 'minigame';
+
+/** A piece of equipment standing in the workshop. */
+export interface Station {
+  uid: number;
+  kind: StationKind;
+  /** Top-left tile of the footprint. */
+  x: number;
+  y: number;
+  /** For a resource storage: the material it holds. */
+  item?: ItemId;
+  /** Which side the smith stands on; missing means 0 (in front, below). */
+  rot?: Rot;
+}
+
+/** Side of a station where its work tile is: 0 below, 1 left, 2 above, 3 right (clockwise). */
+export type Rot = 0 | 1 | 2 | 3;
+
+export interface Worker {
+  id: number;
+  name: string;
+  isPlayer: boolean;
+  level: number;
+  xp: number;
+  x: number;
+  y: number;
+  state: WorkerState;
+  jobId: number | null;
+  // Walking (transient, see movement.ts): the step in progress, the planned
+  // route and its goal tile, time stuck, who is in the way, who asked us to
+  // step aside, where we wait when idle.
+  seg?: { x: number; y: number } | null;
+  path?: { x: number; y: number }[];
+  goal?: string;
+  waitT?: number;
+  blockedBy?: number | null;
+  yieldFor?: number | null;
+  idleAt?: { x: number; y: number } | null;
+  pauseT?: number;
+  detour?: { x: number; y: number }[];
+}
+
+export interface Job {
+  id: number;
+  recipeId: string;
+  /** Player asked to forge by hand even though the recipe is mastered. */
+  manual: boolean;
+  /** Smith whose personal queue holds the job; null = any free smith. */
+  assignee: number | null;
+  workerId: number | null;
+  stepIndex: number;
+  progress: number;
+  /** Quality decided at the forging step (mini-game or auto roll). */
+  quality: Quality | null;
+  spoiled: boolean;
+  /** Station booked for the current step: no other smith may use it. */
+  stationUid: number | null;
+  /**
+   * fetch: the smith walks to the stores and picks up the inputs;
+   * work: steps at the stations; deliver: he carries the result back.
+   */
+  phase: JobPhase;
+  /** Inputs the smith has already picked up and holds (inventory keys). */
+  carried: Record<string, number>;
+}
+
+export type JobPhase = 'fetch' | 'work' | 'deliver';
+
+export interface Order {
+  id: number;
+  item: ItemId;
+  qty: number;
+  minQuality: Quality;
+  reward: number;
+  expiresAt: number;
+}
+
+export interface GameState {
+  version: 1;
+  time: number;
+  coins: number;
+  knowledge: number;
+  /** Key = item id, or `${itemId}@${quality}` for items with quality. */
+  inv: Record<string, number>;
+  unlocked: string[];
+  upgrades: UpgradeId[];
+  stations: Station[];
+  workers: Worker[];
+  jobs: Job[];
+  orders: Order[];
+  /** Good crafts per recipe, drives mastery. */
+  mastery: Record<string, number>;
+  /** Items crafted at least once (first craft gives knowledge). */
+  crafted: ItemId[];
+  log: string[];
+  nextId: number;
+  paidDays: number;
+  nextOrderAt: number;
+}

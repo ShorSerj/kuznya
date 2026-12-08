@@ -1,0 +1,48 @@
+// Saving to localStorage and loading old saves (with migrations).
+
+import { RECIPE_BY_ID } from '../data';
+import { add } from './inventory';
+import { defaultStations, newGame } from './newgame';
+import type { GameState } from './types';
+
+const SAVE_KEY = 'kuznya-save-v1';
+
+export function save(s: GameState) {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+}
+
+export function load(): GameState {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw) as GameState;
+      if (s.version === 1) {
+        // A mini-game in progress is not saved: restart that step.
+        for (const w of s.workers) if (w.state === 'minigame') w.state = 'walking';
+        // saves from before personal queues: everything goes to the shared one
+        for (const j of s.jobs) j.assignee ??= j.manual ? s.workers.find((w) => w.isPlayer)!.id : null;
+        // saves from before building: the old fixed layout, no bookings
+        s.stations ??= defaultStations();
+        for (const j of s.jobs) j.stationUid ??= null;
+        // saves from before carrying: queued jobs had their inputs taken already
+        for (const j of s.jobs) {
+          if (j.phase) continue;
+          j.carried = {};
+          if (j.workerId === null) {
+            for (const [item, n] of Object.entries(RECIPE_BY_ID[j.recipeId].inputs)) add(s, item, n ?? 0);
+            j.phase = 'fetch';
+          } else j.phase = 'work';
+        }
+        return s;
+      }
+    }
+  } catch {
+    // corrupt save: start fresh
+  }
+  return newGame();
+}
+
+export function resetSave() {
+  localStorage.removeItem(SAVE_KEY);
+}
+

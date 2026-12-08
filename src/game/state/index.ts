@@ -1,0 +1,13 @@
+// Game state and all rules that change it. Pure TypeScript, no rendering:
+// the Pixi scene and the React UI both read this, and tests drive it directly.
+// Import from '../game/state'; each file below holds one part of the rules.
+
+export * from './types';
+export { invKey, parseKey, count } from './inventory';
+export * from './rules';
+export * from './layout';
+export { newGame } from './newgame';
+export * from './actions';
+export { tick } from './sim';
+export { carrying, activity } from './jobs';
+export * from './save';
