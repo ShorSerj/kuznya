@@ -8,8 +8,8 @@
 // first re-plans around the others; a stuck smith that stands idle is asked to
 // step aside; two smiths facing each other let the one with the larger id yield.
 
-import { GRID_H, GRID_W, STATION_DEFS } from './data';
-import type { GameState, Station, Worker } from './state';
+import { GRID_H, GRID_W } from './data';
+import { standSpot, tilesOf, type GameState, type Station, type Worker } from './state';
 
 export const WALK_SPEED = 3; // tiles per second
 /** Seconds stuck behind someone before planning a route around him. */
@@ -46,14 +46,14 @@ function sweep(a: P, b: P): string[] {
 /** Tiles covered by equipment bodies. */
 function bodyTiles(s: GameState) {
   const set = new Set<string>();
-  for (const st of s.stations) for (let i = 0; i < STATION_DEFS[st.kind].w; i++) set.add(key(st.x + i, st.y));
+  for (const st of s.stations) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot).body) set.add(key(x, y));
   return set;
 }
 
-/** Tiles in front of equipment, where smiths stand to work. */
+/** Tiles on the work side of equipment, where smiths stand to work. */
 function frontTiles(s: GameState) {
   const set = new Set<string>();
-  for (const st of s.stations) for (let i = 0; i < STATION_DEFS[st.kind].w; i++) set.add(key(st.x + i, st.y + 1));
+  for (const st of s.stations) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot).front) set.add(key(x, y));
   return set;
 }
 
@@ -369,7 +369,8 @@ export function idleSpot(s: GameState, w: Worker, home: Station | undefined, sta
   );
   const ok = (x: number, y: number) =>
     floor(x, y, bodies) && !fronts.has(key(x, y)) && !others.has(key(x, y)) && !claimed.has(key(x, y));
-  const origin = { x: Math.round(home.x + (STATION_DEFS[home.kind].w - 1) / 2), y: home.y + 1 };
+  const hs = standSpot(home);
+  const origin = { x: Math.floor(hs.x + EPS), y: Math.floor(hs.y + EPS) };
   // keep the current spot if it is still a good one
   if (w.idleAt && ok(w.idleAt.x, w.idleAt.y)) return w.idleAt;
   const cx = Math.round(w.x);

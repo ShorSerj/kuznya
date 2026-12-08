@@ -45,7 +45,12 @@ export interface Station {
   y: number;
   /** For a resource storage: the material it holds. */
   item?: ItemId;
+  /** Which side the smith stands on; missing means 0 (in front, below). */
+  rot?: Rot;
 }
+
+/** Side of a station where its work tile is: 0 below, 1 left, 2 above, 3 right (clockwise). */
+export type Rot = 0 | 1 | 2 | 3;
 
 export interface Worker {
   id: number;
@@ -86,7 +91,16 @@ export interface Job {
   spoiled: boolean;
   /** Station booked for the current step: no other smith may use it. */
   stationUid: number | null;
+  /**
+   * fetch: the smith walks to the stores and picks up the inputs;
+   * work: steps at the stations; deliver: he carries the result back.
+   */
+  phase: JobPhase;
+  /** Inputs the smith has already picked up and holds (inventory keys). */
+  carried: Record<string, number>;
 }
+
+export type JobPhase = 'fetch' | 'work' | 'deliver';
 
 export interface Order {
   id: number;
@@ -157,9 +171,22 @@ function makeWorker(id: number, name: string, isPlayer: boolean, stations: Stati
   return { id, name, isPlayer, level: 1, xp: 0, x: home.x, y: home.y, state: 'idle', jobId: null };
 }
 
-/** Where a worker stands to use a station: centred, one row below it. */
+/** Width and height in tiles of a station turned this way. */
+export function footprint(kind: StationKind, rot: Rot = 0) {
+  const w = STATION_DEFS[kind].w;
+  return rot % 2 === 0 ? { w, h: 1 } : { w: 1, h: w };
+}
+
+/** Where a worker stands to use a station: centred on its work side. */
 export function standSpot(st: Station) {
-  return { x: st.x + (STATION_DEFS[st.kind].w - 1) / 2, y: st.y + 1 };
+  const rot = st.rot ?? 0;
+  const f = footprint(st.kind, rot);
+  const cx = st.x + (f.w - 1) / 2;
+  const cy = st.y + (f.h - 1) / 2;
+  if (rot === 0) return { x: cx, y: st.y + 1 };
+  if (rot === 2) return { x: cx, y: st.y - 1 };
+  if (rot === 1) return { x: st.x - 1, y: cy };
+  return { x: st.x + 1, y: cy };
 }
 
 // ---------- workshop layout ----------
@@ -168,42 +195,50 @@ export function stationName(st: Station) {
   return st.kind === 'bin' && st.item ? `Склад: ${ITEMS[st.item].name.toLowerCase()}` : STATION_DEFS[st.kind].name;
 }
 
-/** Tiles taken by a station: its footprint and the row in front where smiths stand. */
-function tilesOf(kind: StationKind, x: number, y: number) {
-  const w = STATION_DEFS[kind].w;
-  const body: string[] = [];
-  const front: string[] = [];
-  for (let i = 0; i < w; i++) {
-    body.push(`${x + i},${y}`);
-    front.push(`${x + i},${y + 1}`);
+/** Tiles taken by a station: its footprint and the line on its work side where smiths stand. */
+export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
+  const f = footprint(kind, rot);
+  const body: [number, number][] = [];
+  const front: [number, number][] = [];
+  for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) body.push([x + i, y + j]);
+  for (let i = 0; i < STATION_DEFS[kind].w; i++) {
+    if (rot === 0) front.push([x + i, y + 1]);
+    else if (rot === 2) front.push([x + i, y - 1]);
+    else if (rot === 1) front.push([x - 1, y + i]);
+    else front.push([x + 1, y + i]);
   }
   return { body, front };
 }
 
-/** Can a station of this kind go with its top-left tile at (x, y)? */
-export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number) {
-  const w = STATION_DEFS[kind].w;
-  // row 0 is the back wall; the row in front must stay on the floor
-  if (x < 0 || y < 1 || x + w > GRID_W || y + 1 >= GRID_H) return false;
+const key = ([x, y]: [number, number]) => `${x},${y}`;
+/** Row 0 is the back wall: everything must stay on the floor. */
+const onFloor = ([x, y]: [number, number]) => x >= 0 && x < GRID_W && y >= 1 && y < GRID_H;
+
+/** Can a station of this kind, turned by rot, go with its top-left tile at (x, y)? */
+export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number, rot: Rot = 0) {
+  const mine = tilesOf(kind, x, y, rot);
+  if (!mine.body.every(onFloor) || !mine.front.every(onFloor)) return false;
   const taken = new Set<string>();
   const blocked = new Set<string>();
   for (const st of s.stations) {
     if (st.uid === ignoreUid) continue;
-    const t = tilesOf(st.kind, st.x, st.y);
-    t.body.forEach((k) => {
-      taken.add(k);
-      blocked.add(k);
+    const t = tilesOf(st.kind, st.x, st.y, st.rot);
+    t.body.forEach((p) => {
+      taken.add(key(p));
+      blocked.add(key(p));
     });
-    t.front.forEach((k) => blocked.add(k));
+    t.front.forEach((p) => blocked.add(key(p)));
   }
-  const mine = tilesOf(kind, x, y);
-  // own footprint may not cover anything; own front row may not cover equipment
-  return mine.body.every((k) => !blocked.has(k)) && mine.front.every((k) => !taken.has(k));
+  // own footprint may not cover anything; own work tiles may not cover equipment
+  return mine.body.every((p) => !blocked.has(key(p))) && mine.front.every((p) => !taken.has(key(p)));
 }
 
 /** Station whose footprint covers this tile. */
 export function stationAt(s: GameState, x: number, y: number) {
-  return s.stations.find((st) => st.y === y && x >= st.x && x < st.x + STATION_DEFS[st.kind].w);
+  return s.stations.find((st) => {
+    const f = footprint(st.kind, st.rot);
+    return x >= st.x && x < st.x + f.w && y >= st.y && y < st.y + f.h;
+  });
 }
 
 /** A smith has booked this station for a job. */
@@ -211,23 +246,28 @@ export function stationBusy(s: GameState, uid: number) {
   return s.jobs.some((j) => j.workerId !== null && j.stationUid === uid);
 }
 
-export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId) {
+export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0) {
   const def = STATION_DEFS[kind];
-  if (s.coins < def.cost || !canPlace(s, kind, x, y)) return false;
+  if (s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot)) return false;
   if (kind === 'bin' && (!item || !MATERIALS.includes(item))) return false;
   s.coins -= def.cost;
   const st: Station = { uid: s.nextId++, kind, x, y };
   if (kind === 'bin') st.item = item;
+  if (rot) st.rot = rot;
   s.stations.push(st);
   log(s, `Построено: ${stationName(st)}.`);
   return true;
 }
 
-export function moveStation(s: GameState, uid: number, x: number, y: number) {
+export function moveStation(s: GameState, uid: number, x: number, y: number, rot?: Rot) {
   const st = s.stations.find((x) => x.uid === uid);
-  if (!st || stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid)) return false;
+  if (!st) return false;
+  const r = rot ?? st.rot ?? 0;
+  if (stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid, r)) return false;
   st.x = x;
   st.y = y;
+  if (r) st.rot = r;
+  else delete st.rot;
   return true;
 }
 
@@ -357,10 +397,6 @@ export function sell(s: GameState, key: string, n = 1) {
   return true;
 }
 
-/**
- * Queue a craft for a smith (or for anyone when assignee is null).
- * Inputs are taken from the store right away. Manual jobs go to the player.
- */
 /** Units of an item that queued and running jobs will still put in the store. */
 export function pendingOutput(s: GameState, item: ItemId) {
   return s.jobs.reduce((a, j) => {
@@ -374,12 +410,17 @@ export function hasRoom(s: GameState, r: RecipeDef) {
   return count(s, r.output) + pendingOutput(s, r.output) + r.qty <= storageCap(s, r.output);
 }
 
+/**
+ * Queue a craft for a smith (or for anyone when assignee is null).
+ * Nothing leaves the store here: the smith carries the inputs off himself
+ * when he takes the job. A job may wait in the queue for materials.
+ * Manual jobs go to the player.
+ */
 export function enqueue(s: GameState, recipeId: string, manual = false, assignee: number | null = null) {
   const r = RECIPE_BY_ID[recipeId];
-  if (!r || !s.unlocked.includes(recipeId) || !hasInputs(s, r) || !hasRoom(s, r)) return false;
+  if (!r || !s.unlocked.includes(recipeId) || !hasRoom(s, r)) return false;
   if (assignee !== null && !s.workers.some((w) => w.id === assignee)) return false;
   if (manual) assignee = s.workers.find((w) => w.isPlayer)!.id;
-  for (const [item, n] of Object.entries(r.inputs)) takeAny(s, item as ItemId, n ?? 0);
   s.jobs.push({
     id: s.nextId++,
     recipeId,
@@ -391,28 +432,32 @@ export function enqueue(s: GameState, recipeId: string, manual = false, assignee
     quality: null,
     spoiled: false,
     stationUid: null,
+    phase: 'fetch',
+    carried: {},
   });
   return true;
 }
 
-/** Remove n of an item, lowest quality first. */
+/** Remove n of an item, lowest quality first. Returns the keys taken. */
 function takeAny(s: GameState, item: ItemId, n: number) {
+  const took: Record<string, number> = {};
   const keys = Object.keys(s.inv)
     .filter((k) => parseKey(k).item === item)
     .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
   for (const k of keys) {
     const t = Math.min(n, s.inv[k]);
     add(s, k, -t);
+    took[k] = (took[k] ?? 0) + t;
     n -= t;
-    if (n === 0) return;
+    if (n === 0) break;
   }
+  return took;
 }
 
-/** Cancel a job not yet started; inputs go back to the store. */
+/** Cancel a job not yet started. Nothing was taken from the store for it yet. */
 export function cancelJob(s: GameState, jobId: number) {
   const job = s.jobs.find((j) => j.id === jobId);
   if (!job || job.workerId !== null) return false;
-  for (const [item, n] of Object.entries(RECIPE_BY_ID[job.recipeId].inputs)) add(s, item, n ?? 0);
   s.jobs = s.jobs.filter((j) => j !== job);
   return true;
 }
@@ -561,9 +606,11 @@ function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (!job) {
     // own queue first, then the shared one
+    // a job whose materials are not in the store yet is skipped for now
+    const ready = (j: Job) => j.workerId === null && hasInputs(s, RECIPE_BY_ID[j.recipeId]);
     job =
-      s.jobs.find((j) => j.workerId === null && j.assignee === w.id) ??
-      s.jobs.find((j) => j.workerId === null && j.assignee === null && (w.isPlayer || !j.manual));
+      s.jobs.find((j) => ready(j) && j.assignee === w.id) ??
+      s.jobs.find((j) => ready(j) && j.assignee === null && (w.isPlayer || !j.manual));
     if (!job) {
       w.jobId = null;
       w.state = 'idle';
@@ -574,9 +621,13 @@ function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
     }
     w.idleAt = null;
     job.workerId = w.id;
+    job.phase = 'fetch';
+    job.carried = {};
     w.jobId = job.id;
   }
   const r = RECIPE_BY_ID[job.recipeId];
+  if (job.phase === 'fetch') return fetchInputs(s, w, job, r, dt);
+  if (job.phase === 'deliver') return deliver(s, w, job, r, dt);
   const step = r.steps[job.stepIndex];
   let st = job.stationUid === null ? undefined : s.stations.find((x) => x.uid === job.stationUid);
   if (!st || st.kind !== step.station) {
@@ -602,6 +653,8 @@ function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
     return;
   }
   w.state = 'working';
+  // the materials go into the forge or onto the anvil
+  job.carried = {};
   job.progress += dt;
   if (job.progress < stepTime(s, r, job.stepIndex)) return;
   if (step.forging && job.quality === null) {
@@ -636,6 +689,69 @@ function nearest(w: Worker, list: Station[]) {
   return best;
 }
 
+/** Stores a smith can take this item from or put it into: its own resource storage or a general one. */
+function storesFor(s: GameState, item: ItemId) {
+  return s.stations.filter((st) => st.kind === 'storage' || (st.kind === 'bin' && st.item === item));
+}
+
+/** Input items the smith still has to pick up for a job. */
+function missingInputs(job: Job, r: RecipeDef) {
+  const held: Partial<Record<ItemId, number>> = {};
+  for (const [k, n] of Object.entries(job.carried)) {
+    const it = parseKey(k).item;
+    held[it] = (held[it] ?? 0) + n;
+  }
+  return (Object.entries(r.inputs) as [ItemId, number][])
+    .map(([item, n]) => [item, n - (held[item] ?? 0)] as const)
+    .filter(([, n]) => n > 0);
+}
+
+/** Walk to the stores and pick up the inputs, one storage at a time. */
+function fetchInputs(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
+  const missing = missingInputs(job, r);
+  if (missing.length === 0) {
+    job.phase = 'work';
+    return;
+  }
+  const [item] = missing[0];
+  const st = nearest(w, storesFor(s, item));
+  if (!st) return giveUp(s, w, job, r);
+  if (!walkTo(s, w, standSpot(st), dt)) {
+    w.state = 'walking';
+    return;
+  }
+  // someone took the materials meanwhile: put back what he holds, try later
+  const short = missing.some(([it, n]) => count(s, it) < n);
+  if (short) return giveUp(s, w, job, r);
+  // pick up everything this storage holds for the job
+  for (const [it, n] of missing) {
+    if (!storesFor(s, it).includes(st)) continue;
+    for (const [k, t] of Object.entries(takeAny(s, it, n))) job.carried[k] = (job.carried[k] ?? 0) + t;
+  }
+  w.state = 'walking';
+}
+
+/** Not enough materials at the store: the job goes back to its queue. */
+function giveUp(s: GameState, w: Worker, job: Job, r: RecipeDef) {
+  for (const [k, n] of Object.entries(job.carried)) add(s, k, n);
+  job.carried = {};
+  job.workerId = null;
+  job.phase = 'fetch';
+  w.jobId = null;
+  w.state = 'idle';
+  log(s, `${w.name}: не хватило материалов на «${r.name}», задача ждёт в очереди.`);
+}
+
+/** Carry the finished piece to the nearest storage that takes it. */
+function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
+  const st = nearest(w, storesFor(s, r.output));
+  if (st && !walkTo(s, w, standSpot(st), dt)) {
+    w.state = 'walking';
+    return;
+  }
+  finishJob(s, w, job, r);
+}
+
 function advanceStep(s: GameState, w: Worker, job: Job) {
   const r = RECIPE_BY_ID[job.recipeId];
   job.stepIndex += 1;
@@ -643,22 +759,26 @@ function advanceStep(s: GameState, w: Worker, job: Job) {
   job.stationUid = null;
   w.state = 'working';
   if (job.stepIndex < r.steps.length) return;
-  finishJob(s, w, job, r);
+  emit({ type: 'jobDone', station: r.steps[r.steps.length - 1].station, spoiled: job.spoiled });
+  if (job.spoiled) {
+    // scrap stays at the station, nothing to carry
+    s.jobs = s.jobs.filter((j) => j !== job);
+    w.jobId = null;
+    w.state = 'idle';
+    log(s, `${w.name}: брак, ${r.name} не получился. Рецепт ему пока не по силам.`);
+    return;
+  }
+  job.phase = 'deliver';
 }
 
 function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
   s.jobs = s.jobs.filter((j) => j !== job);
   w.jobId = null;
   w.state = 'idle';
-  emit({ type: 'jobDone', station: r.steps[r.steps.length - 1].station, spoiled: job.spoiled });
-  if (job.spoiled) {
-    log(s, `${w.name}: брак, ${r.name} не получился. Рецепт ему пока не по силам.`);
-    return;
-  }
   const q = job.quality ?? 1;
   add(s, invKey(r.output, q), r.qty);
   const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
-  log(s, `${w.name}: готово — ${r.name}${qText}.`);
+  log(s, `${w.name}: готово — ${r.name}${qText}, отнёс на склад.`);
   if (r.level > 0 && q >= 1) s.mastery[r.id] = (s.mastery[r.id] ?? 0) + 1;
   if (!s.crafted.includes(r.output)) {
     s.crafted.push(r.output);
@@ -676,6 +796,37 @@ function gainXp(s: GameState, w: Worker, xp: number) {
     log(s, `${w.name}: навык ковки вырос до ${w.level}.`);
     emit({ type: 'levelUp' });
   }
+}
+
+/** What a smith holds in his hands right now: item and amount, for the scene and the queue panel. */
+export function carrying(s: GameState, w: Worker): { item: ItemId; n: number }[] {
+  const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+  if (!job) return [];
+  const r = RECIPE_BY_ID[job.recipeId];
+  if (job.phase === 'deliver') return [{ item: r.output, n: r.qty }];
+  if (job.phase === 'work' && w.state === 'walking' && job.stepIndex > 0) return [{ item: r.output, n: 0 }];
+  const out: { item: ItemId; n: number }[] = [];
+  for (const [k, n] of Object.entries(job.carried)) {
+    const it = parseKey(k).item;
+    const e = out.find((x) => x.item === it);
+    if (e) e.n += n;
+    else out.push({ item: it, n });
+  }
+  return out;
+}
+
+/** One-line description of what a smith is doing, for tooltips and the queue panel. */
+export function activity(s: GameState, w: Worker): string {
+  const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+  if (w.state === 'minigame') return 'ждёт вас';
+  if (w.state === 'waiting') return 'ждёт свободное место';
+  if (!job) return 'без дела';
+  const held = carrying(s, w);
+  const list = held.map((x) => (x.n > 0 ? `${ITEMS[x.item].name.toLowerCase()} ×${x.n}` : 'заготовку')).join(', ');
+  if (job.phase === 'fetch') return held.length ? `несёт ${list}` : 'идёт на склад за материалами';
+  if (job.phase === 'deliver') return `несёт на склад: ${list}`;
+  if (w.state === 'walking') return held.length ? `несёт ${list}` : 'идёт к станку';
+  return 'работает';
 }
 
 // ---------- save / load ----------
@@ -699,6 +850,15 @@ export function load(): GameState {
         // saves from before building: the old fixed layout, no bookings
         s.stations ??= defaultStations();
         for (const j of s.jobs) j.stationUid ??= null;
+        // saves from before carrying: queued jobs had their inputs taken already
+        for (const j of s.jobs) {
+          if (j.phase) continue;
+          j.carried = {};
+          if (j.workerId === null) {
+            for (const [item, n] of Object.entries(RECIPE_BY_ID[j.recipeId].inputs)) add(s, item, n ?? 0);
+            j.phase = 'fetch';
+          } else j.phase = 'work';
+        }
         return s;
       }
     }

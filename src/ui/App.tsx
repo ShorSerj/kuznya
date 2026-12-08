@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { newGame, resetSave } from '../game/state';
-import { getMode, replaceState, setMode, useGame } from '../game/store';
+import { getMode, replaceState, rotateMode, setMode, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
@@ -30,6 +30,9 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMode(null);
+      // e.code, so it works on any keyboard layout (Й/У on Russian)
+      else if (e.code === 'KeyQ' && !e.repeat) rotateMode(-1);
+      else if (e.code === 'KeyE' && !e.repeat) rotateMode(1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -38,10 +41,10 @@ export function App() {
   const picked = mode?.type === 'move' && mode.uid !== null ? s.stations.find((x) => x.uid === mode.uid) : undefined;
   const modeText =
     mode?.type === 'build'
-      ? `Стройка: ${STATION_DEFS[mode.kind].name} — кликните место на полу`
+      ? `Стройка: ${STATION_DEFS[mode.kind].name} — кликните место на полу, Q/E — повернуть`
       : mode?.type === 'move'
         ? picked
-          ? `Куда поставить: ${STATION_DEFS[picked.kind].name}? Правый клик — вернуть`
+          ? `Куда поставить: ${STATION_DEFS[picked.kind].name}? Q/E — повернуть, правый клик — вернуть`
           : 'Перестановка: кликните оборудование'
         : null;
 

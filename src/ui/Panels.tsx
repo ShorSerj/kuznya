@@ -134,16 +134,19 @@ function Work({ s }: { s: GameState }) {
                 ресурс во вкладке «Мастерская».
               </div>
             )}
+            {room && !hasInputs(s, r) && (
+              <div className="muted">Материалов на складе пока нет: задача подождёт в очереди, пока их не купят.</div>
+            )}
             <div className="row">
               <button
-                disabled={!hasInputs(s, r) || !room}
+                disabled={!room}
                 onClick={() => act((g) => enqueue(g, r.id, false, sel))}
               >
                 В очередь
               </button>
               {r.level > 0 && mastered && w?.isPlayer && (
                 <button
-                  disabled={!hasInputs(s, r) || !room}
+                  disabled={!room}
                   title="Ковать вручную ради шанса на шедевр"
                   onClick={() => act((g) => enqueue(g, r.id, true, sel))}
                 >

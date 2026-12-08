@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  build, buy, buyUpgrade, canPlace, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
+  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, isMastered, moveJob, newGame, queueOf,
   reassignJob, sell, tick, unlock,
   type GameState,
 } from './state';
@@ -16,8 +16,9 @@ describe('crafting', () => {
   it('smelts copper automatically and gives knowledge for the first ingot', () => {
     const s = newGame();
     expect(enqueue(s, 'copper_ingot')).toBe(true);
+    expect(s.inv.copper_ore).toBe(6); // nothing leaves the store when queued
+    run(s, 25);
     expect(s.inv.copper_ore).toBe(4);
-    run(s, 20);
     expect(s.inv.copper_ingot).toBe(1);
     expect(s.knowledge).toBe(2);
   });
@@ -30,6 +31,8 @@ describe('crafting', () => {
     const smith = s.workers[0];
     expect(smith.state).toBe('minigame');
     finishMinigame(s, smith.id, 0.8);
+    expect(s.inv['horseshoe@3']).toBeUndefined(); // still in his hands
+    run(s, 10);
     expect(s.inv['horseshoe@3']).toBe(1);
   });
 
@@ -204,7 +207,8 @@ describe('workshop layout and bookings', () => {
     s.inv.copper_ingot = 2;
     enqueue(s, 'nails', false, player.id);
     enqueue(s, 'nails', false, appr.id);
-    run(s, 4);
+    // they take turns at the storage: one waits while the other picks up
+    run(s, 6);
     expect(player.state).toBe('working');
     expect(appr.state).toBe('working');
     expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
@@ -220,6 +224,26 @@ describe('workshop layout and bookings', () => {
     expect(canPlace(s, 'anvil', 0, 8)).toBe(false); // no room in front
     expect(canPlace(s, 'anvil', 7, 3)).toBe(true); // next to it
     expect(build(s, 'forge', 13, 4)).toBe(false); // 2 wide, sticks out
+  });
+
+  it('turns equipment: footprint and work tile turn together', () => {
+    const s = newGame();
+    s.coins = 1000;
+    // a forge turned to the right stands 1 wide, 2 tall; the smith stands on its right
+    expect(build(s, 'forge', 1, 5, undefined, 3)).toBe(true);
+    const forge = s.stations[s.stations.length - 1];
+    expect(standSpot(forge)).toEqual({ x: 2, y: 5.5 });
+    expect(stationAt(s, 1, 6)).toBe(forge);
+    expect(canPlace(s, 'anvil', 2, 5)).toBe(false); // on its work tiles
+    expect(canPlace(s, 'anvil', 0, 6)).toBe(true); // behind it is free
+    // work tile above: must not reach the back wall
+    expect(canPlace(s, 'anvil', 8, 1, undefined, 2)).toBe(false);
+    expect(canPlace(s, 'anvil', 8, 2, undefined, 2)).toBe(true);
+    // turning while moving; omitted rot keeps the current one
+    expect(moveStation(s, forge.uid, 4, 6, 1)).toBe(true);
+    expect(standSpot(forge)).toEqual({ x: 3, y: 6.5 });
+    expect(moveStation(s, forge.uid, 4, 6, 0)).toBe(true);
+    expect(forge.rot).toBeUndefined();
   });
 
   it('moves and takes down equipment, but not while in use or the last one', () => {
@@ -274,6 +298,84 @@ describe('storage room for queued work', () => {
     const s = newGame();
     s.inv = { copper_ingot: 5, 'nails@1': 500 };
     expect(enqueue(s, 'nails')).toBe(true);
+  });
+});
+
+describe('carrying materials', () => {
+  it('takes ore and coal only when the smith reaches the store, then carries them to the forge', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    const st = s.stations.find((x) => x.kind === 'storage')!;
+    w.x = 2; // start away from the store
+    w.y = 3;
+    for (let i = 0; i < 10; i++) enqueue(s, 'copper_ingot');
+    expect(s.inv.copper_ore).toBe(6);
+    expect(s.inv.coal).toBe(4);
+    tick(s, 0.1, rng);
+    expect(activity(s, w)).toBe('идёт на склад за материалами');
+    expect(s.inv.copper_ore).toBe(6);
+    // walk to the store
+    for (let i = 0; i < 100 && w.jobId !== null && s.jobs[0].phase === 'fetch'; i++) tick(s, 0.1, rng);
+    expect(Math.abs(w.x - (st.x + 0.5))).toBeLessThan(1);
+    expect(s.inv.copper_ore).toBe(4);
+    expect(s.inv.coal).toBe(3);
+    expect(carrying(s, w)).toEqual([
+      { item: 'copper_ore', n: 2 },
+      { item: 'coal', n: 1 },
+    ]);
+    expect(activity(s, w)).toMatch(/несёт медная руда ×2/);
+  });
+
+  it('carries the ingot back to the store before it counts', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    enqueue(s, 'copper_ingot');
+    let delivering = false;
+    for (let i = 0; i < 400 && s.jobs.length; i++) {
+      tick(s, 0.1, rng);
+      if (s.jobs[0]?.phase === 'deliver') {
+        delivering = true;
+        expect(s.inv.copper_ingot).toBeUndefined();
+        expect(carrying(s, w)).toEqual([{ item: 'copper_ingot', n: 1 }]);
+      }
+    }
+    expect(delivering).toBe(true);
+    expect(s.inv.copper_ingot).toBe(1);
+  });
+
+  it('queues work without materials and skips it until they are bought', () => {
+    const s = newGame();
+    s.inv = {};
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    run(s, 3);
+    expect(s.workers[0].jobId).toBeNull();
+    expect(s.jobs[0].workerId).toBeNull();
+    s.inv = { copper_ore: 2, coal: 1 };
+    run(s, 30);
+    expect(s.inv.copper_ingot).toBe(1);
+  });
+
+  it('cancelling a queued job does not touch the store', () => {
+    const s = newGame();
+    s.workers[0].state = 'minigame'; // keep the smith busy
+    enqueue(s, 'copper_ingot');
+    expect(cancelJob(s, s.jobs[0].id)).toBe(true);
+    expect(s.inv.copper_ore).toBe(6);
+  });
+
+  it('two smiths after the same last ore: the late one puts his share back and waits', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    s.inv = { copper_ore: 2, coal: 2 };
+    const [a, b] = s.workers;
+    enqueue(s, 'copper_ingot', false, a.id);
+    enqueue(s, 'copper_ingot', false, b.id);
+    run(s, 40);
+    expect(s.inv.copper_ingot).toBe(1);
+    expect(s.inv.coal).toBe(1);
+    expect(s.jobs.length).toBe(1);
+    expect(s.jobs[0].workerId).toBeNull();
   });
 });
 
