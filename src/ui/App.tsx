@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { newGame, resetSave } from '../game/state';
-import { getMode, replaceState, rotateMode, setMode, useGame } from '../game/store';
+import { getMode, isPaused, replaceState, rotateMode, setMode, togglePause, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
@@ -33,11 +33,13 @@ export function App() {
       // e.code, so it works on any keyboard layout (Й/У on Russian)
       else if (e.code === 'KeyQ' && !e.repeat) rotateMode(-1);
       else if (e.code === 'KeyE' && !e.repeat) rotateMode(1);
+      else if (e.code === 'KeyP' && !e.repeat) togglePause();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const mode = getMode();
+  const paused = isPaused();
   const picked = mode?.type === 'move' && mode.uid !== null ? s.stations.find((x) => x.uid === mode.uid) : undefined;
   const modeText =
     mode?.type === 'build'
@@ -72,11 +74,16 @@ export function App() {
           <button className="small ghost" onClick={restart}>Заново</button>
         </div>
       </header>
-      <ResourceBar s={s} />
+      <ResourceBar s={s} paused={paused} onPause={togglePause} />
       <main className="layout">
         <section className="stage">
           <div className="canvas-host">
             <div ref={host} />
+            {paused && (
+              <button className="pause-banner" onClick={togglePause} title="Продолжить (P)">
+                Пауза
+              </button>
+            )}
             {modeText && (
               <div className="mode-banner">
                 {modeText}

@@ -174,7 +174,7 @@ function Resource({ id, label, value, cap }: { id: string; label: string; value:
 }
 
 
-export function ResourceBar({ s }: { s: GameState }) {
+export function ResourceBar({ s, paused, onPause }: { s: GameState; paused: boolean; onPause: () => void }) {
   return (
     <div className="resbar">
       <Resource id="coins" label="Монеты" value={s.coins} />
@@ -193,6 +193,25 @@ export function ResourceBar({ s }: { s: GameState }) {
       <div className="res res-day" data-tip="Текущий день">
         День <b>{Math.floor(s.time / DAY_SECONDS) + 1}</b>
       </div>
+      <button
+        className={`res-pause ${paused ? 'on' : ''}`}
+        onClick={onPause}
+        title={paused ? 'Продолжить (P)' : 'Пауза (P)'}
+        aria-label={paused ? 'Продолжить' : 'Пауза'}
+        aria-pressed={paused}
+      >
+        <svg viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden>
+          {paused ? (
+            <path d="M3 2h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z" fill="currentColor" />
+          ) : (
+            <>
+              <rect x={2} y={2} width={2} height={6} fill="currentColor" />
+              <rect x={6} y={2} width={2} height={6} fill="currentColor" />
+            </>
+          )}
+        </svg>
+        {paused ? 'Продолжить' : 'Пауза'}
+      </button>
     </div>
   );
 }

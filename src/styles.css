@@ -116,3 +116,15 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 }
 .station-list .queue-row button { margin-left: 6px; }
 .warn { color: #d0632b; margin-top: 4px; }
+.res-pause {
+  display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 8px; min-height: 30px;
+  background: #1d1814; border: 1px solid #4a3d30; border-radius: 4px; font-size: 13px; color: var(--muted);
+}
+.res-pause svg { width: 18px; height: 18px; image-rendering: pixelated; }
+.res-pause:hover { color: var(--text); }
+.res-pause.on { color: var(--ember); border-color: var(--ember); }
+.pause-banner {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 22px;
+  font-size: 18px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ember);
+  background: rgba(29, 24, 20, 0.85); border: 1px solid var(--ember); border-radius: 6px;
+}
