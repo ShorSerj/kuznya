@@ -1,0 +1,158 @@
+// Trial 3D view of the workshop (Three.js): the same game state and rules as the
+// 2D scene, drawn as low-poly models. Like the 2D scene, its loop drives tick().
+
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { GRID_H, GRID_W } from '../game/data';
+import { playStrike, setForgeLevel } from '../audio/sound';
+import { tick, type Station } from '../game/state';
+import { getMode, getSelected, getState, isPaused } from '../game/store';
+import { TILE } from '../scene/Scene';
+import { onStrike } from '../scene/fx';
+import { attachEditing } from './edit3d';
+import { Effects3D } from './fx3d';
+import { roomModel } from './room';
+import { Smith3D, stationCentre, stationOf } from './smith3d';
+import { syncStations, type View } from './stations3d';
+
+const SHIRT_PLAYER = '#9c4a24';
+const SHIRT_HIRED = '#5f6b3a';
+
+export function createScene3D(host: HTMLElement) {
+  const W = GRID_W * TILE;
+  const H = GRID_H * TILE;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.45;
+  const wrap = document.createElement('div');
+  wrap.className = 'scene3d';
+  wrap.style.width = `${W}px`;
+  wrap.style.height = `${H}px`;
+  wrap.appendChild(renderer.domElement);
+  const labels = new CSS2DRenderer();
+  labels.setSize(W, H);
+  labels.domElement.className = 'labels3d';
+  wrap.appendChild(labels.domElement);
+  host.appendChild(wrap);
+  renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#120d0a');
+  scene.fog = new THREE.Fog('#120d0a', 14, 28);
+  const centre = new THREE.Vector3(GRID_W / 2, 0, GRID_H / 2 + 0.8);
+  const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
+  camera.position.set(centre.x + 0.8, 8.6, centre.z + 9.4);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.copy(centre).setY(0.3);
+  controls.enableDamping = true;
+  controls.maxPolarAngle = 1.3;
+  controls.minDistance = 4;
+  controls.maxDistance = 22;
+  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  controls.update();
+
+  const room = roomModel(GRID_W, GRID_H);
+  scene.add(room.group);
+  scene.add(new THREE.HemisphereLight('#8c9aa6', '#3a2a1c', 1.3));
+  // cold daylight through the window in the back wall
+  const sun = new THREE.DirectionalLight('#b4c4d0', 2.6);
+  sun.position.set(room.window.x + 2, 9, -4);
+  sun.target.position.set(room.window.x - 1, 0, GRID_H * 0.6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 30 });
+  sun.shadow.bias = -0.001;
+  scene.add(sun, sun.target);
+  const fx = new Effects3D(room.window);
+  scene.add(fx.group);
+
+  const stations = new THREE.Group();
+  const actors = new THREE.Group();
+  scene.add(stations, actors);
+  const views = new Map<number, View>();
+  const drawGhost = attachEditing(renderer.domElement, camera, scene, actors);
+  const smiths = new Map<number, Smith3D>();
+  const strikeAt = (st: Station) => stationCentre(st).setY(0.85);
+  const offStrike = onStrike((q) => {
+    const s = getState();
+    const w = s.workers.find((x) => x.isPlayer && x.state === 'minigame');
+    const st = w && stationOf(s, w);
+    if (!st) return;
+    fx.sparks(strikeAt(st), q === 'perfect' ? 30 : q === 'good' ? 18 : q === 'crack' ? 4 : 8, q === 'perfect' ? 1.3 : 1);
+  });
+
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    const paused = isPaused();
+    const dt = paused ? 0 : Math.min(clock.getDelta(), 0.1);
+    if (paused) clock.getDelta();
+    const s = getState();
+    if (!paused) tick(s, dt);
+    const m = getMode();
+    syncStations(scene, stations, views, s, m?.type === 'move' ? m.uid : null);
+    drawGhost(s);
+
+    const busy = new Set(s.workers.filter((w) => w.state === 'working' || w.state === 'minigame').map((w) => stationOf(s, w)?.uid));
+    const flicker = 0.85 + 0.1 * Math.sin(s.time * 7.3) + 0.05 * Math.sin(s.time * 17.1);
+    let anyForge = false;
+    for (const st of s.stations) {
+      const v = views.get(st.uid)!;
+      const on = busy.has(st.uid);
+      if (st.kind === 'forge') {
+        anyForge ||= on;
+        v.light!.intensity = (on ? 9 : 4) * flicker;
+        (v.coals!.material as THREE.MeshStandardMaterial).emissiveIntensity = (on ? 2.2 : 1.1) * flicker;
+        v.smokeT -= dt;
+        if (v.smokeT <= 0) {
+          v.smokeT = on ? 0.2 : 0.6;
+          fx.smokeAt(stationCentre(st).setY(2.9).add(new THREE.Vector3(0, 0, -0.22).applyAxisAngle(THREE.Object3D.DEFAULT_UP, v.group.rotation.y)));
+        }
+        if (on && Math.random() < dt * 4) fx.sparks(stationCentre(st).setY(0.8), 2, 0.5);
+      } else if (st.kind === 'anvil') {
+        v.light!.intensity = on ? 2.5 * flicker : 0;
+        if (v.piece) v.piece.visible = on;
+      }
+    }
+    setForgeLevel(anyForge && !paused ? 1 : 0);
+
+    for (const w of s.workers) {
+      let sm = smiths.get(w.id);
+      if (!sm) {
+        sm = new Smith3D(w.id, w.isPlayer ? SHIRT_PLAYER : SHIRT_HIRED);
+        smiths.set(w.id, sm);
+        actors.add(sm.rig.root);
+      }
+      if (sm.update(w, s, dt, getSelected() === w.id)) {
+        const st = stationOf(s, w);
+        if (st) fx.sparks(strikeAt(st), 12);
+        playStrike('good', w.isPlayer ? 0.5 : 0.3);
+      }
+    }
+    for (const [id, sm] of smiths) {
+      if (s.workers.some((w) => w.id === id)) continue;
+      sm.dispose();
+      smiths.delete(id);
+    }
+    fx.update(dt);
+    controls.update();
+    renderer.render(scene, camera);
+    labels.render(scene, camera);
+  });
+
+  return () => {
+    offStrike();
+    renderer.setAnimationLoop(null);
+    controls.dispose();
+    scene.traverse((o) => {
+      (o as THREE.Mesh).geometry?.dispose();
+      if (o instanceof CSS2DObject) o.element.remove();
+    });
+    renderer.dispose();
+    wrap.remove();
+  };
+}

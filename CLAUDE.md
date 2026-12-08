@@ -32,7 +32,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     save.ts               localStorage save/load + migrations of old saves
   movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
-  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, pause); autosave every 5 s
+  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, pause, 2D/3D view); autosave every 5 s
   events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
   state.test.ts           all rule tests
 src/scene/                PixiJS
@@ -40,6 +40,14 @@ src/scene/                PixiJS
   art.ts                  pixel-art painters for every sprite
   pixel.ts                Painter, palette (PAL), textures
   fx.ts                   sparks/smoke particles, strike events from the mini-game
+src/scene3d/              trial 3D view (Three.js), loaded lazily when the player picks «Вид: 3D» (or ?3d / #3d)
+  Scene3D.ts              createScene3D(): renderer, orbit camera, lights, frame loop (calls tick() like Scene.ts)
+  stations3d.ts           station models in step with the state: rebuild on stock change, labels, forge lights
+  edit3d.ts               pointer: ray onto the floor -> tile; click smiths, build/move ghost
+  models.ts               low-poly station models from primitives, shared materials
+  room.ts                 floor, walls, window; the smith rig (limbs on pivots)
+  smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
+  fx3d.ts                 sparks, smoke, dust motes (Points pools)
 src/ui/                   React
   App.tsx                 layout, hotkeys (P pause, Q/E rotate, Esc), mute/reset buttons
   ResourceBar.tsx         top resource strip
