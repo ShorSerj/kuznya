@@ -444,6 +444,8 @@ class SmithSprite {
   private ring = new Graphics().ellipse(0, 0, 17, 7).stroke({ color: 0xff8a3d, width: 2, alpha: 0.9 });
   private name: Text;
   private walkT = 0;
+  private lastX = NaN;
+  private lastY = NaN;
   private swingT = 0;
 
   constructor(
@@ -484,7 +486,11 @@ class SmithSprite {
       this.name.style.fill = selected ? 0xff8a3d : 0xe8dcc8;
     }
 
-    if (w.state === 'walking') {
+    // animate any movement: walking to work, to a waiting spot, or stepping aside
+    const moved = Math.abs(w.x - this.lastX) + Math.abs(w.y - this.lastY) > 1e-4;
+    this.lastX = w.x;
+    this.lastY = w.y;
+    if (moved) {
       this.walkT += dt;
       this.body.texture = this.frames[1 + (Math.floor(this.walkT * 8) % 2)];
     } else {
