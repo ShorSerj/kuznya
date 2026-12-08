@@ -4,24 +4,17 @@
 
 import { RECIPE_BY_ID } from '../game/data';
 import {
+  activity,
   cancelJob,
+  hasInputs,
   moveJob,
   queueOf,
   reassignJob,
   stepTime,
   type GameState,
   type Job,
-  type Worker,
 } from '../game/state';
 import { act, getSelected, select } from '../game/store';
-
-const STATE_TEXT: Record<Worker['state'], string> = {
-  idle: 'без дела',
-  walking: 'идёт',
-  waiting: 'ждёт свободное место',
-  working: 'работает',
-  minigame: 'ждёт вас',
-};
 
 function jobName(j: Job) {
   return RECIPE_BY_ID[j.recipeId].name + (j.manual ? ' (вручную)' : '');
@@ -44,7 +37,7 @@ export function QueuePanel({ s }: { s: GameState }) {
               key={x.id}
               className={`chip ${sel === x.id ? 'active' : ''} ${x.state === 'idle' ? 'chip-idle' : ''}`}
               onClick={() => select(x.id)}
-              title={`${x.name}: ${STATE_TEXT[x.state]}`}
+              title={`${x.name}: ${activity(s, x)}`}
             >
               {x.name} <span className="muted">· задач: {n}</span>
             </button>
@@ -63,7 +56,7 @@ export function QueuePanel({ s }: { s: GameState }) {
         {w && (
           <div className="queue-row">
             <span>
-              <b>{w.name}</b> <span className="muted">· ковка {w.level} · {STATE_TEXT[w.state]}</span>
+              <b>{w.name}</b> <span className="muted">· ковка {w.level} · {activity(s, w)}</span>
             </span>
             {current && <CurrentJob s={s} job={current} />}
           </div>
@@ -79,6 +72,7 @@ export function QueuePanel({ s }: { s: GameState }) {
           <div key={j.id} className="queue-row">
             <span>
               <span className="muted">{i + 1}.</span> {jobName(j)}
+              {!hasInputs(s, RECIPE_BY_ID[j.recipeId]) && <span className="muted warn"> · нет материалов</span>}
             </span>
             <span className="row tight">
               <button className="small" disabled={i === 0} title="Выше" onClick={() => act((g) => moveJob(g, j.id, -1))}>
@@ -114,7 +108,7 @@ export function QueuePanel({ s }: { s: GameState }) {
                   {sel !== null && <option value="any">Любому свободному</option>}
                 </select>
               )}
-              <button className="small" title="Отменить, материалы вернутся" onClick={() => act((g) => cancelJob(g, j.id))}>
+              <button className="small" title="Отменить" onClick={() => act((g) => cancelJob(g, j.id))}>
                 ✕
               </button>
             </span>
