@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { newGame, resetSave } from '../game/state';
 import { getMode, getView, isPaused, replaceState, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
@@ -14,6 +14,7 @@ export function App() {
   const host = useRef<HTMLDivElement>(null);
   const muted = useSyncExternalStore(onMuteChange, isMuted);
   const view = getView();
+  const [no3d, setNo3d] = useState(false);
 
   // one scene at a time; the 3D one is loaded only when asked for, so 2D stays light
   useEffect(() => {
@@ -23,10 +24,17 @@ export function App() {
       view === '3d'
         ? import('../scene3d/Scene3D').then((m) => m.createScene3D(host.current!))
         : createScene(host.current!);
-    made.then((d) => {
-      if (cancelled) d();
-      else destroy = d;
-    });
+    made.then(
+      (d) => {
+        if (cancelled) d();
+        else destroy = d;
+      },
+      () => {
+        // no WebGL in this browser: back to 2D and say why
+        setNo3d(true);
+        setView('2d');
+      },
+    );
     return () => {
       cancelled = true;
       destroy?.();
@@ -96,6 +104,9 @@ export function App() {
               <button className="pause-banner" onClick={togglePause} title="Продолжить (P)">
                 Пауза
               </button>
+            )}
+            {no3d && view === '2d' && (
+              <div className="hint3d">3D-вид не запустился: браузер не дал WebGL. Показан 2D.</div>
             )}
             {view === '3d' && !modeText && (
               <div className="hint3d">Левая кнопка — повернуть, колесо — приблизить, правая — сдвинуть</div>
