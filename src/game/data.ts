@@ -60,6 +60,8 @@ export interface StepDef {
 export const QUENCH_CRACK = 0.12;
 /** The quench step: a short dip, the smith carries the hot blade over from the anvil. */
 const QUENCH: StepDef = { station: 'barrel', time: 3, quench: true, optional: true };
+/** Before the anvil the blank is heated in the forge: cold metal cannot be forged. */
+const heat = (time: number): StepDef => ({ station: 'forge', time });
 
 export interface RecipeDef {
   id: string;
@@ -117,7 +119,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'nails',
     qty: 1,
     inputs: { copper_ingot: 1 },
-    steps: [{ station: 'anvil', time: 8, forging: true }],
+    steps: [heat(3), { station: 'anvil', time: 8, forging: true }],
     level: 1,
     unlockCost: 0,
   },
@@ -127,7 +129,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'horseshoe',
     qty: 1,
     inputs: { copper_ingot: 1 },
-    steps: [{ station: 'anvil', time: 15, forging: true }],
+    steps: [heat(4), { station: 'anvil', time: 15, forging: true }],
     level: 1,
     unlockCost: 0,
   },
@@ -138,6 +140,7 @@ export const RECIPES: RecipeDef[] = [
     qty: 1,
     inputs: { copper_ingot: 1, wood: 1 },
     steps: [
+      heat(4),
       { station: 'anvil', time: 15, forging: true },
       QUENCH,
       { station: 'workbench', time: 10 },
@@ -166,6 +169,7 @@ export const RECIPES: RecipeDef[] = [
     qty: 1,
     inputs: { bronze_ingot: 2, wood: 1 },
     steps: [
+      heat(6),
       { station: 'anvil', time: 25, forging: true },
       QUENCH,
       { station: 'workbench', time: 15 },

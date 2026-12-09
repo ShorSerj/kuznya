@@ -67,6 +67,7 @@ src/styles.css            all CSS
 Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
 at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts and orders.
 
+Forged items go forge -> anvil -> (barrel) -> workbench: a `heat(n)` step at the forge comes before the anvil, as in a real smithy.
 Quench barrel (`barrel` station): knives and axes have an `optional` quench step after forging, skipped when no barrel stands;
 it raises the forged grade by one, water cracks 1 in ~8 (grade down), the «Масло для закалки» upgrade (`oil`) never cracks.
 
@@ -99,7 +100,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 
 - **Add an item / material**: `data.ts` ItemId + ITEMS (+ SHOP, SHOP_AFTER; MATERIALS if it is stored raw). Colours for a raw
   material: `art.ts` BIN_COLORS, `Scene.ts` LOAD_COLOR, `models.ts` MAT_COLOR; toolbar icon `ResourceBar.tsx` ICONS.
-- **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps with `forging: true` on the anvil step, level, unlockCost, after/requires,
+- **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps: `heat(n)` at the forge, then `forging: true` on the anvil step, QUENCH for blades, level, unlockCost, after/requires,
   `study`/`desc` for the tree). WorkTab, GrowTab and orders pick it up from RECIPES.
 - **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
   Anything else (not a recipe) means a new branch in `jobs.ts` stepWorker and `activity()`.
