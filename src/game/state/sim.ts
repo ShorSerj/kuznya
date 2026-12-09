@@ -6,6 +6,7 @@ import {
 } from '../data';
 import { emit } from '../events';
 import { log } from './inventory';
+import { keepOrdersGoing } from './orders';
 import { stepWorker } from './jobs';
 import type { GameState, Rng } from './types';
 
@@ -13,6 +14,7 @@ export function tick(s: GameState, dt: number, rng: Rng = Math.random) {
   s.time += dt;
   payWages(s);
   updateOrders(s, rng);
+  keepOrdersGoing(s, dt);
   for (const w of s.workers) stepWorker(s, w, dt, rng);
 }
 

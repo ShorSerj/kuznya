@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
 import {
-  acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planOrder, startOrder, type GameState, type Order,
+  acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planOrder, type GameState, type Order,
 } from '../../game/state';
 import { act } from '../../game/store';
 import { useEsc } from '../escape';
@@ -93,9 +93,9 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
   const have = orderStock(s, o);
   const coming = pendingOutput(s, o.item);
   const ready = have >= o.qty;
-  // what queuing would need now: tried on a copy so the game is untouched
-  const short =
-    !ready && have + coming < o.qty ? (Object.entries(planOrder(structuredClone(s), o).missing) as [ItemId, number][]) : [];
+  // the clock queues taken orders by itself; when it cannot, ask why on a copy so the game is untouched
+  const plan = !ready && have + coming < o.qty ? planOrder(structuredClone(s), o) : null;
+  const short = plan ? (Object.entries(plan.missing) as [ItemId, number][]) : [];
   return (
     <div className="order-slot order-row">
       <Urgent o={o} left={secondsLeft(s, o)} soon={20} />
@@ -108,16 +108,16 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
         </ItemTile>
         {/* one line of fixed height under the tile, so the row never changes size */}
         <div className="order-status">
-          {ready ? null : have + coming >= o.qty ? (
-            <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
+          {ready || !plan ? (
+            ready ? null : <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
           ) : short.length > 0 ? (
-            <span className="short" title={`Не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}`}>
-              нет сырья
+            <span className="short" title={`Не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}. Купите, и заказ встанет в очередь сам.`}>
+              ждёт сырья
             </span>
+          ) : plan.noRoom ? (
+            <span className="short" title="Некуда класть готовое: постройте ещё сундук или склад">нет места</span>
           ) : (
-            <button className="small" title="Поставить нужные изделия и слитки в общую очередь" onClick={() => act((g) => startOrder(g, o.id))}>
-              В работу
-            </button>
+            <span className="muted">в работе</span>
           )}
         </div>
       </div>

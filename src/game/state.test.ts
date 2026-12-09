@@ -255,6 +255,17 @@ describe('economy', () => {
     expect(startOrder(s, 51)!.queued).toBe(8);
   });
 
+  it('a taken order starts by itself once the raw materials are there', () => {
+    const s = newGame();
+    s.orders.push({ id: 53, item: 'nails', qty: 4, minQuality: 1, reward: 40, urgent: false, accepted: false, expiresAt: 99 });
+    acceptOrder(s, 53);
+    expect(s.jobs).toHaveLength(0);
+    s.inv.copper_ore = 8;
+    tick(s, 1, rng);
+    expect(s.jobs.filter((j) => j.recipeId === 'nails')).toHaveLength(4);
+    expect(s.log.some((l) => l.includes('В работу'))).toBe(true);
+  });
+
   it('bronze needs the bellows before it can be studied', () => {
     const s = newGame();
     s.knowledge = 20;

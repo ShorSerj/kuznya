@@ -94,6 +94,22 @@ export function startOrder(s: GameState, orderId: number) {
   return plan;
 }
 
+/**
+ * Taken orders always go to work by themselves: once a second the clock tries again every
+ * order the queue and the chests do not cover yet, so it starts as soon as the raw materials
+ * are bought or a chest is built. Nothing is logged while it still cannot start.
+ */
+export function keepOrdersGoing(s: GameState, dt: number) {
+  if (Math.floor(s.time) === Math.floor(s.time - dt)) return;
+  for (const o of s.orders) {
+    if (!o.accepted) continue;
+    const demand = s.orders.filter((x) => x.accepted && x.item === o.item).reduce((a, x) => a + x.qty, 0);
+    if (orderStock(s, o) + pendingOutput(s, o.item) >= demand) continue;
+    const plan = planOrder(s, o);
+    if (plan.queued > 0) log(s, `В работу: ${plan.queued} изд. для заказа «${ITEMS[o.item].name}».`);
+  }
+}
+
 /** Takes an offered order: urgent ones start their deadline now, and the smiths set to work on it. */
 export function acceptOrder(s: GameState, orderId: number) {
   const o = s.orders.find((x) => x.id === orderId);
