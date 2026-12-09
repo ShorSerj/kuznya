@@ -677,10 +677,10 @@ input.wi-name { outline: 2px solid var(--ember); }
 /* «Изменить тип задачи»: cards over the worker card */
 .stage .window-tasktype {
   left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, calc(-50% - 30px)); z-index: 30;
-  width: min(820px, calc(100% - 24px)); height: auto; max-height: none;
+  width: min(700px, calc(100% - 24px)); height: auto; max-height: none;
 }
 .window-tasktype .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; }
-.tt { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 14px; }
+.tt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px; }
 .tt-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .tt-ring {
   width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center;
@@ -698,3 +698,5 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-left .wi-left-foot { height: 84px; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 6px; }
 .wi-left-foot .wi-soon-btn { font-size: 13px; padding: 4px 8px; }
 .wi-mood { margin-top: 6px; font-size: 13px; display: inline-block; }
+.window-tasktype .window-head h2 { color: var(--text); }
+.tt-name { font-weight: 700; }

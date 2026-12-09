@@ -30,7 +30,7 @@ type View = 'grid' | 'list';
 const COLUMNS: { id: WorkMode | 'routes'; name: string; soon?: string }[] = [
   { id: 'all', name: 'Все задачи' },
   { id: 'orders', name: 'Изготовление для торговцев' },
-  { id: 'stock', name: 'Изготовление на продажу' },
+  { id: 'stock', name: 'Изготовление для стоек' },
   { id: 'research', name: 'Разработка' },
   { id: 'routes', name: 'Торговые маршруты', soon: 'Скоро: работник будет возить товар торговцам.' },
 ];

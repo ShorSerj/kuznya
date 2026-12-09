@@ -1,5 +1,6 @@
-// «Изменить тип задачи» (Ser's sample): a card per kind of work a smith takes, with a round picture,
+// «Изменить тип задачи» (Ser's sample, word for word): four cards, one per kind of work a smith takes, with a round picture,
 // the name and «Выбрать» / «Выбрано». «Торговые маршруты» is shown but greyed until it exists.
+// «Все задачи» is not in the sample: a smith gets it only by dragging his card to that column.
 
 import { createPortal } from 'react-dom';
 import { setWorkMode, type WorkMode, type Worker } from '../game/state';
@@ -9,9 +10,8 @@ import { PixelIcon } from './PixelIcon';
 import { WORK_ICONS } from './workerIcons';
 
 export const TASK_TYPES: { id: WorkMode | 'routes'; name: string; soon?: string }[] = [
-  { id: 'all', name: 'Все задачи' },
   { id: 'orders', name: 'Изготовление предметов для торговцев' },
-  { id: 'stock', name: 'Изготовление предметов на продажу' },
+  { id: 'stock', name: 'Изготовление предметов для стоек' },
   { id: 'research', name: 'Разработка' },
   { id: 'routes', name: 'Торговые маршруты', soon: 'Скоро: работник будет возить товар торговцам' },
 ];
@@ -39,7 +39,7 @@ export function TaskTypeWindow({ w, onClose }: { w: Worker; onClose: () => void 
               <span className="tt-chosen">Выбрано</span>
             ) : t.soon ? (
               <button disabled className="has-tip" data-tip={t.soon}>
-                Скоро
+                Выбрать
               </button>
             ) : (
               <button
