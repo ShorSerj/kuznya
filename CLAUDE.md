@@ -61,10 +61,13 @@ src/ui/                   React
   PixelIcon.tsx           SVG pixel icons (resource strip, dock)
   materialIcons.ts        pixel icons of materials and the chest (pure data, also used by both scenes for count tags) + iconSvg()
   ProcessCard.tsx         small ⚒ button beside a product (Работа, Развитие) and the «Техпроцесс» card it opens
+  ItemInfo.tsx            ItemTile: framed item picture, hover tooltip (name, inputs), click opens «Информация о предмете»
+  orderArt.ts             pixel icons of goods (ITEM_ICONS = goods + materials), customer portraits, customer lines (customerOf)
+  escape.ts               useEsc: Esc closes only the topmost card over the screen (process card, item info, order picker)
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in either scene), sell from it
-  panels/Dock.tsx         bottom icon dock; each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
+  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
   stationThumbs.ts        «Мастерская» tile pictures: the 2D scene's pixel art painted once into data URLs
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
@@ -107,6 +110,15 @@ point the way the smith faces the station (`FACING` in `Scene.ts` drawGhost and 
 «Работники» hires an apprentice (`buyUpgrade('apprentice')`, also in «Развитие»). The footer keeps «Переставить» and
 «Разобрать» (the list of equipment replaces the tiles until «Назад к покупке»).
 
+«Заказы торговцев» (`panels/OrdersTab.tsx`) shows `MAX_TAKEN_ORDERS` slots of one fixed height. A taken order is a row:
+'!' for urgent (with its seconds left), customer portrait, parchment speech bubble, item tile with ready/needed count and one
+status line under it (В работу / в работе / нет сырья), an arrow that becomes «Отдать» when enough is in the chests, reward
+(coins + 1 idea), red × to give it up. An empty slot says «Эта ячейка заказа пуста» with «Выбрать (N)», which opens the
+Picker over the screen: the offers waiting for an answer, «Взять» or ×. Customer and words are derived from the order id
+(`orderArt.ts` customerOf), so nothing new is saved. Hovering an item tile shows name, quality and inputs; clicking it opens
+«Информация о предмете» (inputs → arrow → card with name, price, picture; an input that is made here, like an ingot, opens
+its own recipe; ⚒ opens the process card).
+
 ## Where each mechanic lives
 
 | Mechanic | Rules (`src/game`) | UI / scene |
@@ -114,7 +126,7 @@ point the way the smith faces the station (`FACING` in `Scene.ts` drawGhost and 
 | Forging mini-game | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene/fx.ts` strikes |
 | Auto crafting, quality, xp, mastery | `rules.ts` stepTime/autoQuality/xpForNext; `jobs.ts` advanceStep/finishJob/gainXp | |
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
-| Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx`, Dock badge |
+| Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx` (slots, Picker), `ItemInfo.tsx`, `orderArt.ts`, Dock badge |
 | Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (TABS, GROUPS), `ui/stationThumbs.ts`, `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
 | Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openChest; 2D `storeArt.ts` chestArt; 3D `storeModels.ts` chestModel |
 | Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP/GENERAL_STORAGE/STARTING_BINS; `rules.ts` knownMaterial; `layout.ts` storageCap/binStock/isStore/replaceGeneralStorage | `ResourceBar.tsx` (Materials), `materialIcons.ts`, `TopBar.tsx` |
@@ -148,6 +160,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene.ts` and `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
   A station the smithy can do without: `optional: true` on its step, and `layout.ts` removeBlocker lets the last one go. Old saves: add it to `s.stations` in `load()` only if the game cannot go on without it.
 - **Add an item that is not a material**: it is a good by itself (`isGood`): it goes to the chests, no storage to set up.
+  Give it a pixel icon in `orderArt.ts` (ITEM_ICONS) and customer lines (LINES) if orders can ask for it (a test checks).
   Read goods with `stock(s)` or `count()`, never `s.inv` (it holds materials only).
 - **Add a resource counter like coins/ideas**: GameState field in `types.ts` + `newgame.ts` + migration; `<Resource>` in `TopBar.tsx`
   with an icon in `ResourceBar.tsx` ICONS (materials: `materialIcons.ts`).

@@ -10,7 +10,7 @@ import { MATERIAL_ICONS } from './materialIcons';
 
 const OUT = '#1a1410';
 
-const ICONS: Record<string, Icon> = {
+export const ICONS: Record<string, Icon> = {
   idea: TOP_ICONS.idea,
   coins: {
     pal: { o: OUT, y: '#e0b04a', h: '#f6d98a', d: '#a87a2a' },
