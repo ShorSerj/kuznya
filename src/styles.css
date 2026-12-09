@@ -33,7 +33,7 @@ html, body, #root { height: 100%; overflow: hidden; }
 .stats { display: flex; gap: 18px; align-items: center; }
 /* the scene fills everything under the top strip; UI floats over it */
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg); }
-.canvas-host { position: absolute; inset: 0 0 68px; background: #120d0a; border-bottom: 1px solid #000; }
+.canvas-host { position: absolute; inset: 0 0 68px; z-index: 0; overflow: hidden; /* own stacking context: 3D labels never rise over windows */ background: #120d0a; border-bottom: 1px solid #000; }
 /* the strip under the room holds the dock and the latest events */
 .canvas-host canvas { display: block; }
 .log {
