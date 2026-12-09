@@ -1,6 +1,7 @@
 // The game clock: one tick moves time, pays wages, brings and expires
 // orders, and runs every smith (see jobs.ts).
 
+import { dailyMood } from './mood';
 import {
   DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
 } from '../data';
@@ -28,6 +29,7 @@ function payWages(s: GameState, rng: Rng) {
   if (wage === 0) return;
   s.coins -= wage;
   log(s, `День ${day}: жалованье работникам −${wage} монет.`);
+  dailyMood(s);
 }
 
 function updateOrders(s: GameState, rng: Rng) {

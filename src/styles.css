@@ -637,7 +637,7 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-work-menu button { text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; background: #2a221b; border-radius: 2px; }
 .wi-work-menu button.active { border-color: var(--ember); color: #f0c860; }
 
-/* a drop-down in the game's style (the browser's select looks foreign): the list opens above the button */
+/* a drop-down in the game's style (the browser's select looks foreign): the list opens below, above when no room */
 .dd { position: relative; width: 240px; }
 .dd-btn {
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px;
@@ -646,8 +646,10 @@ input.wi-name { outline: 2px solid var(--ember); }
 .dd-btn.open { border-color: #8a6a3a; }
 .dd-arrow { flex: none; width: 0; height: 0; border: 5px solid transparent; border-bottom: 0; border-top: 6px solid var(--muted); }
 .dd-btn.open .dd-arrow { transform: rotate(180deg); }
+.dd-menu.up { top: auto; bottom: calc(100% + 4px); }
+.dd-btn:focus-visible { outline: none; border-color: #8a6a3a; }
 .dd-menu {
-  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 6; padding: 4px; display: flex; flex-direction: column; gap: 2px;
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; padding: 4px; display: flex; flex-direction: column; gap: 2px;
   background: #1d1814; border: 2px solid #5a4936; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
 }
 .dd-menu button { padding: 6px 10px; text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; background: transparent; border: 1px solid transparent; border-radius: 2px; }
@@ -700,3 +702,6 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-mood { margin-top: 6px; font-size: 13px; display: inline-block; }
 .window-tasktype .window-head h2 { color: var(--text); }
 .tt-name { font-weight: 700; }
+.mood-icon { width: 18px; height: 18px; vertical-align: -4px; }
+.workers-mood { margin-left: 18px; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; }
+.wi-wage .wi-plus { margin: 0 4px; vertical-align: 2px; }

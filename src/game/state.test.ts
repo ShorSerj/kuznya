@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIR_COOL, ITEMS, RECIPES, RECIPE_BY_ID, STAT_MAX, WAGE_PER_LEVEL } from './data';
+import { AIR_COOL, DAY_SECONDS, ITEMS, RECIPES, RECIPE_BY_ID, STAT_MAX, WAGE_PER_LEVEL } from './data';
 import { PROCESS } from './process';
 import { makeWorker } from './state/newgame';
 import { createMinigame, isDone, score, strike, update } from './minigame';
@@ -9,7 +9,7 @@ import {
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
   retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes,
   hireCandidate, hireBlocker, refreshCandidates, TRAITS, orderComing, byPreference, takesJob, setWorkMode, setPickOrder, planOrder,
-  checkLevel, setLevelUp, spendStatPoint, xpForNext,
+  checkLevel, setLevelUp, spendStatPoint, xpForNext, fairWage, moodTarget, moodFactor, setWage, teamMood,
   type GameState,
 } from './state';
 
@@ -1256,5 +1256,64 @@ describe('level-up strategy', () => {
     const s = load();
     delete (globalThis as { localStorage?: unknown }).localStorage;
     expect([s.workers[0].levelUp, s.workers[0].points, s.workers[0].pick]).toEqual(['manual', 0, 'none']);
+  });
+});
+
+describe('satisfaction', () => {
+  const hired = (wage: number, mood = 70) => {
+    const s = newGame();
+    const w = makeWorker(9, 'Фрол', false, s.stations, { speed: 2, smithing: 2, carpentry: 2 }, wage, []);
+    w.mood = mood;
+    s.workers.push(w);
+    return { s, w };
+  };
+  const nextDay = (s: GameState) => tick(s, DAY_SECONDS * (s.paidDays + 1) - s.time + 0.01, () => 0.99);
+
+  it('the fair wage is what hiring asks; mood settles by the wage against it', () => {
+    const { w } = hired(0);
+    expect(fairWage(w)).toBe(5);
+    w.wage = 5;
+    expect(moodTarget(w)).toBe(65);
+    w.wage = 7;
+    expect(moodTarget(w)).toBe(81);
+    w.wage = 1;
+    expect(moodTarget(w)).toBe(33);
+  });
+
+  it('each day the mood moves toward its target, at most 15', () => {
+    const { s, w } = hired(1);
+    s.coins = 1000;
+    nextDay(s);
+    expect(w.mood).toBe(55);
+    setWage(s, w.id, 10);
+    nextDay(s);
+    expect(w.mood).toBe(70);
+  });
+
+  it('a content smith works faster, a sullen one slower; at zero he leaves', () => {
+    const { s, w } = hired(5, 80);
+    expect(moodFactor(w)).toBe(0.9);
+    w.mood = 20;
+    expect(moodFactor(w)).toBe(1.15);
+    expect(moodFactor(s.workers[0])).toBe(1); // the player
+    expect(teamMood(s)).toBe(20);
+    w.mood = 5;
+    s.coins = 0; // unpaid: +15 toward his target, −20 for the debt
+    nextDay(s);
+    expect(s.workers.some((x) => x.id === w.id)).toBe(false);
+  });
+
+  it('a day in debt sours everyone', () => {
+    const { s, w } = hired(5, 65);
+    s.coins = 0;
+    nextDay(s);
+    expect(w.mood).toBe(45);
+  });
+
+  it('the wage stays within bounds; the player has none', () => {
+    const { s, w } = hired(5);
+    expect(setWage(s, w.id, 0)).toBe(true);
+    expect(w.wage).toBe(1);
+    expect(setWage(s, s.workers[0].id, 9)).toBe(false);
   });
 });

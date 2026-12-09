@@ -291,3 +291,21 @@ export const PICK_ICONS: Partial<Record<'pricey' | 'cheap' | 'hard' | 'easy' | '
     ],
   },
 };
+
+const face = (mouth: string[], skin: string) => ({
+  pal: { o: O, y: skin, e: O },
+  rows: ['..oooooo..', '.oyyyyyyo.', 'oyyyyyyyyo', 'oyyeyyeyyo', 'oyyyyyyyyo', ...mouth, '.oyyyyyyo.', '..oooooo..'],
+});
+
+/** «Удовлетворённость»: a face per mood level. */
+export const MOOD_ICONS: Record<'happy' | 'ok' | 'sad', Icon> = {
+  happy: face(['oyeyyyyeyo', 'oyyeeeeyyo'], '#f2c94c'),
+  ok: face(['oyyyyyyyyo', 'oyyeeeeyyo'], '#d9b85a'),
+  sad: face(['oyyeeeeyyo', 'oyeyyyyeyo'], '#c98a4a'),
+};
+
+export const MOOD_TEXT: Record<'happy' | 'ok' | 'sad', string> = {
+  happy: 'доволен',
+  ok: 'терпит',
+  sad: 'недоволен',
+};

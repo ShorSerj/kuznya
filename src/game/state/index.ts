@@ -11,6 +11,7 @@ export * from './workers';
 export * from './traits';
 export * from './work';
 export * from './levelup';
+export * from './mood';
 export { hireBlocker, hireCandidate, refreshCandidates } from './hiring';
 export { newGame } from './newgame';
 export * from './actions';

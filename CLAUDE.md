@@ -30,6 +30,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
     hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
     work.ts               what shared work a smith takes (Worker.work: all/orders/stock/research, takesJob) and which first (Worker.pick, byPreference)
+    mood.ts               «Удовлетворённость»: fairWage (hiring asks the same), daily mood toward moodTarget, moodFactor on work time, leaving at 0, setWage
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
@@ -70,7 +71,8 @@ src/ui/                   React
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
-  Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line); use it instead of <select>
+  WorkerStatRow.tsx       stat rows of that card: «−»/«+» for free points, pips, speed or seconds per material, planned change in green
+  Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line; opens down, up only without room); use it instead of <select>
   TaskTypeWindow.tsx      «Изменить тип задачи», word for word as Ser's sample: 4 cards (для торговцев, для стоек, Разработка, Торговые маршруты greyed)
   WorkerCard.tsx          the worker card (level, specialty badge, portrait, name, stat pips) for workers and candidates
   HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile
@@ -150,8 +152,15 @@ centred over the window, Esc closes only it): full-height portrait (`smithFull`)
 left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box: his work line (`WORK_TEXT`) with its picture, «Изменить» opens
 `TaskTypeWindow` («Изменить тип задачи», texts exactly as Ser's sample; «Все задачи» is not there, only its column); «Порядок создания» (`Worker.pick`, Ser's sample: none / dearest / cheapest /
 hardest (level, then working time) / easiest / metal items / wooden items; work that makes no item is never «cheap» or «easy»).
-Not built yet but shown greyed (Ser: show everything, disable what is not there): «Удовлетворённость», «Взять управление на себя»,
+Not built yet but shown greyed (Ser: show everything, disable what is not there): «Взять управление на себя»,
 «Настройки», «Торговые маршруты».
+Satisfaction (`state/mood.ts`, `Worker.mood` 0..100, the player has none): each new day (`sim.ts` payWages → dailyMood) a hired
+smith's mood moves (at most `MOOD_STEP`) toward `moodTarget`: 65 at the fair wage (`fairWage`: stats, level, traits; the same
+formula prices candidates), ±`MOOD_PER_COIN` per coin above/below; a day ending in debt costs everyone `MOOD_DEBT`. ≥70 «доволен»:
+work ×0.9; <40 «недоволен»: ×1.15 (`rules.ts` stepTime × moodFactor); at 0 he leaves (fireWorker). The info card shows a face
+(`workerIcons.ts` MOOD_ICONS) with a tip (fair wage, effect) and «−»/«+» on his wage (`setWage`); the «Работники» footer shows
+the hired smiths' average face beside the total wage. A level-up raises fairWage by 3 but the wage only by `WAGE_PER_LEVEL`,
+so a growing smith wants a raise.
 Levels (`state/levelup.ts`): each new level gives a stat point and a hired smith +`WAGE_PER_LEVEL` a day. «Стратегия повышения
 уровня» (`Worker.levelUp`): «Вручную» (points wait; in the info card «−»/«+» before each stat plan them, the pips and the
 times show the change in green, «Подтвердить» spends them via `spendStatPoint`, «Сбросить» drops the plan), «Сначала самый
@@ -172,7 +181,7 @@ on a new day in `sim.ts` payWages, or all three anew by «Обновить» for
 rollCandidate). Traits (`state/traits.ts`): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
 careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. The old
 `buyUpgrade('apprentice')` (fixed `HIRES`) is kept for old saves' lookups and tests but no longer shown.
-Planned next (Ser, 2026-12-10): satisfaction and settings, «Взять управление на себя», trade routes.
+Planned next (Ser, 2026-12-10): settings, «Взять управление на себя», trade routes.
 
 ## Where each mechanic lives
 
@@ -193,7 +202,7 @@ Planned next (Ser, 2026-12-10): satisfaction and settings, «Взять упра
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Workers: stats, wages, hiring | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |

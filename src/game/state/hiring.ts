@@ -2,11 +2,12 @@
 // price to sign on. A slot that was hired from stands empty until the next day or «Обновить»
 // (paid), which brings a new three.
 
-import { APPRENTICE_WAGE, HIRE_REFRESH_COST, HIRE_SLOTS, MAX_WORKERS } from '../data';
+import { HIRE_REFRESH_COST, HIRE_SLOTS, MAX_WORKERS } from '../data';
 import { freeTile } from '../movement';
 import { log } from './inventory';
 import { makeWorker } from './newgame';
-import { TRAITS, TRAIT_IDS, wageTraitFactor, type TraitId } from './traits';
+import { fairWage } from './mood';
+import { TRAITS, TRAIT_IDS, type TraitId } from './traits';
 import type { Candidate, GameState, Rng } from './types';
 
 const NAMES = [
@@ -32,7 +33,7 @@ export function rollCandidate(s: GameState, rng: Rng): Candidate {
   }
   // better stats and a higher level ask for more; traits move the price a little
   const value = stats.speed + stats.smithing + stats.carpentry - 6 + (level - 1) * 2;
-  const wage = Math.max(2, Math.round((APPRENTICE_WAGE + value) * wageTraitFactor(traits)));
+  const wage = fairWage({ stats, level, traits });
   const mood = traits.reduce((a, t) => a + (TRAITS[t].good ? 10 : -10), 0);
   const price = Math.max(50, 80 + 20 * value + mood);
   return { name, level, stats, traits, wage, price };
