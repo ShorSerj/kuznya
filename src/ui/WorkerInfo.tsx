@@ -1,6 +1,6 @@
 // «Информация о работнике»: opened by clicking a worker card. Large portrait with the name
 // (the pencil renames), level and experience, wage, each stat with his average seconds per piece of
-// each material (hover: «Кузнец придаёт форму слитку за N с.»), traits (later), what work he takes, and «Уволить».
+// each material (hover: «Кузнец придаёт форму слитку за N с.»), traits, what work he takes, and «Уволить».
 // Laid out with fixed sizes, so nothing moves while it is open.
 
 import { useState } from 'react';
@@ -8,11 +8,12 @@ import { createPortal } from 'react-dom';
 import { ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import {
-  activity, fireWorker, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
+  TRAITS, activity, fireWorker, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtOf } from '../scene3d/palette';
 import { useEsc } from './escape';
+import { TraitTile } from './HireWindow';
 import { ITEM_ICONS } from './orderArt';
 import { PixelIcon } from './PixelIcon';
 import { smithFull } from './stationThumbs';
@@ -173,8 +174,13 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
           <div className="wi-now">Сейчас: {activity(s, w)}</div>
 
           <div className="wi-traits">
-            <h4>Особенности</h4>
-            <p className="muted">Черты характера появятся позже: у новых работников будут сильные и слабые стороны.</p>
+            {w.traits.length === 0 && <p className="muted">Особых черт нет.</p>}
+            {w.traits.map((tr) => (
+              <div key={tr} className="wi-trait">
+                <TraitTile t={tr} />
+                <span>{TRAITS[tr].text}</span>
+              </div>
+            ))}
           </div>
 
           <div className="wi-job">

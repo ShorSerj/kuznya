@@ -334,6 +334,9 @@ export const APPRENTICE_WAGE = 5;
 export const MAX_WORKERS = 3;
 /** Smith stats run 1..STAT_MAX; STAT_BASE is the one step times are written for. */
 export const STAT_MAX = 5;
+/** People asking for work at a time, and what «Обновить» costs to bring a new lot. */
+export const HIRE_SLOTS = 3;
+export const HIRE_REFRESH_COST = 15;
 export const STAT_BASE = 2;
 /** A recipe counts as mastered after this many good crafts. */
 export const MASTERY_CRAFTS = 5;

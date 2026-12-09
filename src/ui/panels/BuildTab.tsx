@@ -5,12 +5,12 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { BIN_CAP, CHEST_CAP, GENERAL_STORAGE, MAX_WORKERS, ITEMS, MATERIALS, REFUND, STATION_DEFS, UPGRADES } from '../../game/data';
+import { BIN_CAP, CHEST_CAP, GENERAL_STORAGE, ITEMS, MATERIALS, REFUND, STATION_DEFS } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
-import { buyUpgrade, knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
+import { knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
 import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
-import { smithThumb, stationThumb } from '../stationThumbs';
+import { stationThumb } from '../stationThumbs';
 
 type Tab = 'tools' | 'shop' | 'decor' | 'light' | 'stairs' | 'workers';
 
@@ -44,7 +44,6 @@ const GROUPS: { name: string; entries: Entry[] }[] = [
 ];
 
 const HINT = 'Нажмите на предмет снизу, чтобы выбрать его.';
-const APPRENTICE = UPGRADES.find((u) => u.id === 'apprentice')!;
 
 // the open tab outlives the window, so reopening it lands where you left
 let lastTab: Tab = 'tools';
@@ -125,8 +124,6 @@ export function BuildTab({ s }: { s: GameState }) {
     );
   };
 
-  const hireFull = s.workers.length >= MAX_WORKERS;
-  const hirePoor = s.coins < APPRENTICE.cost;
 
   // the chosen item while it is being placed, as a card in the hint box
   const chosen = mode?.type === 'build' ? { kind: mode.kind, item: mode.item } : null;
@@ -217,29 +214,7 @@ export function BuildTab({ s }: { s: GameState }) {
           <>
             <section>
               <h4>Наём</h4>
-              <div className="shop-grid">
-                <button
-                  className={`shop-tile smith${hireFull ? ' locked' : hirePoor ? ' poor' : ''}`}
-                  aria-disabled={hireFull || hirePoor}
-                  aria-label={`${APPRENTICE.name}, ${APPRENTICE.cost} монет`}
-                  onMouseEnter={(ev) =>
-                    setHover(
-                      tipAt(ev.currentTarget, {
-                        title: 'Подмастерье',
-                        text: hireFull
-                          ? `В кузне уже ${MAX_WORKERS} кузнеца: больше места нет.`
-                          : `${APPRENTICE.desc}${hirePoor ? ` Не хватает ${APPRENTICE.cost - s.coins} мон.` : ''}`,
-                        price: hireFull ? undefined : APPRENTICE.cost,
-                      }),
-                    )
-                  }
-                  onMouseLeave={() => setHover(null)}
-                  onClick={() => !hireFull && !hirePoor && act((g) => buyUpgrade(g, 'apprentice'))}
-                >
-                  <img src={smithThumb()} alt="" draggable={false} />
-                  {!hireFull && <span className="shop-price">{APPRENTICE.cost}</span>}
-                </button>
-              </div>
+              <p className="shop-empty">Работников нанимают в разделе «Работники» (клавиша 6): там можно выбрать из трёх кандидатов.</p>
             </section>
             <section>
               <h4>В кузне</h4>

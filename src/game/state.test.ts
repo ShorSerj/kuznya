@@ -6,7 +6,7 @@ import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
-  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes,
+  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes, hireCandidate, hireBlocker, refreshCandidates, TRAITS,
   type GameState,
 } from './state';
 
@@ -991,5 +991,78 @@ describe('worker info card', () => {
     expect(renameWorker(s, s.workers[0].id, '  Ser  ')).toBe(true);
     expect(s.workers[0].name).toBe('Ser');
     expect(renameWorker(s, s.workers[0].id, '   ')).toBe(false);
+  });
+});
+
+describe('traits and hiring', () => {
+
+  it('a new game has three people asking for work, with traits that are never opposites', () => {
+    for (let k = 0; k < 20; k++) {
+      const s = freshGame();
+      expect(s.candidates).toHaveLength(3);
+      for (const c of s.candidates) {
+        expect(c!.traits.length).toBeGreaterThanOrEqual(1);
+        expect(c!.traits.some((t) => c!.traits.includes(TRAITS[t].not!))).toBe(false);
+        expect(c!.price).toBeGreaterThan(0);
+      }
+      expect(new Set(s.candidates.map((c) => c!.name)).size).toBe(3);
+    }
+  });
+
+  it('hires a candidate: pays his price, he keeps his stats, traits and wage, the slot empties', () => {
+    const s = newGame();
+    s.candidates[0] = { name: 'Фрол', level: 2, stats: { speed: 3, smithing: 1, carpentry: 2 }, traits: ['thrifty'], wage: 6, price: 120 };
+    s.coins = 100;
+    expect(hireBlocker(s, 0)).toMatch(/Не хватает 20/);
+    s.coins = 150;
+    expect(hireCandidate(s, 0)).toBe(true);
+    const w = s.workers[1];
+    expect([w.name, w.level, w.wage, w.traits]).toEqual(['Фрол', 2, 6, ['thrifty']]);
+    expect(w.stats.speed).toBe(3);
+    expect(s.coins).toBe(30);
+    expect(s.candidates[0]).toBeNull();
+    expect(hireCandidate(s, 0)).toBe(false);
+  });
+
+  it('«Обновить» costs coins and brings three new people; a new day fills empty slots', () => {
+    const s = newGame();
+    s.coins = 10;
+    expect(refreshCandidates(s, rng)).toBe(false);
+    s.coins = 100;
+    s.candidates[1] = null;
+    expect(refreshCandidates(s, rng)).toBe(true);
+    expect(s.coins).toBe(85);
+    expect(s.candidates.every((c) => c !== null)).toBe(true);
+    s.candidates[2] = null;
+    run(s, 61);
+    expect(s.candidates[2]).not.toBeNull();
+  });
+
+  it('traits change the rules: walking, experience, drafting', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    const base = walkFactor(w);
+    w.traits = ['slow'];
+    expect(walkFactor(w)).toBeCloseTo(base * 0.8);
+    const draft = stepTime(s, RECIPE_BY_ID.blueprint, 0, w);
+    w.traits = ['draftsman'];
+    expect(stepTime(s, RECIPE_BY_ID.blueprint, 0, w)).toBeCloseTo(draft * 0.75);
+    // a quick learner gets more experience from the same blueprint
+    w.traits = ['quickLearner'];
+    enqueue(s, 'blueprint');
+    expect(runUntil(s, () => s.jobs.length === 0, 120)).toBe(true);
+    expect(w.xp).toBe(6); // 5 × 1.25, rounded
+  });
+
+  it('old saves get no traits and three candidates', () => {
+    const old = newGame();
+    delete (old as Partial<GameState>).candidates;
+    delete (old.workers[0] as Partial<typeof old.workers[0]>).traits;
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    expect(s.workers[0].traits).toEqual([]);
+    expect(s.candidates).toHaveLength(3);
   });
 });
