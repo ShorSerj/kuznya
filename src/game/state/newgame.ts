@@ -48,5 +48,5 @@ export function makeWorker(
 ): Worker {
   const st = stations.find(isStore) ?? stations[0];
   const home = st ? standSpot(st) : { x: 1, y: GRID_H - 2 };
-  return { id, name, isPlayer, level: 1, xp: 0, stats: { ...stats }, wage, traits: [...traits], work: 'all', pick: 'none', x: home.x, y: home.y, state: 'idle', jobId: null };
+  return { id, name, isPlayer, level: 1, xp: 0, stats: { ...stats }, wage, traits: [...traits], work: 'all', pick: 'none', levelUp: 'manual', points: 0, x: home.x, y: home.y, state: 'idle', jobId: null };
 }

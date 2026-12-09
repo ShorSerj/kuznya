@@ -29,7 +29,8 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     workers.ts            worker stats (speed, smithing, carpentry 1..STAT_MAX), walkFactor/workFactor, wages (totalWage), HIRES
     traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
     hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
-    work.ts               what shared work a smith takes (Worker.work: all/orders/stock, takesJob) and which first (Worker.pick, byPreference)
+    work.ts               what shared work a smith takes (Worker.work: all/orders/stock/research, takesJob) and which first (Worker.pick, byPreference)
+    levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
@@ -69,13 +70,15 @@ src/ui/                   React
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
+  Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line); use it instead of <select>
+  TaskTypeWindow.tsx      «Изменить тип задачи»: a card per work kind (round icon, name, Выбрать/Выбрано), routes greyed «скоро»
   WorkerCard.tsx          the worker card (level, specialty badge, portrait, name, stat pips) for workers and candidates
   HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
-  workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty)
+  workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty), WORK_ICONS (work kinds), PICK_ICONS («Порядок создания»)
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
 .github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
@@ -136,17 +139,26 @@ Picker over the screen: the offers waiting for an answer, «Взять» or ×. 
 its own recipe; ⚒ opens the process card).
 
 «Работники» (`panels/WorkersTab.tsx`, 6th dock icon) is a centred window of fixed size: tab «Кузнец», a cards/list toggle,
-four columns by the work a smith takes (`Worker.work`): «Все задачи», «Изготовление для торговцев», «Изготовление на
-продажу», «Торговые маршруты» (greyed «скоро»); drag a card to another column to change it (`work.ts` setWorkMode), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
+five columns by the work a smith takes (`Worker.work`): «Все задачи», «Изготовление для торговцев», «Изготовление на
+продажу», «Разработка» (blueprints only), «Торговые маршруты» (greyed «скоро»); drag a card to another column to change it (`work.ts` setWorkMode), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
 A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIALTIES, only `smith` so far), portrait (the
 scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
 A click selects the smith in the scene and opens «Информация о работнике» (`WorkerInfo.tsx`, portalled into `.stage`,
 centred over the window, Esc closes only it): full-height portrait (`smithFull`), name with a pencil to rename
 (`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows show one value per material
 (copper, bronze ingots; wood): his average seconds per piece made of it (`rules.ts` materialTimes over statTime, smelting
-left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box: his work line (`WORK_TEXT`), «Изменить» opens
-the three choices above it; «Порядок создания» (`Worker.pick`: none / urgent orders first / dearest piece first).
-Rules (`state/work.ts`): `planOrder` tags every job it queues, ingots included, with `Job.forOrder`; `jobs.ts` stepWorker
+left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box: his work line (`WORK_TEXT`) with its picture, «Изменить» opens
+`TaskTypeWindow` («Изменить тип задачи», Ser's sample); «Порядок создания» (`Worker.pick`, Ser's sample: none / dearest / cheapest /
+hardest (level, then working time) / easiest / metal items / wooden items; work that makes no item is never «cheap» or «easy»).
+Not built yet but shown greyed (Ser: show everything, disable what is not there): «Удовлетворённость», «Взять управление на себя»,
+«Настройки», «Торговые маршруты».
+Levels (`state/levelup.ts`): each new level gives a stat point and a hired smith +`WAGE_PER_LEVEL` a day. «Стратегия повышения
+уровня» (`Worker.levelUp`): «Вручную» (points wait; in the info card «−»/«+» before each stat plan them, the pips and the
+times show the change in green, «Подтвердить» spends them via `spendStatPoint`, «Сбросить» drops the plan), «Сначала самый
+высокий навык» / «Все навыки в равной мере» (spent at once; ties go smithing, carpentry, speed), «Не повышать уровень» (the XP bar
+stays full; switching the plan levels him up then).
+Rules (`state/work.ts`): `planOrder` tags every job it queues, ingots included, with `Job.forOrder`; a blueprint (no output) is
+taken only in «Все задачи» and «Разработка»; `jobs.ts` stepWorker
 takes his own queue first, then shared jobs he `takesJob` (orders: forOrder set; stock: not set), sorted by `byPreference`
 (stable, queue order among equals). A job he holds already he finishes whatever the mode. «Уволить» asks once more, then
 `actions.ts` fireWorker: his job goes back to the shared queue from the start, inputs back to the stores (a finished piece
@@ -160,7 +172,7 @@ on a new day in `sim.ts` payWages, or all three anew by «Обновить» for
 rollCandidate). Traits (`state/traits.ts`): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
 careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. The old
 `buyUpgrade('apprentice')` (fixed `HIRES`) is kept for old saves' lookups and tests but no longer shown.
-Planned next stage (Ser, 2026-12-10): level-up stat points, satisfaction and settings, «Взять управление на себя».
+Planned next (Ser, 2026-12-10): satisfaction and settings, «Взять управление на себя», trade routes.
 
 ## Where each mechanic lives
 
@@ -181,7 +193,7 @@ Planned next stage (Ser, 2026-12-10): level-up stat points, satisfaction and set
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Workers: stats, wages, hiring | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Workers: stats, wages, hiring | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
@@ -223,7 +235,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 - A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
 - Hover hints in windows that redraw every tick: `className="has-tip" data-tip="…"` (CSS tooltip in `styles.css`), not `title`:
   the browser's title tooltip waits and drops out on each redraw (Ser noticed in «Нанять кузнеца»).
-- No browser `<select>` in game windows (Ser: looks foreign): use the `.dd` drop-down (button + `.dd-menu`, see `WorkerInfo.tsx`).
+- No browser `<select>` in game windows (Ser: looks foreign): use `ui/Dropdown.tsx`.
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
 - Setting: harsh, no magic, real metals only. Sandbox, no ending. Forging is hybrid: mini-game for unmastered recipes, automatic for mastered.
 - Every new feature updates this file in the same PR: the code map, the mechanics table and, if it adds a new kind of change, a recipe.

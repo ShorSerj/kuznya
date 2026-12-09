@@ -31,6 +31,7 @@ const COLUMNS: { id: WorkMode | 'routes'; name: string; soon?: string }[] = [
   { id: 'all', name: 'Все задачи' },
   { id: 'orders', name: 'Изготовление для торговцев' },
   { id: 'stock', name: 'Изготовление на продажу' },
+  { id: 'research', name: 'Разработка' },
   { id: 'routes', name: 'Торговые маршруты', soon: 'Скоро: работник будет возить товар торговцам.' },
 ];
 
@@ -155,7 +156,7 @@ export function WorkersTab({ s }: { s: GameState }) {
           Плата (всего): <span className="coin-num">{totalWage(s.workers)}</span> в день
         </span>
         <span className="workers-btns">
-          <button disabled title="Скоро">
+          <button disabled className="has-tip" data-tip="Скоро: общие настройки работников">
             Настройки
           </button>
           <span className="hire-wrap">

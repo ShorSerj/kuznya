@@ -7,7 +7,8 @@ import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
 import { isStore, standSpot } from './layout';
-import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext } from './rules';
+import { checkLevel } from './levelup';
+import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime } from './rules';
 import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece } from './orders';
@@ -264,12 +265,7 @@ export function ideasWord(n: number) {
 
 function gainXp(s: GameState, w: Worker, xp: number) {
   w.xp += Math.round(xp * xpFactor(w));
-  while (w.xp >= xpForNext(w.level)) {
-    w.xp -= xpForNext(w.level);
-    w.level += 1;
-    log(s, `${w.name}: уровень вырос до ${w.level}.`);
-    emit({ type: 'levelUp' });
-  }
+  checkLevel(s, w);
 }
 
 /** What a smith holds in his hands right now: item and amount, for the scene and the queue panel. */

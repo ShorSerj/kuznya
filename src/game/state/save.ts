@@ -60,6 +60,11 @@ export function load(): GameState {
           // saves from before work assignment: everyone takes any work, no preference
           w.work ??= 'all';
           w.pick ??= 'none';
+          // «Сначала срочные заказы» gave way to the seven choices of Ser's sample
+          if ((w.pick as string) === 'urgent') w.pick = 'none';
+          // saves from before stat points: new levels wait for the player
+          w.levelUp ??= 'manual';
+          w.points ??= 0;
         }
         // saves from before choosing whom to hire: three people ask for work
         if (!s.candidates) fillCandidates(s, Math.random);

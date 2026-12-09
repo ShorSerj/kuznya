@@ -35,8 +35,10 @@ export interface WorkerStats {
   carpentry: number;
 }
 
-export type WorkMode = 'all' | 'orders' | 'stock';
-export type PickOrder = 'none' | 'urgent' | 'pricey';
+export type WorkMode = 'all' | 'orders' | 'stock' | 'research';
+export type PickOrder = 'none' | 'pricey' | 'cheap' | 'hard' | 'easy' | 'metal' | 'wood';
+/** «Стратегия повышения уровня»: where a new level's stat point goes (levelup.ts). */
+export type LevelUpPlan = 'manual' | 'highest' | 'even' | 'none';
 
 export interface Worker {
   id: number;
@@ -54,6 +56,10 @@ export interface Worker {
   work: WorkMode;
   /** Which shared job he picks first when several are ready. */
   pick: PickOrder;
+  /** What happens on a new level: the point waits for the player, goes by itself, or he stays at his level. */
+  levelUp: LevelUpPlan;
+  /** Stat points earned on new levels and not spent yet. */
+  points: number;
   x: number;
   y: number;
   state: WorkerState;

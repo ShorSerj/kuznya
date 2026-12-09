@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AIR_COOL, RECIPES, RECIPE_BY_ID } from './data';
+import { AIR_COOL, ITEMS, RECIPES, RECIPE_BY_ID, STAT_MAX, WAGE_PER_LEVEL } from './data';
 import { PROCESS } from './process';
+import { makeWorker } from './state/newgame';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
@@ -8,6 +9,7 @@ import {
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
   retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes,
   hireCandidate, hireBlocker, refreshCandidates, TRAITS, orderComing, byPreference, takesJob, setWorkMode, setPickOrder, planOrder,
+  checkLevel, setLevelUp, spendStatPoint, xpForNext,
   type GameState,
 } from './state';
 
@@ -1140,6 +1142,19 @@ describe('work assignment', () => {
     expect([takesJob(w, sale), takesJob(w, forOrder)]).toEqual([true, true]);
   });
 
+  it('«Разработка»: only blueprints; making for sale leaves them out', () => {
+    const s = newGame();
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'nails');
+    enqueue(s, 'blueprint');
+    const [sale, plan] = s.jobs;
+    const w = s.workers[0];
+    expect(setWorkMode(s, w.id, 'research')).toBe(true);
+    expect([takesJob(w, sale), takesJob(w, plan)]).toEqual([false, true]);
+    w.work = 'stock';
+    expect([takesJob(w, sale), takesJob(w, plan)]).toEqual([true, false]);
+  });
+
   it('an order queues its ingots as order work too', () => {
     const s = newGame();
     s.orders.push({ id: 50, item: 'nails', qty: 1, minQuality: 1, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
@@ -1148,7 +1163,7 @@ describe('work assignment', () => {
     expect(s.jobs.every((j) => j.forOrder === 50)).toBe(true);
   });
 
-  it('«Порядок создания»: urgent orders first, or the dearest piece first', () => {
+  it('«Порядок создания»: dearest, cheapest, hardest, easiest, metal or wood first', () => {
     const s = newGame();
     s.inv.copper_ingot = 3;
     s.inv.wood = 1;
@@ -1156,15 +1171,23 @@ describe('work assignment', () => {
     enqueue(s, 'nails');
     enqueue(s, 'knife');
     enqueue(s, 'horseshoe');
-    const [nails, knife, shoe] = s.jobs;
-    s.orders.push({ id: 7, item: 'horseshoe', qty: 1, minQuality: 1, reward: 10, urgent: true, accepted: true, expiresAt: 999, delivered: 0 });
-    shoe.forOrder = 7;
+    enqueue(s, 'blueprint');
+    const [nails, knife, shoe, plan] = s.jobs;
     const w = s.workers[0];
-    expect(byPreference(s, w, s.jobs)).toEqual([nails, knife, shoe]);
-    setPickOrder(s, w.id, 'urgent');
-    expect(byPreference(s, w, s.jobs)[0]).toBe(shoe);
-    setPickOrder(s, w.id, 'pricey');
-    expect(byPreference(s, w, s.jobs)[0]).toBe(knife);
+    const first = (p: Parameters<typeof setPickOrder>[2]) => {
+      expect(setPickOrder(s, w.id, p)).toBe(true);
+      return byPreference(s, w, s.jobs);
+    };
+    expect(byPreference(s, w, s.jobs)).toEqual([nails, knife, shoe, plan]);
+    expect(first('pricey')[0]).toBe(knife);
+    const cheap = first('cheap');
+    expect(cheap[cheap.length - 1]).toBe(plan); // a blueprint makes nothing: never «cheap»
+    expect(ITEMS.nails.price * RECIPE_BY_ID.nails.qty).toBeGreaterThanOrEqual(ITEMS[cheap[0].recipeId as 'nails'].price * RECIPE_BY_ID[cheap[0].recipeId].qty);
+    expect(first('hard')[0]).toBe(knife);
+    expect(first('easy')[3]).toBe(plan);
+    expect(first('easy')[2]).toBe(knife);
+    expect(first('wood')[0]).toBe(knife);
+    expect(first('metal')).toEqual([nails, knife, shoe, plan]);
   });
 
   it('old saves: everyone takes any work', () => {
@@ -1176,5 +1199,62 @@ describe('work assignment', () => {
     const s = load();
     delete (globalThis as { localStorage?: unknown }).localStorage;
     expect([s.workers[0].work, s.workers[0].pick]).toEqual(['all', 'none']);
+  });
+});
+
+describe('level-up strategy', () => {
+  const hired = () => {
+    const s = newGame();
+    const w = makeWorker(9, 'Фрол', false, s.stations, { speed: 1, smithing: 3, carpentry: 2 }, 6, []);
+    s.workers.push(w);
+    return { s, w };
+  };
+
+  it('«Вручную»: a new level leaves a point to spend, and the wage goes up', () => {
+    const { s, w } = hired();
+    w.xp = xpForNext(1) + 5;
+    checkLevel(s, w);
+    expect([w.level, w.xp, w.points, w.wage]).toEqual([2, 5, 1, 6 + WAGE_PER_LEVEL]);
+    expect(spendStatPoint(s, w.id, 'speed')).toBe(true);
+    expect([w.stats.speed, w.points]).toEqual([2, 0]);
+    expect(spendStatPoint(s, w.id, 'speed')).toBe(false); // no points left
+    w.points = 1;
+    w.stats.smithing = STAT_MAX;
+    expect(spendStatPoint(s, w.id, 'smithing')).toBe(false); // already at the top
+  });
+
+  it('automatic plans: the best stat first, or the weakest', () => {
+    const { s, w } = hired();
+    setLevelUp(s, w.id, 'highest');
+    w.xp = xpForNext(1);
+    checkLevel(s, w);
+    expect(w.stats).toEqual({ speed: 1, smithing: 4, carpentry: 2 });
+    w.points = 2;
+    setLevelUp(s, w.id, 'even'); // switching spends what was waiting
+    expect(w.stats).toEqual({ speed: 2, smithing: 4, carpentry: 3 });
+    expect(w.points).toBe(0);
+  });
+
+  it('«Не повышать уровень»: the bar stays full until the plan changes', () => {
+    const { s, w } = hired();
+    setLevelUp(s, w.id, 'none');
+    w.xp = xpForNext(1) * 3;
+    checkLevel(s, w);
+    expect([w.level, w.xp, w.wage]).toEqual([1, xpForNext(1), 6]);
+    setLevelUp(s, w.id, 'manual');
+    expect([w.level, w.points]).toEqual([2, 1]);
+  });
+
+  it('old saves: manual, no points; the urgent preference becomes none', () => {
+    const old = newGame();
+    const w0 = old.workers[0] as Partial<typeof old.workers[0]>;
+    delete w0.levelUp;
+    delete w0.points;
+    (w0 as { pick: string }).pick = 'urgent';
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    expect([s.workers[0].levelUp, s.workers[0].points, s.workers[0].pick]).toEqual(['manual', 0, 'none']);
   });
 });

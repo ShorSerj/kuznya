@@ -1,23 +1,35 @@
 // What shared work a smith takes and in what order: the columns of the «Работники» window and
 // «Порядок создания». Jobs in his own queue he always takes; a job he holds already he finishes.
 
-import { ITEMS, RECIPE_BY_ID } from '../data';
+import { ITEMS, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
 import type { GameState, Job, PickOrder, WorkMode, Worker } from './types';
 
-export const WORK_MODES: WorkMode[] = ['all', 'orders', 'stock'];
-export const PICK_ORDERS: PickOrder[] = ['none', 'urgent', 'pricey'];
+export const WORK_MODES: WorkMode[] = ['all', 'orders', 'stock', 'research'];
+export const PICK_ORDERS: PickOrder[] = ['none', 'pricey', 'cheap', 'hard', 'easy', 'metal', 'wood'];
 
 export const WORK_TEXT: Record<WorkMode, string> = {
-  all: 'Берёт любые задачи: по заказам торговцев и на продажу',
+  all: 'Берёт любые задачи: заказы, изделия на продажу, чертежи',
   orders: 'Изготавливает предметы только для торговцев',
   stock: 'Изготавливает предметы только на продажу',
+  research: 'Занимается только разработкой: чертит чертежи',
 };
 
 export const PICK_TEXT: Record<PickOrder, string> = {
   none: 'Нет предпочтений',
-  urgent: 'Сначала срочные заказы',
-  pricey: 'Сначала дорогие изделия',
+  pricey: 'Сначала самые дорогие',
+  cheap: 'Сначала самые дешёвые',
+  hard: 'Сначала самые сложные',
+  easy: 'Сначала самые простые',
+  metal: 'Металлические предметы',
+  wood: 'Деревянные предметы',
 };
+
+const METALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'copper_ingot', 'bronze_ingot'];
+
+/** How hard a recipe is: its level, then its working time. */
+function difficulty(r: RecipeDef) {
+  return r.level * 1000 + r.steps.reduce((a, st) => a + st.time, 0);
+}
 
 /** The taken order a job serves, if any (old saves tagged only the final piece). */
 export function jobOrder(j: Job) {
@@ -28,20 +40,29 @@ export function jobOrder(j: Job) {
 export function takesJob(w: Worker, j: Job) {
   const mode = w.work ?? 'all';
   if (mode === 'all') return true;
+  // a blueprint makes no item: it is development work, not making for sale
+  if (RECIPE_BY_ID[j.recipeId].output === null) return mode === 'research';
+  if (mode === 'research') return false;
   return (jobOrder(j) !== null) === (mode === 'orders');
 }
 
 /** The shared jobs in the order he would pick them: his preference first, then queue order. */
-export function byPreference(s: GameState, w: Worker, jobs: Job[]) {
+export function byPreference(_s: GameState, w: Worker, jobs: Job[]) {
   const pick = w.pick ?? 'none';
   if (pick === 'none') return jobs;
   const score = (j: Job) => {
-    if (pick === 'urgent') {
-      const id = jobOrder(j);
-      return id !== null && s.orders.some((o) => o.id === id && o.urgent) ? 1 : 0;
-    }
     const r = RECIPE_BY_ID[j.recipeId];
-    return r.output === null ? 0 : ITEMS[r.output].price * r.qty;
+    const inputs = Object.keys(r.inputs) as ItemId[];
+    const price = r.output === null ? 0 : ITEMS[r.output].price * r.qty;
+    switch (pick) {
+      case 'pricey': return price;
+      // work that makes no item (a blueprint) never counts as cheap or easy
+      case 'cheap': return r.output === null ? -Infinity : -price;
+      case 'hard': return difficulty(r);
+      case 'easy': return r.output === null ? -Infinity : -difficulty(r);
+      case 'metal': return inputs.some((it) => METALS.includes(it)) ? 1 : 0;
+      case 'wood': return inputs.includes('wood') ? 1 : 0;
+    }
   };
   // a stable sort keeps the queue order among equals
   return jobs.map((j, i) => ({ j, i, k: score(j) })).sort((a, b) => b.k - a.k || a.i - b.i).map((x) => x.j);
