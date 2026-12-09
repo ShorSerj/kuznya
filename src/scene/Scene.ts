@@ -32,7 +32,7 @@ import {
   type Station,
   type Worker,
 } from '../game/state';
-import { act, advance, getMode, getSelected, getState, isPaused, openChest, select, setMode } from '../game/store';
+import { act, advance, getMode, getSelected, getState, isPaused, openStore, opensWindow, select, setMode } from '../game/store';
 import {
   anvilArt,
   binArt,
@@ -364,9 +364,9 @@ export async function createScene(host: HTMLElement) {
     const hx = Math.floor(p.x / TILE);
     const hy = Math.floor(p.y / TILE);
     if (!m) {
-      // a click on a chest shows what is in it
+      // a click on a chest or a resource storage opens its window
       const st = stationAt(getState(), hx, hy);
-      if (st?.kind === 'chest') openChest(st.uid);
+      if (st && opensWindow(st.kind)) openStore(st.uid);
       return;
     }
     if (m.type === 'build') {
@@ -391,8 +391,8 @@ export async function createScene(host: HTMLElement) {
     ghostGrid.clear();
     ghostSprite.visible = false;
     actors.interactiveChildren = m === null;
-    // chests open on a click: show it with the cursor
-    app.stage.cursor = m ? 'crosshair' : hover && stationAt(s, hover.x, hover.y)?.kind === 'chest' ? 'pointer' : 'default';
+    // chests and resource storages open on a click: show it with the cursor
+    app.stage.cursor = m ? 'crosshair' : hover && opensWindow(stationAt(s, hover.x, hover.y)?.kind ?? '') ? 'pointer' : 'default';
     if (!m) return;
     // white grid so tiles are easy to aim at: tiles, and each tile split in four by dashed lines
     for (let x = 0; x <= GRID_W; x++) ghostGrid.moveTo(x * TILE, TILE).lineTo(x * TILE, GRID_H * TILE);

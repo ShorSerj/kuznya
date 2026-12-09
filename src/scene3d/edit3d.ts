@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GRID_H, GRID_W, type ItemId, type StationKind } from '../game/data';
 import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type GameState, type Rot } from '../game/state';
-import { act, getMode, getState, openChest, select, setMode } from '../game/store';
+import { act, getMode, getState, openStore, opensWindow, select, setMode } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
 
 /** Top-left tile for a station held centred under the cursor tile (same as in 2D). */
@@ -31,13 +31,13 @@ const tileUnder = () => {
   if (!p || p.x < 0 || p.z < 0 || p.x >= GRID_W || p.z >= GRID_H) return null;
   return { x: Math.floor(p.x), y: Math.floor(p.z) };
 };
-/** A chest under the pointer: its lid is about 0.4 above the floor, so aim at that height first. */
+/** A chest or resource storage under the pointer: their tops are about 0.4 above the floor, so aim at that height first. */
 const lidPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4);
 const chestUnder = (s: GameState) => {
   for (const pl of [lidPlane, floor]) {
     const p = ray.ray.intersectPlane(pl, new THREE.Vector3());
     const st = p && stationAt(s, Math.floor(p.x), Math.floor(p.z));
-    if (st?.kind === 'chest') return st;
+    if (st && opensWindow(st.kind)) return st;
   }
   return undefined;
 };
@@ -67,9 +67,9 @@ el.addEventListener('pointerup', (e) => {
     while (o && o.userData.smithId === undefined) o = o.parent;
     if (o) select(o.userData.smithId as number);
     else {
-      // a click on a chest shows what is in it
+      // a click on a chest or a resource storage opens its window
       const st = chestUnder(getState());
-      if (st) openChest(st.uid);
+      if (st) openStore(st.uid);
     }
     return;
   }
