@@ -6,7 +6,7 @@ import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
-  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor,
+  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime,
   type GameState,
 } from './state';
 
@@ -944,5 +944,41 @@ describe('worker stats and wages', () => {
     expect(s.workers[0].wage).toBe(0);
     expect(s.workers[1].wage).toBe(5);
     expect(s.workers[1].stats).toBeDefined();
+  });
+});
+
+describe('worker info card', () => {
+  it('times per piece follow the stat', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    const r = RECIPE_BY_ID.knife;
+    const smith = statTime(s, w, r, 'smithing');
+    expect(smith).toBeGreaterThan(0);
+    expect(statTime(s, w, RECIPE_BY_ID.nails, 'carpentry')).toBe(0);
+    w.stats.smithing = 5;
+    expect(statTime(s, w, r, 'smithing')).toBeLessThan(smith);
+  });
+
+  it('firing returns the materials and the job to the shared queue', () => {
+    const s = newGame();
+    s.coins = 200;
+    buyUpgrade(s, 'apprentice');
+    const a = s.workers[1];
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'nails', false, a.id);
+    expect(runUntil(s, () => s.jobs[0]?.phase === 'work' && s.jobs[0].workerId === a.id)).toBe(true);
+    expect(stock(s).copper_ingot ?? 0).toBe(0);
+    expect(fireWorker(s, a.id)).toBe(true);
+    expect(s.workers.map((w) => w.id)).not.toContain(a.id);
+    expect(stock(s).copper_ingot).toBe(1);
+    expect(s.jobs[0]).toMatchObject({ workerId: null, assignee: null, phase: 'fetch', stepIndex: 0 });
+    expect(fireWorker(s, s.workers[0].id)).toBe(false); // not the player
+  });
+
+  it('renames a smith', () => {
+    const s = newGame();
+    expect(renameWorker(s, s.workers[0].id, '  Ser  ')).toBe(true);
+    expect(s.workers[0].name).toBe('Ser');
+    expect(renameWorker(s, s.workers[0].id, '   ')).toBe(false);
   });
 });

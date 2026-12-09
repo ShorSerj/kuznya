@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { ItemId, StationKind } from '../game/data';
 import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, storageModel, workbenchModel } from '../scene3d/models';
+import { SHIRT_HIRED } from '../scene3d/palette';
 import { smithModel } from '../scene3d/room';
 import { chestModel, palletModel, rackModel } from '../scene3d/storeModels';
 
@@ -34,7 +35,7 @@ function getStage() {
 }
 
 /** focus: look at this point of the model instead of its whole box, from `dist` away (portraits). */
-function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector3; dist: number }) {
+function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector3; dist: number; w?: number; h?: number }) {
   let u = cache.get(key);
   if (u !== undefined) return u;
   const st = getStage();
@@ -49,8 +50,19 @@ function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector
   const side = focus ? new THREE.Vector3(0.3, 0.12, 1) : new THREE.Vector3(0.45, 0.75, 1);
   st.camera.position.copy(centre).add(side.normalize().multiplyScalar(dist));
   st.camera.lookAt(centre);
+  // a bigger or taller picture (the worker info card) renders at its own size, then back to tiles
+  const w = focus?.w ?? SIZE;
+  const h = focus?.h ?? SIZE;
+  st.renderer.setSize(w, h);
+  st.camera.aspect = w / h;
+  st.camera.updateProjectionMatrix();
   st.renderer.render(st.scene, st.camera);
   u = st.renderer.domElement.toDataURL();
+  if (w !== SIZE || h !== SIZE) {
+    st.renderer.setSize(SIZE, SIZE);
+    st.camera.aspect = 1;
+    st.camera.updateProjectionMatrix();
+  }
   st.scene.remove(obj);
   obj.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
   cache.set(key, u);
@@ -83,13 +95,27 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false) 
   }
 }
 
-/** A hired smith, for the «Работники» tab. */
+/** A hired smith, for the «Работники» tab of «Мастерская». */
 export function smithThumb() {
   return url('smith', () => {
-    const rig = smithModel('#5f6b3a');
+    const rig = smithModel(SHIRT_HIRED);
     rig.ring.visible = false;
     return rig.root;
   });
+}
+
+/** A smith from head to boots, facing us, for the worker info card. */
+export function smithFull(shirt: string) {
+  return url(
+    `full:${shirt}`,
+    () => {
+      const rig = smithModel(shirt);
+      rig.ring.visible = false;
+      rig.hammer.visible = false;
+      return rig.root;
+    },
+    { at: new THREE.Vector3(0, 0.6, 0), dist: 3.1, w: 240, h: 360 },
+  );
 }
 
 /** Head and shoulders of a smith in his shirt, for the worker cards. */

@@ -5,7 +5,7 @@ import {
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
-import { workFactor } from './workers';
+import { statFor, workFactor, type StatId } from './workers';
 
 export function xpForNext(level: number) {
   return 50 * level;
@@ -74,4 +74,9 @@ export function autoQuality(w: Worker, r: RecipeDef, rng: Rng): Quality {
   const gap = w.level - r.level;
   const roll = 1 + gap * 0.5 + (rng() * 1.6 - 0.7);
   return Math.max(0, Math.min(gap >= 2 ? 4 : 3, Math.round(roll))) as Quality;
+}
+
+/** Seconds a smith spends on one piece at the stations that use this stat (forge and anvil, or the workbench); 0 when none do. */
+export function statTime(s: GameState, w: Worker, r: RecipeDef, stat: StatId) {
+  return r.steps.reduce((a, st, i) => (statFor(st.station) === stat && !skipsStep(s, st) ? a + stepTime(s, r, i, w) : a), 0);
 }

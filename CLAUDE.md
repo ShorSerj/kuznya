@@ -61,13 +61,14 @@ src/ui/                   React
   ProcessCard.tsx         small ⚒ button beside a product (Работа, Развитие) and the «Техпроцесс» card it opens
   ItemInfo.tsx            ItemTile: framed item picture, hover tooltip (name, inputs), click opens «Информация о предмете»
   orderArt.ts             pixel icons of goods (ITEM_ICONS = goods + materials), customer portraits, customer lines (customerOf)
-  escape.ts               useEsc: Esc closes only the topmost card over the screen (process card, item info, order picker)
+  escape.ts               useEsc: Esc closes only the topmost card over the screen (process card, item info, order picker, worker info)
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
+  WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per product, «Уволить»
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
-  stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait() for worker cards
+  stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
   workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty)
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
@@ -129,11 +130,17 @@ three columns by the work a smith takes (only «Все задачи» is live; �
 greyed «скоро» until work can be assigned), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
 A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIALTIES, only `smith` so far), portrait (the
 scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
-A click selects the smith in the scene. Stats change the rules (`state/workers.ts`): stat 2 (`STAT_BASE`) is the baseline;
+A click selects the smith in the scene and opens «Информация о работнике» (`WorkerInfo.tsx`, portalled into `.stage`,
+centred over the window, Esc closes only it): full-height portrait (`smithFull`), name with a pencil to rename
+(`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows list every known
+product with his seconds per piece at those stations (`rules.ts` statTime), hover for the full line. «Особенности» (traits)
+and the work box («Изменить», «Порядок создания») are placeholders for stages 3–4. «Уволить» asks once more, then
+`actions.ts` fireWorker: his job goes back to the shared queue from the start, inputs back to the stores (a finished piece
+he carried goes to the chests), his personal queue becomes everyone's; the player cannot be fired. Stats change the rules (`state/workers.ts`): stat 2 (`STAT_BASE`) is the baseline;
 speed ±10% walking per point (`movement.ts` advance), smithing −8% time per point at forge/anvil, carpentry at the workbench
 (`rules.ts` stepTime takes the worker). Each smith has his own `wage` (player 0); `sim.ts` payWages pays `totalWage`.
 Hires come in `HIRES` order with fixed stats and wages; hiring is `buyUpgrade('apprentice')` (also in Мастерская and Развитие).
-Planned next stages (Ser, 2026-12-10): worker info card (portrait, XP, per-material times), traits (buffs/debuffs) and
+Planned next stages (Ser, 2026-12-10): traits (buffs/debuffs) and
 choosing among candidates, work assignment columns + creation order, level-up stat points, satisfaction and settings.
 
 ## Where each mechanic lives
@@ -155,7 +162,7 @@ choosing among candidates, work assignment columns + creation order, level-up st
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Workers: stats, wages, hiring | `state/workers.ts` HIRES/walkFactor/workFactor/totalWage; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE; `actions.ts` buyUpgrade | `panels/WorkersTab.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Workers: stats, wages, hiring | `state/workers.ts` HIRES/walkFactor/workFactor/totalWage; `rules.ts` statTime; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE; `actions.ts` buyUpgrade/fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
