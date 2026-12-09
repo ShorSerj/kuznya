@@ -560,7 +560,6 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-job-what button { margin-top: 6px; }
 .wi-job-icon { width: 40px; height: 40px; flex: none; }
 .wi-order { display: flex; flex-direction: column; gap: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; }
-.wi-order select { min-width: 220px; padding: 5px; font: inherit; color: var(--text); background: #1a1511; border: 1px solid #4a3d30; }
 
 /* «Нанять»: the list of specialties pops up above the button */
 .hire-wrap { position: relative; }
@@ -637,3 +636,20 @@ input.wi-name { outline: 2px solid var(--ember); }
 }
 .wi-work-menu button { text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; background: #2a221b; border-radius: 2px; }
 .wi-work-menu button.active { border-color: var(--ember); color: #f0c860; }
+
+/* a drop-down in the game's style (the browser's select looks foreign): the list opens above the button */
+.dd { position: relative; width: 240px; }
+.dd-btn {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 15px; text-align: left; background: #1a1511; border: 1px solid #5a4936; border-radius: 2px;
+}
+.dd-btn.open { border-color: #8a6a3a; }
+.dd-arrow { flex: none; width: 0; height: 0; border: 5px solid transparent; border-bottom: 0; border-top: 6px solid var(--muted); }
+.dd-btn.open .dd-arrow { transform: rotate(180deg); }
+.dd-menu {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 6; padding: 4px; display: flex; flex-direction: column; gap: 2px;
+  background: #1d1814; border: 2px solid #5a4936; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+}
+.dd-menu button { padding: 6px 10px; text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; background: transparent; border: 1px solid transparent; border-radius: 2px; }
+.dd-menu button:hover { background: #2a221b; border-color: #5a4936; }
+.dd-menu button.active { color: #f0c860; }
