@@ -6,7 +6,7 @@ import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
-  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime,
+  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes,
   type GameState,
 } from './state';
 
@@ -973,6 +973,17 @@ describe('worker info card', () => {
     expect(stock(s).copper_ingot).toBe(1);
     expect(s.jobs[0]).toMatchObject({ workerId: null, assignee: null, phase: 'fetch', stepIndex: 0 });
     expect(fireWorker(s, s.workers[0].id)).toBe(false); // not the player
+  });
+
+  it('groups work times by material', () => {
+    const s = newGame();
+    s.unlocked.push('knife', 'axe');
+    const w = s.workers[0];
+    const smith = materialTimes(s, w, 'smithing');
+    expect(smith.map((x) => x.item)).toEqual(['copper_ingot', 'bronze_ingot']);
+    expect(smith[0].list.map((x) => x.r.id)).toEqual(['nails', 'horseshoe', 'knife']);
+    expect(smith[0].avg).toBeCloseTo(smith[0].list.reduce((a, x) => a + x.t, 0) / 3);
+    expect(materialTimes(s, w, 'carpentry').map((x) => x.item)).toEqual(['wood']);
   });
 
   it('renames a smith', () => {

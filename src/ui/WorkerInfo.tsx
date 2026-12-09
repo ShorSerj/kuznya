@@ -1,14 +1,14 @@
 // «Информация о работнике»: opened by clicking a worker card. Large portrait with the name
-// (the pencil renames), level and experience, wage, each stat with the seconds he spends per piece
-// (hover a piece for the full line), traits (later), what work he takes, and «Уволить».
+// (the pencil renames), level and experience, wage, each stat with his average seconds per piece of
+// each material (hover: «Кузнец придаёт форму слитку за N с.»), traits (later), what work he takes, and «Уволить».
 // Laid out with fixed sizes, so nothing moves while it is open.
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ITEMS, RECIPES, STAT_MAX } from '../game/data';
+import { ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import {
-  activity, fireWorker, renameWorker, statOf, statTime, walkFactor, xpForNext, type GameState, type StatId, type Worker,
+  activity, fireWorker, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtOf } from '../scene3d/palette';
@@ -20,10 +20,10 @@ import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
 
 const sec = (x: number) => x.toFixed(1).replace('.', ',');
 
-/** What the smith does with a piece at the stations of this stat, for the tooltip. */
+/** The tooltip line over a material's time, as in Ser's sample: «Кузнец придаёт форму слитку за 22 с.» */
 const VERB: Record<Exclude<StatId, 'speed'>, string> = {
-  smithing: 'у горна и наковальни',
-  carpentry: 'за верстаком',
+  smithing: 'Кузнец придаёт форму слитку за',
+  carpentry: 'Столяр обрабатывает дерево за',
 };
 
 function Pips({ n }: { n: number }) {
@@ -59,23 +59,21 @@ function StatRow({ s, w, st }: { s: GameState; w: Worker; st: StatId }) {
       </div>
     );
   }
-  // every known product whose making uses this stat, with his seconds per piece
-  const list = RECIPES.filter((r) => r.output !== null && s.unlocked.includes(r.id))
-    .map((r) => ({ r, t: statTime(s, w, r, st) }))
-    .filter((x) => x.t > 0);
+  // one entry per material (copper, bronze, wood): his average seconds per piece made of it
+  const list = materialTimes(s, w, st);
   return (
     <div className="wi-stat">
       {head}
       {list.length === 0 && <span className="muted">пока нечего делать</span>}
-      {list.map(({ r, t }) => {
-        const icon = ITEM_ICONS[r.output!];
+      {list.map(({ item, avg }) => {
+        const icon = ITEM_ICONS[item];
         return (
-          <span key={r.id} className="wi-val">
+          <span key={item} className="wi-val">
             {icon && <PixelIcon icon={icon} className="wi-item" />}
-            {sec(t)} с
+            {sec(avg)} с
             <span className="wi-tip">
-              <strong>{ITEMS[r.output!].name}</strong>
-              Работает {VERB[st]} над одним изделием <b>{sec(t)} с</b>.
+              <strong>{ITEMS[item].name}</strong>
+              {VERB[st]} <b>{sec(avg)}\u00a0с.</b>
             </span>
           </span>
         );
