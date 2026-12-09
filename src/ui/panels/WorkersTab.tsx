@@ -42,7 +42,7 @@ function tipOf(s: GameState, w: Worker) {
 
 function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
   return (
-    <button className={`wrow${getSelected() === w.id ? ' selected' : ''}`} title={tipOf(s, w)} onClick={onOpen}>
+    <button className={`wrow has-tip${getSelected() === w.id ? ' selected' : ''}`} data-tip={tipOf(s, w)} onClick={onOpen}>
       <span className="wrow-pic">
         <img src={smithPortrait(shirtOf(w.isPlayer))} alt="" draggable={false} />
         <span className="wcard-lvl">{w.level}</span>

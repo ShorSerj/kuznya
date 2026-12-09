@@ -40,7 +40,7 @@ function Pips({ n }: { n: number }) {
 function StatRow({ s, w, st }: { s: GameState; w: Worker; st: StatId }) {
   const n = statOf(w, st);
   const head = (
-    <span className="wi-stat-head" title={`${STAT_NAMES[st]}: ${n} из ${STAT_MAX}`}>
+    <span className="wi-stat-head has-tip" data-tip={`${STAT_NAMES[st]}: ${n} из ${STAT_MAX}`}>
       <PixelIcon icon={STAT_ICONS[st]} className="wi-stat-icon" />
       <Pips n={n} />
     </span>
@@ -101,7 +101,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
         <div className="wi-left">
           <div className="wi-portrait">
             <img src={smithFull(shirtOf(w.isPlayer))} alt="" draggable={false} />
-            <span className="wi-spec" title={spec.name}>
+            <span className="wi-spec has-tip" data-tip={spec.name}>
               <PixelIcon icon={spec.icon} className="wi-spec-icon" />
             </span>
             <button className="wi-pen" title="Переименовать" onClick={() => setNaming(true)}>
@@ -177,7 +177,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
             {w.traits.length === 0 && <p className="muted">Особых черт нет.</p>}
             {w.traits.map((tr) => (
               <div key={tr} className="wi-trait">
-                <TraitTile t={tr} />
+                <TraitTile t={tr} tip={false} />
                 <span>{TRAITS[tr].text}</span>
               </div>
             ))}

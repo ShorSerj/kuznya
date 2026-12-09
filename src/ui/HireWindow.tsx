@@ -12,11 +12,14 @@ import { TRAIT_ICONS } from './traitIcons';
 import { WorkerCard } from './WorkerCard';
 import { STAT_ICONS } from './workerIcons';
 
-export function TraitTile({ t }: { t: TraitId }) {
+/** A trait's tile. Its line shows at once on hover (our own tooltip: the browser's waits and drops
+ * out when the window redraws every tick); `tip={false}` where the line is printed beside it. */
+export function TraitTile({ t, tip = true }: { t: TraitId; tip?: boolean }) {
   const d = TRAITS[t];
   return (
-    <span className={`trait ${d.good ? 'good' : 'bad'}`} title={d.text}>
+    <span className={`trait ${d.good ? 'good' : 'bad'}`} aria-label={d.text}>
       <PixelIcon icon={TRAIT_ICONS[t]} className="trait-icon" />
+      {tip && <span className="trait-tip">{d.text}</span>}
     </span>
   );
 }
@@ -53,7 +56,7 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
               const why = hireBlocker(s, i);
               return (
                 <div key={i} className="hire-slot">
-                  <WorkerCard p={c} title={c.name} />
+                  <WorkerCard p={c} />
                   <div className="hire-traits">
                     {c.traits.map((t) => (
                       <TraitTile key={t} t={t} />
@@ -63,9 +66,9 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
                     Плата: <span className="coin-num">{c.wage}</span> <small>в день</small>
                   </div>
                   <button
-                    className={`hire-price${!full && s.coins < c.price ? ' poor' : ''}`}
+                    className={`hire-price has-tip${!full && s.coins < c.price ? ' poor' : ''}`}
                     disabled={why !== null}
-                    title={why ?? `Нанять ${c.name} за ${c.price} монет`}
+                    data-tip={why ?? `Нанять ${c.name} за ${c.price} монет`}
                     onClick={() => act((g) => hireCandidate(g, i))}
                   >
                     <span className="coin-num">{c.price}</span>

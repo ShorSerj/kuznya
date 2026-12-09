@@ -217,6 +217,8 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 - Rules live in `src/game` and never touch Three.js, React or the DOM (except `save.ts`/`store.ts` for localStorage). UI calls rules via `act((s) => ...)`.
 - Every rule change gets a test in `state.test.ts`. Randomness goes through the `rng` parameter so tests are deterministic.
 - A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
+- Hover hints in windows that redraw every tick: `className="has-tip" data-tip="…"` (CSS tooltip in `styles.css`), not `title`:
+  the browser's title tooltip waits and drops out on each redraw (Ser noticed in «Нанять кузнеца»).
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
 - Setting: harsh, no magic, real metals only. Sandbox, no ending. Forging is hybrid: mini-game for unmastered recipes, automatic for mastered.
 - Every new feature updates this file in the same PR: the code map, the mechanics table and, if it adds a new kind of change, a recipe.

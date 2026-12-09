@@ -588,7 +588,13 @@ input.wi-name { outline: 2px solid var(--ember); }
 .hire-slot { width: 130px; height: 290px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .wcard.empty { background: linear-gradient(#2e261e, #221c16); border-color: #3e3328; }
 .hire-traits { height: 46px; display: flex; gap: 8px; }
-.trait { width: 44px; height: 44px; display: grid; place-items: center; background: #1d1814; border: 2px solid; cursor: default; }
+.trait { position: relative; width: 44px; height: 44px; display: grid; place-items: center; background: #1d1814; border: 2px solid; cursor: default; }
+.trait-tip {
+  display: none; position: absolute; z-index: 5; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: max-content; max-width: 240px;
+  padding: 5px 10px; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; line-height: 1.3; color: var(--text);
+  background: rgba(22, 17, 13, 0.97); border: 1px solid #5a4936; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+.trait:hover .trait-tip { display: block; }
 .trait.good { border-color: #4e7a34; background: #1e2a17; }
 .trait.bad { border-color: #8a2e20; background: #2e1712; }
 .trait-icon { width: 30px; height: 30px; }
@@ -608,3 +614,14 @@ input.wi-name { outline: 2px solid var(--ember); }
 
 /* traits on the worker info card */
 .wi-trait { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; }
+
+/* Our own hover tooltips (data-tip): shown at once and kept while the window redraws every tick,
+   unlike the browser's title tooltips, which wait and drop out */
+/* :where() keeps it weaker than a badge that is placed absolutely */
+:where(.has-tip) { position: relative; }
+.has-tip:hover::after {
+  content: attr(data-tip); position: absolute; z-index: 30; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+  width: max-content; max-width: 260px; padding: 5px 10px; pointer-events: none; white-space: normal; text-align: left;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--text);
+  background: rgba(22, 17, 13, 0.97); border: 1px solid #5a4936; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}

@@ -21,7 +21,7 @@ export interface Person {
 export function StatPips({ p, st }: { p: Person; st: StatId }) {
   const n = statOf(p, st);
   return (
-    <span className="wstat" title={`${STAT_NAMES[st]}: ${n} из ${STAT_MAX}`}>
+    <span className="wstat has-tip" data-tip={`${STAT_NAMES[st]}: ${n} из ${STAT_MAX}`}>
       <PixelIcon icon={STAT_ICONS[st]} className="wstat-icon" />
       <span className="pips">
         {Array.from({ length: STAT_MAX }, (_, i) => (
@@ -40,10 +40,10 @@ export function WorkerCard({ p, title, selected, onClick }: { p: Person; title?:
       <span className="wcard-pic">
         <img src={smithPortrait(shirtOf(!!p.isPlayer))} alt="" draggable={false} />
       </span>
-      <span className="wcard-lvl" title={`Уровень ${p.level}`}>
+      <span className="wcard-lvl has-tip" data-tip={`Уровень ${p.level}`}>
         {p.level}
       </span>
-      <span className="wcard-spec" title={spec.name}>
+      <span className="wcard-spec has-tip" data-tip={spec.name}>
         <PixelIcon icon={spec.icon} className="wcard-spec-icon" />
       </span>
       <span className="wcard-name">{p.name}</span>
@@ -55,11 +55,11 @@ export function WorkerCard({ p, title, selected, onClick }: { p: Person; title?:
     </>
   );
   return onClick ? (
-    <button className={`wcard${selected ? ' selected' : ''}`} title={title} onClick={onClick}>
+    <button className={`wcard${selected ? ' selected' : ''}${title ? ' has-tip' : ''}`} data-tip={title} onClick={onClick}>
       {body}
     </button>
   ) : (
-    <div className="wcard" title={title}>
+    <div className="wcard">
       {body}
     </div>
   );
