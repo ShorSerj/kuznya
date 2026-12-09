@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RECIPE_BY_ID } from './data';
+import { AIR_COOL, RECIPES, RECIPE_BY_ID } from './data';
+import { PROCESS } from './process';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
   activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
@@ -618,45 +619,64 @@ describe('smiths do not walk through each other', () => {
   });
 });
 
-describe('quenching', () => {
-  /** A knife forged by hand to «Хорошее» (score 0.6), then left to the smith; rng picks the quench roll. */
-  function forgeKnife(withBarrel: boolean, roll = 0.5, oil = false) {
+describe('cooling and the cold-hammered edge', () => {
+  /** A knife forged by hand to «Хорошее» (score 0.6), then left to the smith; rng picks the edge roll. */
+  function forgeKnife(withBarrel: boolean, roll = 0.5, seconds = 60) {
     const s = newGame();
     s.unlocked.push('knife');
     s.inv.copper_ingot = 1;
-    if (oil) s.upgrades.push('oil');
     if (withBarrel) {
       s.coins = 500;
       const spot = [...Array(14 * 9).keys()].map((i) => ({ x: i % 14, y: Math.floor(i / 14) })).find((p) => canPlace(s, 'barrel', p.x, p.y));
       expect(build(s, 'barrel', spot!.x, spot!.y)).toBe(true);
     }
     expect(enqueue(s, 'knife')).toBe(true);
-    run(s, 10);
     const smith = s.workers[0];
-    expect(smith.state).toBe('minigame');
+    expect(runUntil(s, () => smith.state === 'minigame', 20)).toBe(true);
     finishMinigame(s, smith.id, 0.6);
-    for (let t = 0; t < 60; t += 0.1) tick(s, 0.1, () => roll);
+    for (let t = 0; t < seconds; t += 0.1) tick(s, 0.1, () => roll);
     return s;
   }
 
-  it('a smithy without a barrel still makes knives, unquenched', () => {
-    expect(forgeKnife(false).inv['knife@2']).toBe(1);
-  });
-
-  it('quenching in water raises the grade', () => {
+  it('cold hammering hardens the edge a grade, with or without a barrel', () => {
+    expect(forgeKnife(false).inv['knife@3']).toBe(1);
     expect(forgeKnife(true).inv['knife@3']).toBe(1);
   });
 
-  it('water sometimes cracks the blade; oil never does', () => {
+  it('the water barrel saves the wait for the blank to cool on air', () => {
+    const s = newGame();
+    const r = RECIPE_BY_ID.knife;
+    const edge = r.steps.findIndex((st) => st.harden);
+    const onAir = stepTime(s, r, edge);
+    s.stations.push({ uid: 99, kind: 'barrel', x: 0, y: 0 });
+    expect(onAir - stepTime(s, r, edge)).toBe(AIR_COOL);
+  });
+
+  it('an overworked edge sometimes cracks', () => {
     const s = forgeKnife(true, 0.05);
     expect(s.inv['knife@1']).toBe(1);
     expect(s.log.some((l) => l.includes('трещину'))).toBe(true);
-    expect(forgeKnife(true, 0.05, true).inv['knife@3']).toBe(1);
   });
 
   it('the barrel is optional: the last one can be taken down', () => {
     const s = forgeKnife(true);
     const barrel = s.stations.find((x) => x.kind === 'barrel')!;
     expect(removeStation(s, barrel.uid)).toBe(true);
+  });
+
+  it('old saves with the oil upgrade get its price back', () => {
+    const old = freshGame();
+    (old.upgrades as string[]).push('oil');
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    expect(s.upgrades).not.toContain('oil');
+    expect(s.coins).toBe(old.coins + 60);
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('every step says what it is, and every product has a real-life process card', () => {
+    for (const r of RECIPES) for (const st of r.steps) expect(st.label.length).toBeGreaterThan(0);
+    for (const r of RECIPES.filter((x) => x.output !== null)) expect(PROCESS[r.id]?.steps.length).toBeGreaterThan(2);
   });
 });

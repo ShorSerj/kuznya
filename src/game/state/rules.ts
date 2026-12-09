@@ -1,7 +1,7 @@
 // Pure rule checks and formulas: mastery, quality, step times, unlocking.
 
 import {
-  MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
+  AIR_COOL, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
@@ -29,10 +29,13 @@ export function stepTime(s: GameState, r: RecipeDef, i: number) {
   // past the last step (carrying the piece to the store): the last step's time
   const step = r.steps[Math.min(i, r.steps.length - 1)];
   const fast = step.station === 'forge' && s.upgrades.includes('bellows');
-  return fast ? step.time * 0.75 : step.time;
+  // no water barrel: before cold work the smith waits for the piece to cool on air
+  const prev = r.steps[Math.min(i, r.steps.length - 1) - 1];
+  const wait = step.harden && prev?.cool && skipsStep(s, prev) ? AIR_COOL : 0;
+  return (fast ? step.time * 0.75 : step.time) + wait;
 }
 
-/** An optional step (quenching) is passed over when the workshop has nowhere to do it. */
+/** An optional step (cooling in the barrel) is passed over when the workshop has nowhere to do it. */
 export function skipsStep(s: GameState, step: StepDef) {
   return !!step.optional && !s.stations.some((x) => x.kind === step.station);
 }

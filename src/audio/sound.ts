@@ -315,7 +315,9 @@ export function playEvent(e: GameEvent) {
       break;
     case 'quench':
       playQuench();
-      if (e.cracked) playFail();
+      break;
+    case 'crack':
+      playFail();
       break;
     case 'coins':
       playCoins();

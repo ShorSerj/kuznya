@@ -4,6 +4,7 @@ import { RECIPES, RECIPE_BY_ID, UPGRADES } from '../../game/data';
 import { buyUpgrade, canUnlock, count, ideasWord, unlock, xpForNext, type GameState } from '../../game/state';
 import { act, select } from '../../game/store';
 import { inputsText } from './common';
+import { ProcessButton } from '../ProcessCard';
 
 const studyName = (id: string) => RECIPE_BY_ID[id].study ?? RECIPE_BY_ID[id].name;
 
@@ -58,7 +59,10 @@ export function GrowTab({ s }: { s: GameState }) {
         return (
           <div key={r.id} className="card">
             <div className="card-head">
-              <strong>{r.study ?? r.name}</strong>
+              <span>
+                <strong>{r.study ?? r.name}</strong>
+                <ProcessButton s={s} recipeId={r.id} />
+              </span>
               <span className="tag">{r.unlockCost} {ideasWord(r.unlockCost)}</span>
             </div>
             {r.desc && <div className="muted">{r.desc}</div>}
