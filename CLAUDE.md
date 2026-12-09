@@ -65,6 +65,7 @@ src/ui/                   React
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in either scene), sell from it
   panels/Dock.tsx         bottom icon dock; each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
+  stationThumbs.ts        «Мастерская» tile pictures: the 2D scene's pixel art painted once into data URLs
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
 .github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
@@ -93,6 +94,14 @@ Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real c
 on air), `coldEdge()` cold hammering that work-hardens the edge (+1 grade, `HARDEN_CRACK` chance of −1). Copper and bronze are
 not hardened by quenching: real quench and temper come with steel. Every step has a `label`; real-life text lives in `process.ts`.
 
+«Мастерская» (`panels/BuildTab.tsx`) is laid out like a shop: a tall window on the right, six tabs (Инструменты, Магазин,
+Декор, Освещение, Лестница, Работники; the middle four say «скоро»), a fixed-height hint box that describes the tile under
+the pointer, then tiles grouped by trade (`GROUPS`: Обработка металла, Столярное дело, Разработка, Хранение with one tile per
+material storage). A tile shows the station's own 2D art (`stationThumbs.ts`) and its price; unknown materials are greyed
+with no price, unaffordable ones show the price in red. A click starts placing it (the window steps aside as before).
+«Работники» hires an apprentice (`buyUpgrade('apprentice')`, also in «Развитие»). The footer keeps «Переставить» and
+«Разобрать» (the list of equipment replaces the tiles until «Назад к покупке»).
+
 ## Where each mechanic lives
 
 | Mechanic | Rules (`src/game`) | UI / scene |
@@ -101,7 +110,7 @@ not hardened by quenching: real quench and temper come with steel. Every step ha
 | Auto crafting, quality, xp, mastery | `rules.ts` stepTime/autoQuality/xpForNext; `jobs.ts` advanceStep/finishJob/gainXp | |
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
 | Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx`, Dock badge |
-| Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (BUILDABLE), `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
+| Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (TABS, GROUPS), `ui/stationThumbs.ts`, `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
 | Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openChest; 2D `storeArt.ts` chestArt; 3D `storeModels.ts` chestModel |
 | Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP/GENERAL_STORAGE/STARTING_BINS; `rules.ts` knownMaterial; `layout.ts` storageCap/binStock/isStore/replaceGeneralStorage | `ResourceBar.tsx` (Materials), `materialIcons.ts`, `TopBar.tsx` |
 | Storage pictures, count tags | `layout.ts` binStock | 2D `storeArt.ts` + `Scene.ts` stationTex/countTag; 3D `storeModels.ts` + `stations3d.ts` (CSS2D `.tag3d`) |
@@ -130,7 +139,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 - **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
   Anything else (not a recipe) means a new branch in `jobs.ts` stepWorker and `activity()`.
 - **Add a station**: `data.ts` StationId (or StationKind if no recipe uses it) + STATION_DEFS (+ DEFAULT_LAYOUT);
-  `panels/BuildTab.tsx` BUILDABLE; 2D sprite in `art.ts` + case in `Scene.ts` stationTex; 3D model in `models.ts` + case in
+  `panels/BuildTab.tsx` GROUPS (pick its trade) + a case in `ui/stationThumbs.ts`; 2D sprite in `art.ts` + case in `Scene.ts` stationTex; 3D model in `models.ts` + case in
   `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene.ts` and `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
   A station the smithy can do without: `optional: true` on its step, and `layout.ts` removeBlocker lets the last one go. Old saves: add it to `s.stations` in `load()` only if the game cannot go on without it.
 - **Add an item that is not a material**: it is a good by itself (`isGood`): it goes to the chests, no storage to set up.
