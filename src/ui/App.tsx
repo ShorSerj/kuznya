@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { getMode, getView, isPaused, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
+import { getChest, getMode, getView, isPaused, openChest, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
+import { ChestWindow } from './ChestWindow';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
 import { TopBar } from './TopBar';
@@ -42,9 +43,10 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       const n = Number(e.key);
-      // Esc leaves equipment placement first, then closes the open window
+      // Esc leaves equipment placement first, then closes the chest, then the open window
       if (e.key === 'Escape') {
         if (getMode()) setMode(null);
+        else if (getChest() !== null) openChest(null);
         else setSection(null);
       } else if (n >= 1 && n <= SECTIONS.length && !e.repeat) {
         const id = SECTIONS[n - 1];
@@ -70,6 +72,7 @@ export function App() {
           : 'Перестановка: кликните оборудование'
         : null;
 
+  const chest = getChest();
   const smith = s.workers.find((w) => w.isPlayer && w.state === 'minigame');
   const job = smith && s.jobs.find((j) => j.id === smith.jobId);
 
@@ -104,6 +107,8 @@ export function App() {
           ))}
         </ul>
         <Dock s={s} open={section} onOpen={setSection} />
+        {/* steps aside while equipment is placed, like the section windows */}
+        {chest !== null && !mode && <ChestWindow s={s} uid={chest} />}
       </main>
       {smith && job && <ForgeOverlay key={job.id} worker={smith} job={job} />}
     </div>

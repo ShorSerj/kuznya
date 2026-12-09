@@ -201,3 +201,18 @@ export function setAssigning(on: boolean) {
   }
   notify();
 }
+
+// ---------- open chest window (UI state) ----------
+
+/** Chest whose contents are shown (clicked on the scene); null = none. */
+let chest: number | null = null;
+
+export function getChest() {
+  if (chest !== null && !state.stations.some((st) => st.uid === chest && st.kind === 'chest')) chest = null;
+  return chest;
+}
+
+export function openChest(uid: number | null) {
+  chest = uid;
+  notify();
+}

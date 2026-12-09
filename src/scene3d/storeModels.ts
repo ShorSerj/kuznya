@@ -1,5 +1,5 @@
 // Storages for one material in 3D, showing the stock piece by piece:
-// ingots on a low pallet in a carved frame, split logs on an iron rack.
+// ingots on a low pallet in a carved frame, split logs on an iron rack; the chest for goods.
 // Built for rot 0, centred on the tile, work side towards +z.
 
 import * as THREE from 'three';
@@ -70,5 +70,35 @@ export function rackModel(logs: number) {
     log.position.set(-0.27 + c * 0.17 + (r % 2) * 0.05, 0.19 + r * 0.15, (rnd() - 0.5) * 0.04);
     g.add(log);
   }
+  return g;
+}
+
+/** Wooden chest with iron bands and a brass lock; the lid opens a little when it holds goods (fill 0 empty, 1 some, 2 full). */
+export function chestModel(fill: 0 | 1 | 2) {
+  const g = new THREE.Group();
+  const wood = mat(PAL.wood);
+  const iron = mat(PAL.metalDark, 0.55, 0.7);
+  const body = box(0.78, 0.36, 0.5, wood, 0, 0.18, 0);
+  body.castShadow = true;
+  g.add(body);
+  g.add(box(0.72, 0.02, 0.44, mat('#120d0a'), 0, 0.355, 0));
+  // goods glint inside when the lid is up
+  if (fill > 0) {
+    g.add(box(0.2, 0.04, 0.08, mat(PAL.metal, 0.4, 0.8), -0.15, 0.37, 0.05));
+    g.add(box(0.16, 0.04, 0.1, mat(PAL.copper, 0.5, 0.5), 0.14, 0.37, -0.04));
+    if (fill > 1) g.add(box(0.14, 0.05, 0.12, mat(PAL.bronze, 0.5, 0.5), 0.02, 0.38, 0.1));
+  }
+  // the lid hinges at the back edge
+  const lid = new THREE.Group();
+  lid.position.set(0, 0.36, -0.25);
+  lid.rotation.x = -[0, 0.35, 0.6][fill];
+  const top = box(0.8, 0.12, 0.52, wood, 0, 0.06, 0.25);
+  top.castShadow = true;
+  lid.add(top);
+  for (const x of [-0.26, 0.26]) lid.add(box(0.07, 0.13, 0.53, iron, x, 0.06, 0.25));
+  g.add(lid);
+  for (const x of [-0.26, 0.26]) g.add(box(0.07, 0.36, 0.51, iron, x, 0.18, 0));
+  // lock plate on the front, the work side
+  g.add(box(0.12, 0.12, 0.02, mat('#c9a24a', 0.4, 0.8), 0, 0.3, 0.26));
   return g;
 }

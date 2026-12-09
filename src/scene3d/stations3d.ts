@@ -3,10 +3,10 @@
 
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BIN_CAP, type ItemId, type StationKind } from '../game/data';
-import { binStock, count, footprint, type GameState, type Rot, type Station } from '../game/state';
+import { BIN_CAP, CHEST_CAP, type ItemId, type StationKind } from '../game/data';
+import { binStock, chestCount, count, footprint, type GameState, type Rot, type Station } from '../game/state';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
-import { palletModel, rackModel } from './storeModels';
+import { chestModel, palletModel, rackModel } from './storeModels';
 import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 
@@ -57,6 +57,11 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       const fill = Math.round(Math.min(1, n / BIN_CAP) * 10) / 10;
       return [`bin:${item}:${fill}`, () => ({ group: binModel(item, fill) })];
     }
+    case 'chest': {
+      const n = chestCount(st);
+      const f = n === 0 ? 0 : n >= CHEST_CAP ? 2 : 1;
+      return [`chest:${f}`, () => ({ group: chestModel(f) })];
+    }
   }
 }
 
@@ -92,11 +97,11 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
         v.light = new THREE.PointLight('#ff8a3d', 0, 2.5, 2);
         scene.add(v.light);
       }
-      if (st.kind === 'bin' && st.item) {
-        // the only label over equipment: storages show what they hold
+      if ((st.kind === 'bin' && st.item) || st.kind === 'chest') {
+        // the only label over equipment: storages and chests show what they hold
         const el = document.createElement('div');
         el.className = 'tag3d';
-        el.innerHTML = `${iconSvg(MATERIAL_ICONS[st.item])}<b></b>`;
+        el.innerHTML = `${iconSvg(MATERIAL_ICONS[st.kind === 'chest' ? 'chest' : st.item!])}<b></b>`;
         v.tag = new CSS2DObject(el);
         scene.add(v.tag);
       }
@@ -123,7 +128,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     if (v.tag) {
       v.tag.position.set(c.x + 0.25, 0.95, c.z - 0.2);
       const b = v.tag.element.querySelector('b')!;
-      const n = String(binStock(s, st));
+      const n = String(st.kind === 'chest' ? chestCount(st) : binStock(s, st));
       if (b.textContent !== n) b.textContent = n;
       v.tag.element.style.opacity = pickedNow ? '0.35' : '1';
     }

@@ -6,6 +6,22 @@ import type { Icon } from './PixelIcon';
 const OUT = '#1a1410';
 
 export const MATERIAL_ICONS: Record<string, Icon> = {
+  // not a material: the count tag over a chest (finished pieces in it)
+  chest: {
+    pal: { o: OUT, w: '#7a5532', l: '#93683f', i: '#43474c', g: '#c9a24a' },
+    rows: [
+      '..........',
+      '.oooooooo.',
+      'ollllllllo',
+      'oiwwwwwwio',
+      'oooooggooo',
+      'oiwwwggwio',
+      'oiwwwwwwio',
+      'oiwwwwwwio',
+      'oooooooooo',
+      '..........',
+    ],
+  },
   copper_ore: {
     pal: { o: OUT, s: '#6b645d', l: '#857c72', c: '#c7743c', h: '#e09a5e' },
     rows: [

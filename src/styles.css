@@ -60,6 +60,9 @@ html, body, #root { height: 100%; overflow: hidden; }
   background: rgba(42, 35, 29, 0.97); border: 1px solid #5a4936; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
 }
 .window-work { width: 560px; height: calc(100% - 88px); }
+/* the chest window stands top right: it never covers the section window or the dock */
+.window-chest { left: auto; right: 12px; top: 12px; bottom: auto; width: 380px; max-height: calc(100% - 100px); }
+.window-chest .queue-row button { white-space: nowrap; margin-left: 8px; }
 .window-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--line); }
 .window-head h2 { margin: 0; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ember); }
 .window-head button { font-size: 18px; line-height: 1; padding: 2px 8px; }

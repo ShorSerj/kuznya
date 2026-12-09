@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { DAY_SECONDS, ITEMS, MASTERY_CRAFTS, RECIPES } from '../game/data';
-import { newGame, resetSave, type GameState } from '../game/state';
+import { chestCount, newGame, resetSave, type GameState } from '../game/state';
 import { getView, replaceState, setView } from '../game/store';
 
 export type Menu = 'stats' | 'bug' | 'help' | 'settings';
@@ -18,9 +18,7 @@ const TITLES: Record<Menu, string> = {
 const ISSUES = 'https://github.com/ShorSerj/kuznya/issues/new';
 
 function Stats({ s }: { s: GameState }) {
-  const stock = Object.entries(s.inv)
-    .filter(([k, n]) => k.includes('@') && n > 0)
-    .reduce((a, [, n]) => a + n, 0);
+  const goods = s.stations.reduce((a, st) => a + (st.kind === 'chest' ? chestCount(st) : 0), 0);
   const mastered = RECIPES.filter((r) => r.level > 0 && (s.mastery[r.id] ?? 0) >= MASTERY_CRAFTS);
   const rows: [string, string | number][] = [
     ['День', Math.floor(s.time / DAY_SECONDS) + 1],
@@ -29,7 +27,7 @@ function Stats({ s }: { s: GameState }) {
     ['Известно рецептов', s.unlocked.length],
     ['Сделано впервые', s.crafted.map((id) => ITEMS[id].name).join(', ') || 'пока ничего'],
     ['Освоено рецептов', mastered.map((r) => r.name).join(', ') || 'пока ни одного'],
-    ['Изделий на складе', stock],
+    ['Изделий в сундуках', goods],
     ['Заказов в работе', s.orders.filter((o) => o.accepted).length],
     ['Задач в очереди', s.jobs.length],
   ];
@@ -87,7 +85,8 @@ function Help() {
   return (
     <>
       <p className="muted">
-        Принимайте заказы, ставьте задачи в «Работу», покупайте материалы на «Складе». Новый рецепт кузнец куёт в
+        Принимайте заказы, ставьте задачи в «Работу», покупайте материалы на «Складе». Готовые изделия кузнецы кладут в сундук:
+        кликните сундук, чтобы посмотреть и продать, что в нём. Новый рецепт кузнец куёт в
         мини-игре: Пробел — удар, R — вернуть металл в горн. Освоенные рецепты куются сами.
       </p>
       <p className="muted">

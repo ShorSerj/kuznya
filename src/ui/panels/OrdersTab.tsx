@@ -98,7 +98,7 @@ function TakenCard({ s, o }: { s: GameState; o: Order }) {
             <button className="primary" onClick={() => act((g) => fulfill(g, o.id))}>Отдать</button>
           ) : (
             <>
-              <span className="progress-count" title="Сколько подходящих вещей есть на складе">
+              <span className="progress-count" title="Сколько подходящих вещей есть в сундуках">
                 {have}/{o.qty}
               </span>{' '}
               {have + coming < o.qty ? (

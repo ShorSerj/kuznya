@@ -1,11 +1,28 @@
-// «Склад»: buying from the merchant and selling goods.
+// «Склад»: buying from the merchant, selling materials and the goods in the chests.
 
-import { ITEMS, QUALITY_NAMES, QUALITY_PRICE, SHOP, type ItemId } from '../../game/data';
-import { buy, canBuy, count, parseKey, sell, storageCap, type GameState } from '../../game/state';
+import { ITEMS, QUALITY_NAMES, SHOP, type ItemId } from '../../game/data';
+import { buy, canBuy, count, isGood, parseKey, sell, sellPrice, stock, storageCap, type GameState } from '../../game/state';
 import { act } from '../../game/store';
 
 export function StoreTab({ s }: { s: GameState }) {
-  const keys = Object.keys(s.inv).sort();
+  const all = stock(s);
+  const keys = Object.keys(all).sort();
+  const materials = keys.filter((k) => !isGood(parseKey(k).item));
+  const goods = keys.filter((k) => isGood(parseKey(k).item));
+  const row = (k: string) => {
+    const { item, quality } = parseKey(k);
+    return (
+      <div key={k} className="queue-row">
+        <span>
+          {ITEMS[item].name}
+          {quality !== undefined && <span className={`q q${quality}`}> {QUALITY_NAMES[quality]}</span>} ×{all[k]}
+        </span>
+        <button className="small" onClick={() => act((g) => sell(g, k))}>
+          Продать за {sellPrice(k)}
+        </button>
+      </div>
+    );
+  };
   return (
     <>
       <h3>Торговец: купить</h3>
@@ -49,26 +66,11 @@ export function StoreTab({ s }: { s: GameState }) {
       )}
       <p className="muted">Места на складе мало? Постройте склад под ресурс во вкладке «Мастерская».</p>
       <h3>Склад</h3>
-      {keys.length === 0 && <p className="muted">Пусто.</p>}
-      {keys.map((k) => {
-        const { item, quality } = parseKey(k);
-        const mult = quality === undefined ? 1 : QUALITY_PRICE[quality];
-        const price = Math.max(1, Math.round(ITEMS[item].price * mult));
-        return (
-          <div key={k} className="queue-row">
-            <span>
-              {ITEMS[item].name}
-              {quality !== undefined && (
-                <span className={`q q${quality}`}> {QUALITY_NAMES[quality]}</span>
-              )}{' '}
-              ×{s.inv[k]}
-            </span>
-            <button className="small" onClick={() => act((g) => sell(g, k))}>
-              Продать за {price}
-            </button>
-          </div>
-        );
-      })}
+      {materials.length === 0 && <p className="muted">Пусто.</p>}
+      {materials.map(row)}
+      <h3>В сундуках</h3>
+      {goods.length === 0 && <p className="muted">Пусто. Готовые изделия кузнецы кладут в сундуки.</p>}
+      {goods.map(row)}
     </>
   );
 }

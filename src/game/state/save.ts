@@ -2,7 +2,7 @@
 
 import { GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { add } from './inventory';
-import { replaceGeneralStorage } from './layout';
+import { giveChest, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
 
@@ -48,6 +48,8 @@ export function load(): GameState {
         }
         // the general storage is switched off: it becomes storages for single materials
         if (!GENERAL_STORAGE) replaceGeneralStorage(s);
+        // saves from before chests: one chest, and the finished goods go into it
+        giveChest(s);
         return s;
       }
     }

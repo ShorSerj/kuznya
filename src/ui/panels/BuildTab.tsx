@@ -1,12 +1,12 @@
 // «Мастерская»: building, moving and removing equipment.
 
 import { useState } from 'react';
-import { ITEMS, MATERIALS, STATION_DEFS, type StationKind, BIN_CAP, GENERAL_STORAGE, REFUND, type ItemId } from '../../game/data';
+import { ITEMS, MATERIALS, STATION_DEFS, type StationKind, BIN_CAP, CHEST_CAP, GENERAL_STORAGE, REFUND, type ItemId } from '../../game/data';
 import { removeBlocker, removeStation, stationBusy, stationName, type GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
 
 // the general storage is off (GENERAL_STORAGE): only storages for one material
-const BUILDABLE: StationKind[] = ['forge', 'anvil', 'workbench', 'drafting', 'barrel', ...(GENERAL_STORAGE ? ['storage' as const] : []), 'bin'];
+const BUILDABLE: StationKind[] = ['forge', 'anvil', 'workbench', 'drafting', 'barrel', ...(GENERAL_STORAGE ? ['storage' as const] : []), 'bin', 'chest'];
 
 export function BuildTab({ s }: { s: GameState }) {
   const [binItem, setBinItem] = useState<ItemId>('copper_ingot');
@@ -34,7 +34,7 @@ export function BuildTab({ s }: { s: GameState }) {
               <span className="tag">{d.cost} мон.</span>
             </div>
             <div className="muted">
-              {kind === 'bin' ? `Хранит ещё ${BIN_CAP} выбранного материала.` : d.desc} Есть:{' '}
+              {kind === 'bin' ? `Хранит ещё ${BIN_CAP} выбранного материала.` : kind === 'chest' ? `${d.desc} Вмещает ${CHEST_CAP} изделий.` : d.desc} Есть:{' '}
               {s.stations.filter((x) => x.kind === kind).length}.
             </div>
             <div className="row">

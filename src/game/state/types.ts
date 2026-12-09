@@ -16,6 +16,8 @@ export interface Station {
   y: number;
   /** For a resource storage: the material it holds. */
   item?: ItemId;
+  /** For a chest: the finished goods in it (inventory keys, `item@quality`). */
+  goods?: Record<string, number>;
   /** Which side the smith stands on; missing means 0 (in front, below). */
   rot?: Rot;
 }
@@ -92,7 +94,10 @@ export interface GameState {
   time: number;
   coins: number;
   knowledge: number;
-  /** Key = item id, or `${itemId}@${quality}` for items with quality. */
+  /**
+   * Materials in the storages. Key = item id, or `${itemId}@${quality}` for items with quality.
+   * Finished goods are not here: they lie in chests (Station.goods); stock() merges both.
+   */
   inv: Record<string, number>;
   unlocked: string[];
   upgrades: UpgradeId[];
