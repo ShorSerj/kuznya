@@ -223,6 +223,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 - A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
 - Hover hints in windows that redraw every tick: `className="has-tip" data-tip="…"` (CSS tooltip in `styles.css`), not `title`:
   the browser's title tooltip waits and drops out on each redraw (Ser noticed in «Нанять кузнеца»).
+- No browser `<select>` in game windows (Ser: looks foreign): use the `.dd` drop-down (button + `.dd-menu`, see `WorkerInfo.tsx`).
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
 - Setting: harsh, no magic, real metals only. Sandbox, no ending. Forging is hybrid: mini-game for unmastered recipes, automatic for mastered.
 - Every new feature updates this file in the same PR: the code map, the mechanics table and, if it adds a new kind of change, a recipe.

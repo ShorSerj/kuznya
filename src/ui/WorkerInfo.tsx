@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import {
-  PICK_ORDERS, PICK_TEXT, TRAITS, WORK_MODES, WORK_TEXT, activity, fireWorker, setPickOrder, setWorkMode, type PickOrder, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
+  PICK_ORDERS, PICK_TEXT, TRAITS, WORK_MODES, WORK_TEXT, activity, fireWorker, setPickOrder, setWorkMode, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtOf } from '../scene3d/palette';
@@ -88,6 +88,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   const [naming, setNaming] = useState(false);
   const [sure, setSure] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const spec = SPECIALTIES.smith;
   const host = document.querySelector('.stage');
   const card = (
@@ -212,16 +213,34 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                 )}
               </div>
             </div>
-            <label className="wi-order">
+            {/* our own drop-down in the window's style, not the browser's select */}
+            <div className="wi-order">
               Порядок создания:
-              <select value={w.pick ?? 'none'} onChange={(e) => act((g) => setPickOrder(g, w.id, e.target.value as PickOrder))}>
-                {PICK_ORDERS.map((p) => (
-                  <option key={p} value={p}>
-                    {PICK_TEXT[p]}
-                  </option>
-                ))}
-              </select>
-            </label>
+              <div className="dd">
+                <button className={`dd-btn${ordering ? ' open' : ''}`} onClick={() => setOrdering(!ordering)} aria-expanded={ordering}>
+                  <span>{PICK_TEXT[w.pick ?? 'none']}</span>
+                  <i className="dd-arrow" />
+                </button>
+                {ordering && (
+                  <div className="dd-menu" role="listbox">
+                    {PICK_ORDERS.map((p) => (
+                      <button
+                        key={p}
+                        role="option"
+                        aria-selected={(w.pick ?? 'none') === p}
+                        className={(w.pick ?? 'none') === p ? 'active' : ''}
+                        onClick={() => {
+                          act((g) => setPickOrder(g, w.id, p));
+                          setOrdering(false);
+                        }}
+                      >
+                        {PICK_TEXT[p]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>
