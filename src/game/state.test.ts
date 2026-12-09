@@ -62,6 +62,14 @@ describe('progression', () => {
 function run(s: GameState, seconds: number) {
   for (let t = 0; t < seconds; t += 0.1) tick(s, 0.1, rng);
 }
+/** Run until `done` holds (at most `seconds`); true if it did. */
+function runUntil(s: GameState, done: () => boolean, seconds = 60) {
+  for (let t = 0; t < seconds; t += 0.1) {
+    if (done()) return true;
+    tick(s, 0.1, rng);
+  }
+  return done();
+}
 
 describe('engineering blueprints', () => {
   it('a smith at the drafting table turns his time into ideas', () => {
@@ -112,13 +120,25 @@ describe('crafting', () => {
     const s = newGame();
     s.inv.copper_ingot = 1;
     enqueue(s, 'horseshoe');
-    run(s, 5);
     const smith = s.workers[0];
-    expect(smith.state).toBe('minigame');
+    expect(runUntil(s, () => smith.state === 'minigame', 20)).toBe(true);
     finishMinigame(s, smith.id, 0.8);
     expect(s.inv['horseshoe@3']).toBeUndefined(); // still in his hands
     run(s, 10);
     expect(s.inv['horseshoe@3']).toBe(1);
+  });
+
+  it('heats the blank in the forge before the anvil', () => {
+    const s = newGame();
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'horseshoe');
+    const smith = s.workers[0];
+    const job = s.jobs[0];
+    const at = () => s.stations.find((x) => x.uid === job.stationUid)?.kind;
+    expect(runUntil(s, () => smith.state === 'working', 20)).toBe(true);
+    expect(at()).toBe('forge');
+    expect(runUntil(s, () => smith.state === 'minigame', 20)).toBe(true);
+    expect(at()).toBe('anvil');
   });
 
   it('forges a mastered recipe without the mini-game', () => {
@@ -126,7 +146,7 @@ describe('crafting', () => {
     s.mastery.horseshoe = 5;
     s.inv.copper_ingot = 1;
     enqueue(s, 'horseshoe');
-    run(s, 25);
+    run(s, 35);
     expect(s.workers[0].state).not.toBe('minigame');
     expect(Object.keys(s.inv).some((k) => k.startsWith('horseshoe@'))).toBe(true);
   });
@@ -350,10 +370,9 @@ describe('workshop layout and bookings', () => {
     s.inv.copper_ingot = 2;
     enqueue(s, 'nails', false, player.id);
     enqueue(s, 'nails', false, appr.id);
-    // they take turns at the storage: one waits while the other picks up
-    run(s, 6);
-    expect(player.state).toBe('working');
-    expect(appr.state).toBe('working');
+    // they take turns at the storage and the forge, then work both anvils together
+    const anvil = (j: (typeof s.jobs)[number]) => s.stations.find((x) => x.uid === j.stationUid)?.kind === 'anvil';
+    expect(runUntil(s, () => s.jobs.length === 2 && s.jobs.every(anvil) && player.state === 'working' && appr.state === 'working', 30)).toBe(true);
     expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
   });
 
