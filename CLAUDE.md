@@ -93,7 +93,7 @@ kind) keeps them in `Station.goods`. `s.inv` holds materials only; `stock(s)` me
 so selling and orders take goods out of the chests on their own (`add` puts goods in the first chest with room, takes from the last).
 A smith carries a finished piece to the nearest chest with room (`jobs.ts` dropFor -> finishJob putInChest). Goods room is shared:
 `storageCap` for a good = chests × `CHEST_CAP`, and `hasRoom` counts all goods plus queued goods. A chest with goods, or the last one,
-cannot be taken down. Clicking a chest or a resource storage (`edit3d.ts` chestUnder via `store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` or `BinWindow` top right (same place). New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
+cannot be taken down. Clicking a chest or a resource storage (`edit3d.ts` chestUnder via `store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` top right, `BinWindow` in the middle of the screen. New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
 
 Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real copper/bronze smithy: `heat(n)` at the forge,
 `forge()` on the anvil (quality decided), `cool` in the water barrel (`optional`; without a barrel the next step waits `AIR_COOL`
