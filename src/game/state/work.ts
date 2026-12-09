@@ -8,9 +8,9 @@ export const WORK_MODES: WorkMode[] = ['all', 'orders', 'stock', 'research'];
 export const PICK_ORDERS: PickOrder[] = ['none', 'pricey', 'cheap', 'hard', 'easy', 'metal', 'wood'];
 
 export const WORK_TEXT: Record<WorkMode, string> = {
-  all: 'Берёт любые задачи: заказы, изделия на продажу, чертежи',
+  all: 'Берёт любые задачи: для торговцев, для стоек, чертежи',
   orders: 'Изготавливает предметы только для торговцев',
-  stock: 'Изготавливает предметы только на продажу',
+  stock: 'Изготавливает предметы только для стоек',
   research: 'Занимается только разработкой: чертит чертежи',
 };
 

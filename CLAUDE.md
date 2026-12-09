@@ -71,7 +71,7 @@ src/ui/                   React
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
   Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line); use it instead of <select>
-  TaskTypeWindow.tsx      «Изменить тип задачи»: a card per work kind (round icon, name, Выбрать/Выбрано), routes greyed «скоро»
+  TaskTypeWindow.tsx      «Изменить тип задачи», word for word as Ser's sample: 4 cards (для торговцев, для стоек, Разработка, Торговые маршруты greyed)
   WorkerCard.tsx          the worker card (level, specialty badge, portrait, name, stat pips) for workers and candidates
   HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
@@ -139,8 +139,8 @@ Picker over the screen: the offers waiting for an answer, «Взять» or ×. 
 its own recipe; ⚒ opens the process card).
 
 «Работники» (`panels/WorkersTab.tsx`, 6th dock icon) is a centred window of fixed size: tab «Кузнец», a cards/list toggle,
-five columns by the work a smith takes (`Worker.work`): «Все задачи», «Изготовление для торговцев», «Изготовление на
-продажу», «Разработка» (blueprints only), «Торговые маршруты» (greyed «скоро»); drag a card to another column to change it (`work.ts` setWorkMode), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
+five columns by the work a smith takes (`Worker.work`): «Все задачи», «Изготовление для торговцев», «Изготовление для
+стоек» (for sale), «Разработка» (blueprints only), «Торговые маршруты» (greyed «скоро»); drag a card to another column to change it (`work.ts` setWorkMode), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
 A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIALTIES, only `smith` so far), portrait (the
 scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
 A click selects the smith in the scene and opens «Информация о работнике» (`WorkerInfo.tsx`, portalled into `.stage`,
@@ -148,7 +148,7 @@ centred over the window, Esc closes only it): full-height portrait (`smithFull`)
 (`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows show one value per material
 (copper, bronze ingots; wood): his average seconds per piece made of it (`rules.ts` materialTimes over statTime, smelting
 left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box: his work line (`WORK_TEXT`) with its picture, «Изменить» opens
-`TaskTypeWindow` («Изменить тип задачи», Ser's sample); «Порядок создания» (`Worker.pick`, Ser's sample: none / dearest / cheapest /
+`TaskTypeWindow` («Изменить тип задачи», texts exactly as Ser's sample; «Все задачи» is not there, only its column); «Порядок создания» (`Worker.pick`, Ser's sample: none / dearest / cheapest /
 hardest (level, then working time) / easiest / metal items / wooden items; work that makes no item is never «cheap» or «easy»).
 Not built yet but shown greyed (Ser: show everything, disable what is not there): «Удовлетворённость», «Взять управление на себя»,
 «Настройки», «Торговые маршруты».
