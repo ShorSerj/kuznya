@@ -1,46 +1,49 @@
-// «Заказы»: customer offers to take or turn down, and the orders already taken.
+// «Заказы торговцев»: a fixed number of order slots. A taken order is a row: the customer,
+// what he says, the item with how many are ready, and the reward. An empty slot offers
+// «Выбрать», which shows the customers waiting for an answer.
 
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
 import {
   acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planOrder, startOrder, type GameState, type Order,
 } from '../../game/state';
 import { act } from '../../game/store';
+import { useEsc } from '../escape';
+import { ItemTile } from '../ItemInfo';
+import { ARROW, customerOf } from '../orderArt';
+import { PixelIcon } from '../PixelIcon';
+import { ICONS } from '../ResourceBar';
+import { TOP_ICONS } from '../topIcons';
 
 export function OrdersTab({ s }: { s: GameState }) {
+  const [picking, setPicking] = useState(false);
   const offers = s.orders.filter((o) => !o.accepted);
   const taken = s.orders.filter((o) => o.accepted);
-  const full = taken.length >= MAX_TAKEN_ORDERS;
+  const empty = Math.max(0, MAX_TAKEN_ORDERS - taken.length);
   return (
     <>
-      <h3>
-        Взятые заказы <span className="muted">{taken.length}/{MAX_TAKEN_ORDERS}</span>
-      </h3>
-      {taken.length === 0 && <p className="muted">Ничего не взято. Примите заказ ниже.</p>}
+      <p className="orders-intro">
+        Выполняйте заказы, чтобы получить <b>награды</b>: заказчик платит <b>монетами</b>, а каждый выполненный заказ
+        приносит ещё и <b>идею</b> для развития кузни.
+      </p>
       {taken.map((o) => (
-        <TakenCard key={o.id} s={s} o={o} />
+        <TakenRow key={o.id} s={s} o={o} />
       ))}
-      <h3>Предложения</h3>
-      {offers.length === 0 && <p className="muted">Заказчиков пока нет. Скоро кто-нибудь зайдёт.</p>}
-      {offers.map((o) => (
-        <OfferCard key={o.id} s={s} o={o} full={full} />
+      {Array.from({ length: empty }, (_, i) => (
+        <div key={`empty-${i}`} className="order-slot order-empty">
+          <div>Эта ячейка заказа пуста</div>
+          <button
+            className="pick-btn"
+            disabled={offers.length === 0}
+            title={offers.length === 0 ? 'Заказчиков пока нет. Скоро кто-нибудь зайдёт.' : 'Посмотреть, кто ждёт ответа'}
+            onClick={() => setPicking(true)}
+          >
+            Выбрать{offers.length > 0 ? ` (${offers.length})` : ''}
+          </button>
+        </div>
       ))}
-    </>
-  );
-}
-
-function Head({ o }: { o: Order }) {
-  return (
-    <>
-      <div className="card-head">
-        <strong>
-          {ITEMS[o.item].name} ×{o.qty}
-        </strong>
-        <span className="tag">{o.reward} мон.</span>
-      </div>
-      <div className="muted">
-        Качество не ниже «{QUALITY_NAMES[o.minQuality]}»
-        {o.urgent && <span className="tag tag-urgent" title="Платят больше, но есть срок">срочный</span>}
-      </div>
+      {picking && createPortal(<Picker s={s} offers={offers} onClose={() => setPicking(false)} />, document.body)}
     </>
   );
 }
@@ -49,84 +52,146 @@ function secondsLeft(s: GameState, o: Order) {
   return o.expiresAt === null ? 0 : Math.max(0, Math.ceil(o.expiresAt - s.time));
 }
 
-function OfferCard({ s, o, full }: { s: GameState; o: Order; full: boolean }) {
-  const left = secondsLeft(s, o);
+function qualityNote(o: Order) {
+  return `Качество не ниже «${QUALITY_NAMES[o.minQuality]}»`;
+}
+
+/** Portrait and speech bubble, the same for an order wherever it is drawn. */
+function Customer({ o }: { o: Order }) {
+  const c = customerOf(o.id, o.item);
   return (
-    <div className="card">
-      <Head o={o} />
-      {o.urgent && <div className="muted">Срок после принятия: {URGENT_TTL} с</div>}
-      <div className="card-foot">
-        <span>
-          <button
-            className="primary"
-            disabled={full}
-            title={full ? `Взято уже ${MAX_TAKEN_ORDERS} заказов` : undefined}
-            onClick={() => act((g) => acceptOrder(g, o.id))}
-          >
-            Принять
-          </button>{' '}
-          <button className="ghost" onClick={() => act((g) => declineOrder(g, o.id))}>
-            Отклонить
-          </button>
-        </span>
-        <span className={`timer ${left <= 15 ? 'timer-soon' : ''}`} title="Заказчик ждёт ответа">
-          ждёт {left} с
-        </span>
-      </div>
+    <>
+      <PixelIcon icon={c.face} className="order-face" />
+      <div className="order-bubble">{c.line}</div>
+    </>
+  );
+}
+
+function Reward({ o }: { o: Order }) {
+  return (
+    <div className="order-reward" title={`${o.reward} монет и 1 идея`}>
+      <PixelIcon icon={ICONS.coins} className="order-coin" />
+      <b>x{o.reward}</b>
+      <small>
+        +1 <PixelIcon icon={TOP_ICONS.idea} className="order-idea" />
+      </small>
     </div>
   );
 }
 
-function TakenCard({ s, o }: { s: GameState; o: Order }) {
+function Urgent({ o, left, soon }: { o: Order; left: number; soon: number }) {
+  if (!o.urgent) return <div className="order-mark" />;
+  return (
+    <div className="order-mark" title="Срочный: платят больше, но есть срок">
+      <span className="urgent-mark">!</span>
+      {o.accepted && <span className={`timer ${left <= soon ? 'timer-soon' : ''}`}>{left} с</span>}
+    </div>
+  );
+}
+
+function TakenRow({ s, o }: { s: GameState; o: Order }) {
   const have = orderStock(s, o);
   const coming = pendingOutput(s, o.item);
+  const ready = have >= o.qty;
   // what queuing would need now: tried on a copy so the game is untouched
   const short =
-    have + coming < o.qty
-      ? (Object.entries(planOrder(structuredClone(s), o).missing) as [ItemId, number][])
-      : [];
-  const left = secondsLeft(s, o);
+    !ready && have + coming < o.qty ? (Object.entries(planOrder(structuredClone(s), o).missing) as [ItemId, number][]) : [];
   return (
-    <div className="card">
-      <Head o={o} />
-      {short.length > 0 && (
-        <div className="muted short">Не хватает: {short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}</div>
-      )}
-      <div className="card-foot">
-        <span>
-          {have >= o.qty ? (
-            <button className="primary" onClick={() => act((g) => fulfill(g, o.id))}>Отдать</button>
+    <div className="order-slot order-row">
+      <Urgent o={o} left={secondsLeft(s, o)} soon={20} />
+      <Customer o={o} />
+      <div className="order-item">
+        <ItemTile s={s} item={o.item} note={qualityNote(o)}>
+          <span className={`item-tile-n ${ready ? 'ok' : ''}`}>
+            {Math.min(have, o.qty)}/{o.qty}
+          </span>
+        </ItemTile>
+        {/* one line of fixed height under the tile, so the row never changes size */}
+        <div className="order-status">
+          {ready ? null : have + coming >= o.qty ? (
+            <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
+          ) : short.length > 0 ? (
+            <span className="short" title={`Не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}`}>
+              нет сырья
+            </span>
           ) : (
-            <>
-              <span className="progress-count" title="Сколько подходящих вещей есть в сундуках">
-                {have}/{o.qty}
-              </span>{' '}
-              {have + coming < o.qty ? (
-                <button
-                  className="small"
-                  title="Поставить нужные изделия и слитки в общую очередь"
-                  onClick={() => act((g) => startOrder(g, o.id))}
-                >
-                  В работу
-                </button>
-              ) : (
-                <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
-              )}
-            </>
-          )}{' '}
-          <button className="ghost small" title="Заказчик уйдёт без оплаты" onClick={() => act((g) => declineOrder(g, o.id))}>
-            Отказаться
+            <button className="small" title="Поставить нужные изделия и слитки в общую очередь" onClick={() => act((g) => startOrder(g, o.id))}>
+              В работу
+            </button>
+          )}
+        </div>
+      </div>
+      {ready ? (
+        <button className="primary give-btn" title="Отдать заказчику" onClick={() => act((g) => fulfill(g, o.id))}>
+          Отдать
+        </button>
+      ) : (
+        <PixelIcon icon={ARROW} className="order-arrow" />
+      )}
+      <Reward o={o} />
+      <button className="decline-btn" title="Отказаться: заказчик уйдёт без оплаты" aria-label="Отказаться" onClick={() => act((g) => declineOrder(g, o.id))}>
+        ×
+      </button>
+    </div>
+  );
+}
+
+/** Customers waiting for an answer: take one into a free slot or send him away. */
+function Picker({ s, offers, onClose }: { s: GameState; offers: Order[]; onClose: () => void }) {
+  useEsc(onClose);
+  const full = s.orders.filter((o) => o.accepted).length >= MAX_TAKEN_ORDERS;
+  return (
+    <div
+      className="process-overlay"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      <div className="process-card order-picker" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Выбор заказа">
+        <div className="window-head">
+          <h2>Выбор заказа</h2>
+          <button onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть">
+            ×
           </button>
-        </span>
-        {o.urgent ? (
-          <span className={`timer ${left <= 20 ? 'timer-soon' : ''}`} title="Сколько осталось до срока">
-            осталось {left} с
-          </span>
-        ) : (
-          <span className="timer" title="Обычный заказ ждёт, сколько нужно">
-            без срока
-          </span>
-        )}
+        </div>
+        <div className="process-body">
+          {offers.length === 0 && <p className="muted">Заказчиков пока нет. Скоро кто-нибудь зайдёт.</p>}
+          {offers.map((o) => {
+            const left = secondsLeft(s, o);
+            return (
+              <div key={o.id} className="order-slot order-row">
+                <Urgent o={o} left={left} soon={15} />
+                <Customer o={o} />
+                <div className="order-item">
+                  <ItemTile s={s} item={o.item} note={qualityNote(o)}>
+                    <span className="item-tile-n">×{o.qty}</span>
+                  </ItemTile>
+                  <div className="order-status">
+                    <span className={`timer ${left <= 15 ? 'timer-soon' : ''}`} title="Заказчик ждёт ответа">
+                      ждёт {left} с
+                    </span>
+                  </div>
+                </div>
+                <button
+                  className="primary give-btn"
+                  disabled={full}
+                  title={full ? `Взято уже ${MAX_TAKEN_ORDERS} заказов` : o.urgent ? `Срок после принятия: ${URGENT_TTL} с` : 'Обычный заказ ждёт, сколько нужно'}
+                  onClick={() => {
+                    act((g) => acceptOrder(g, o.id));
+                    onClose();
+                  }}
+                >
+                  Взять
+                </button>
+                <Reward o={o} />
+                <button className="decline-btn" title="Отклонить" aria-label="Отклонить" onClick={() => act((g) => declineOrder(g, o.id))}>
+                  ×
+                </button>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

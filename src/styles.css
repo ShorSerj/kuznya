@@ -316,3 +316,63 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 .shop-tip-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .shop-tip-head strong { color: var(--text); }
 .shop-tip-price { color: #f0c860; font-weight: 700; white-space: nowrap; }
+
+/* «Заказы торговцев»: slots of one fixed height, so taking or giving an order never moves the rest */
+.window-orders { width: 680px; }
+.orders-intro { margin: 8px 0 10px; font-size: 13px; line-height: 1.45; color: var(--muted); text-align: center; }
+.orders-intro b { color: var(--text); }
+.order-slot { height: 96px; box-sizing: border-box; margin-bottom: 8px; background: rgba(20, 16, 12, 0.55); border: 1px solid var(--line); border-radius: 4px; }
+.order-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--muted); }
+.pick-btn { min-width: 160px; background: #2a221b; border-color: #5a4936; }
+.order-row { display: grid; grid-template-columns: 26px 60px 1fr 72px 70px 96px 28px; align-items: center; gap: 10px; padding: 6px 8px 6px 6px; }
+.order-mark { align-self: start; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.order-mark .timer { margin: 0; font-size: 11px; }
+.urgent-mark { width: 20px; height: 20px; display: grid; place-items: center; font-weight: 700; color: var(--ember); border: 1px solid var(--ember); background: #2a1a10; }
+.order-face { width: 60px; height: 64px; align-self: end; image-rendering: pixelated; }
+.order-bubble {
+  position: relative; height: 72px; box-sizing: border-box; padding: 6px 10px; overflow: hidden;
+  font-size: 12.5px; line-height: 1.3; color: #3a2c1e; background: #c9b48c; border-radius: 3px;
+  box-shadow: inset 0 0 10px rgba(90, 60, 30, 0.45);
+}
+.order-bubble::before { content: ''; position: absolute; left: -6px; top: 26px; border: 6px solid transparent; border-left: 0; border-right-color: #c9b48c; }
+.order-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.order-status { height: 20px; display: flex; align-items: center; font-size: 12px; white-space: nowrap; }
+.order-status button.small { margin: 0; padding: 1px 8px; font-size: 12px; }
+.order-status .timer { margin: 0; font-size: 12px; }
+.order-arrow { width: 40px; height: 32px; justify-self: center; }
+.give-btn { margin: 0; padding: 6px 4px; font-size: 13px; }
+.order-reward { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.order-reward b { font-size: 16px; }
+.order-reward small { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 2px; }
+.order-coin { width: 36px; height: 36px; }
+.order-idea { width: 12px; height: 12px; }
+.decline-btn { align-self: start; width: 24px; height: 24px; padding: 0; line-height: 1; font-size: 16px; font-weight: 700; color: #f3d9c8; background: #8a2e1c; border-color: #b5452c; }
+.decline-btn:hover:not(:disabled) { background: #a63a24; border-color: #e0623d; }
+.order-picker { width: 680px; }
+
+/* item tile, its tooltip and «Информация о предмете» */
+.item-tile { position: relative; width: 60px; height: 60px; padding: 0; margin: 0; display: grid; place-items: center; background: #15110d; border: 2px solid #4a3d30; border-radius: 3px; box-shadow: inset 0 0 8px #000; }
+.item-tile:hover:not(:disabled) { border-color: var(--ember); }
+.item-tile-icon { width: 40px; height: 40px; }
+.item-tile-n { position: absolute; right: 3px; bottom: 1px; font-size: 12px; color: var(--text); text-shadow: 0 1px 0 #000; font-variant-numeric: tabular-nums; }
+.item-tile-n.ok { color: var(--ok); }
+.item-tip { position: fixed; z-index: 30; min-width: 150px; padding: 6px 10px; pointer-events: none; background: rgba(29, 24, 20, 0.97); border: 1px solid #5a4936; border-radius: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6); font-size: 13px; }
+.item-tip-name { font-size: 15px; margin-bottom: 2px; }
+.tip-inputs { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.tip-input { display: flex; align-items: center; gap: 3px; font-size: 16px; }
+.tip-icon { width: 20px; height: 20px; }
+.item-info { width: 520px; }
+.item-info-body { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 28px 20px; min-height: 220px; }
+.info-inputs { display: flex; flex-direction: column; gap: 10px; }
+.info-slot { position: relative; width: 64px; height: 64px; padding: 0; margin: 0; display: grid; place-items: center; background: #15110d; border: 2px solid #4a3d30; border-radius: 3px; cursor: default; }
+.info-slot-made { cursor: pointer; }
+.info-slot-icon { width: 40px; height: 40px; }
+.info-slot-n { position: absolute; right: 4px; bottom: 1px; font-size: 13px; text-shadow: 0 1px 0 #000; }
+.info-arrow { width: 50px; height: 40px; }
+.info-card { width: 150px; height: 200px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 10px; background: #100d0a; border: 3px solid #6a5a4a; border-radius: 3px; box-shadow: inset 0 0 16px #000; }
+.info-card-name { font-size: 15px; text-align: center; }
+.info-card-price { display: flex; align-items: center; gap: 3px; font-size: 14px; }
+.info-coin { width: 16px; height: 16px; }
+.info-card-icon { width: 112px; height: 112px; margin-top: auto; }
+.item-info-foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); }
+.info-process { margin-left: 10px; font-size: 13px; color: var(--muted); }

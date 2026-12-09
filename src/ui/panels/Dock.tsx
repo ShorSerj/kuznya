@@ -112,6 +112,9 @@ const TITLES: Record<Section, string> = {
   grow: 'Развитие',
 };
 
+/** Window headings that say more than the dock label. */
+const HEADINGS: Partial<Record<Section, string>> = { orders: 'Заказы торговцев' };
+
 export const SECTIONS = Object.keys(TITLES) as Section[];
 
 export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; onOpen: (x: Section | null) => void }) {
@@ -125,7 +128,7 @@ export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; 
       {open && !hidden && (
         <div className={`window window-${open}`} role="dialog" aria-label={TITLES[open]}>
           <div className="window-head">
-            <h2>{TITLES[open]}</h2>
+            <h2>{HEADINGS[open] ?? TITLES[open]}</h2>
             <button className="small ghost" onClick={() => onOpen(null)} title="Закрыть (Esc)" aria-label="Закрыть">
               ×
             </button>

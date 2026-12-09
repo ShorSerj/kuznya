@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AIR_COOL, RECIPES, RECIPE_BY_ID } from './data';
 import { PROCESS } from './process';
 import { createMinigame, isDone, score, strike, update } from './minigame';
+import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
@@ -824,5 +825,17 @@ describe('chests for finished goods', () => {
     // near the storages, on free floor
     const bin = s.stations.find((x) => x.kind === 'bin')!;
     expect(Math.hypot(box[0].x - bin.x, box[0].y - bin.y)).toBeLessThan(4);
+  });
+});
+
+describe('orders window art', () => {
+  it('every item an order can ask for has a picture and customer words', () => {
+    for (const r of RECIPES) {
+      if (r.output === null) continue;
+      expect(ITEM_ICONS[r.output], r.output).toBeDefined();
+      for (const it of Object.keys(r.inputs)) expect(ITEM_ICONS[it as keyof typeof ITEM_ICONS], it).toBeDefined();
+      // the same order always shows the same customer
+      expect(customerOf(7, r.output)).toEqual(customerOf(7, r.output));
+    }
   });
 });
