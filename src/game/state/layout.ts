@@ -1,8 +1,8 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STATION_DEFS, STORAGE_CAP, type ItemId, type StationKind } from '../data';
-import { log } from './inventory';
+import { BIN_CAP, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, type ItemId, type StationKind } from '../data';
+import { count, log } from './inventory';
 import type { GameState, Rot, Station } from './types';
 
 /** Width and height in tiles of a station turned this way. */
@@ -131,4 +131,68 @@ export function storageCap(s: GameState, item: ItemId) {
     (a, st) => a + (st.kind === 'storage' ? STORAGE_CAP : st.kind === 'bin' && st.item === item ? BIN_CAP : 0),
     0,
   );
+}
+
+/** A place materials are kept: the general storage or a storage for one material. */
+export const isStore = (st: Station) => st.kind === 'storage' || st.kind === 'bin';
+
+/**
+ * How much of its material one resource storage holds, for its picture and count tag:
+ * storages of the same material fill one after another, the last one takes any overflow.
+ */
+export function binStock(s: GameState, st: Station) {
+  if (st.kind !== 'bin' || !st.item) return 0;
+  const bins = s.stations.filter((x) => x.kind === 'bin' && x.item === st.item);
+  let left = count(s, st.item);
+  for (const b of bins) {
+    const here = b === bins[bins.length - 1] ? left : Math.min(BIN_CAP, left);
+    if (b === st) return here;
+    left -= here;
+  }
+  return 0;
+}
+
+/**
+ * Old saves with the general storage, now that it is switched off: it becomes storages for
+ * single materials on the same tiles, first for what is in stock, then for the usual starting
+ * ones. Materials in stock that do not fit there get a storage on the nearest free tile,
+ * so nothing is lost.
+ */
+export function replaceGeneralStorage(s: GameState) {
+  for (const old of s.stations.filter((st) => st.kind === 'storage')) {
+    s.stations = s.stations.filter((st) => st !== old);
+    const has = (item: ItemId) => s.stations.some((st) => st.kind === 'bin' && st.item === item);
+    const held = MATERIALS.filter((m) => count(s, m) > 0 && !has(m)).sort((a, b) => count(s, b) - count(s, a));
+    const wanted = [...held, ...STARTING_BINS.filter((m) => !has(m) && !held.includes(m))];
+    const rot = old.rot ?? 0;
+    const tiles = tilesOf('storage', old.x, old.y, rot).body.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const add = (item: ItemId, x: number, y: number, r: Rot) => {
+      const st: Station = { uid: s.nextId++, kind: 'bin', x, y, item };
+      if (r) st.rot = r;
+      s.stations.push(st);
+    };
+    for (const [x, y] of tiles) {
+      const item = wanted.shift();
+      if (item) add(item, x, y, rot);
+    }
+    for (const item of wanted.filter((m) => held.includes(m))) {
+      const spot = nearestFree(s, old.x, old.y);
+      if (spot) add(item, spot.x, spot.y, 0);
+    }
+  }
+}
+
+/** Nearest tile where an unturned resource storage fits. */
+function nearestFree(s: GameState, x0: number, y0: number) {
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (let y = 1; y < GRID_H; y++)
+    for (let x = 0; x < GRID_W; x++) {
+      const d = Math.hypot(x - x0, y - y0);
+      if (d < bestD && canPlace(s, 'bin', x, y)) {
+        best = { x, y };
+        bestD = d;
+      }
+    }
+  return best;
 }

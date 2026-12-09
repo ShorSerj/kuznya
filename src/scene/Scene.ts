@@ -11,9 +11,10 @@ import {
   type FederatedPointerEvent,
   type Texture,
 } from 'pixi.js';
-import { GRID_H, GRID_W, RECIPE_BY_ID, STATION_DEFS, type ItemId, type StationKind } from '../game/data';
+import { BIN_CAP, GRID_H, GRID_W, RECIPE_BY_ID, STATION_DEFS, type ItemId, type StationKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
 import {
+  binStock,
   build,
   canPlace,
   carrying,
@@ -25,7 +26,6 @@ import {
   stationAt,
   stationBusy,
   stepTime,
-  storageCap,
   type GameState,
   type Rot,
   type Station,
@@ -47,6 +47,7 @@ import {
 } from './art';
 import { Particles, onStrike } from './fx';
 import { PX, lightTexture } from './pixel';
+import { countTag, ingotPalletArt, woodRackArt } from './storeArt';
 
 export const TILE = 16 * PX;
 
@@ -107,6 +108,8 @@ function scaled(tex: Texture) {
 
 interface StationView {
   sprite: Sprite;
+  /** Count tag over a resource storage: icon and how much it holds. */
+  tag?: { box: Container; text: Text };
   texKey: string;
   glow?: Sprite;
   core?: Sprite;
@@ -143,7 +146,9 @@ export async function createScene(host: HTMLElement) {
   ghostSprite.alpha = 0.6;
   ghost.addChild(ghostGrid, ghostSprite);
   const root = new Container();
-  root.addChild(world, stations, actors, darkness, lights, fx.layer, ghost);
+  // count tags over storages sit above the lighting so they stay readable
+  const tags = new Container();
+  root.addChild(world, stations, actors, darkness, lights, fx.layer, tags, ghost);
   app.stage.addChild(root);
   const fit = () => {
     const { width, height } = app.screen;
@@ -215,8 +220,15 @@ export async function createScene(host: HTMLElement) {
         return [`storage:${JSON.stringify(stock)}`, () => storageArt(stock)];
       }
       case 'bin': {
+        // ingots and logs are shown piece by piece, other materials as a heap in a crate
         const item = st.item as ItemId;
-        const fill = Math.round((count(s, item) / Math.max(1, storageCap(s, item))) * 10) / 10;
+        const n = binStock(s, st);
+        if (item.endsWith('_ingot')) return [`pallet:${item}:${Math.min(n, 30)}`, () => ingotPalletArt(item, n)];
+        if (item === 'wood') {
+          const logs = Math.ceil(Math.min(n, BIN_CAP) / 2);
+          return [`rack:${logs}`, () => woodRackArt(logs)];
+        }
+        const fill = Math.round(Math.min(1, n / BIN_CAP) * 10) / 10;
         return [`bin:${item}:${fill}`, () => binArt(item, fill)];
       }
     }
@@ -234,8 +246,12 @@ export async function createScene(host: HTMLElement) {
         const sprite = scaled(texFor(key, make));
         sprite.anchor.set(0.5, 1);
         stations.addChild(sprite);
-        // no name labels: the art says what each station is
+        // no name labels: the art says what each station is; only storages carry a count tag
         v = { sprite, texKey: key, smokeT: 0 };
+        if (st.kind === 'bin' && st.item) {
+          v.tag = countTag(st.item);
+          tags.addChild(v.tag.box);
+        }
         if (st.kind === 'forge') {
           v.glow = light(0, 0, TILE * 6, 0xff7a2e);
           v.core = light(0, 0, TILE * 1.6, 0xffb35c);
@@ -255,6 +271,12 @@ export async function createScene(host: HTMLElement) {
       // turned equipment lies on the floor: keep its sort line at the bottom of its footprint
       const f = footprint(st.kind, rot);
       v.sprite.zIndex = (st.y + f.h) * TILE;
+      if (v.tag) {
+        // over the storage, clear of its picture; neighbours' tags do not overlap
+        v.tag.box.position.set((st.x + f.w / 2) * TILE, st.y * TILE - 2 * PX);
+        v.tag.text.text = String(binStock(s, st));
+        v.tag.box.alpha = st.uid === picked ? 0.35 : 1;
+      }
       if (st.kind === 'forge') {
         const g = onStation(st, 0, -30);
         const c = onStation(st, 0, -28);
@@ -268,6 +290,7 @@ export async function createScene(host: HTMLElement) {
     for (const [uid, v] of views) {
       if (s.stations.some((st) => st.uid === uid)) continue;
       v.sprite.destroy();
+      v.tag?.box.destroy({ children: true });
       v.glow?.destroy();
       v.core?.destroy();
       views.delete(uid);

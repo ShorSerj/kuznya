@@ -40,6 +40,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
 src/scene/                PixiJS
   Scene.ts                createScene(): room, stations, smiths (SmithSprite), lighting, build/move ghost and pointer input; its ticker calls tick()
   art.ts                  pixel-art painters for every sprite
+  storeArt.ts             resource storages that show stock piece by piece: ingot pallet, wood rack; icon textures for count tags
   pixel.ts                Painter, palette (PAL), textures
   fx.ts                   sparks/smoke particles, strike events from the mini-game
 src/scene3d/              trial 3D view (Three.js), loaded lazily when the player picks «Вид: 3D» (or ?3d / #3d)
@@ -47,6 +48,7 @@ src/scene3d/              trial 3D view (Three.js), loaded lazily when the playe
   stations3d.ts           station models in step with the state: rebuild on stock change, labels, forge lights
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths, build/move ghost
   models.ts               low-poly station models from primitives, shared materials
+  storeModels.ts          3D ingot pallet and wood rack (stock piece by piece)
   room.ts                 floor, walls, window; the smith rig (limbs on pivots)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
@@ -57,6 +59,7 @@ src/ui/                   React
   topIcons.ts             pixel icons of the toolbar
   ResourceBar.tsx         resource counters (Resource, Materials) used by the top bar
   PixelIcon.tsx           SVG pixel icons (resource strip, dock)
+  materialIcons.ts        pixel icons of materials (pure data, also used by both scenes for storage count tags) + iconSvg()
   ProcessCard.tsx         small ⚒ button beside a product (Работа, Развитие) and the «Техпроцесс» card it opens
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
@@ -68,6 +71,13 @@ src/styles.css            all CSS
 
 Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
 at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts and orders.
+
+Storage: each material has its own storage (`bin`, 1 tile, +`BIN_CAP`). Ingots lie on a low pallet, wood on an iron rack,
+ore/coal/tin in a crate; the picture shows the stock piece by piece and a small dark tag above (icon + number) shows how much
+that storage holds (`layout.ts` binStock: storages of one material fill one after another). The only label over equipment:
+Ser does not want name labels. The general storage (`storage`) is switched off by `GENERAL_STORAGE = false` in `data.ts`:
+not buildable, not in new games, and `load()` turns an old save's one into bins on the same tiles (`replaceGeneralStorage`).
+Set the flag to true to bring it back; its code is all still in place.
 
 Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real copper/bronze smithy: `heat(n)` at the forge,
 `forge()` on the anvil (quality decided), `cool` in the water barrel (`optional`; without a barrel the next step waits `AIR_COOL`
@@ -83,7 +93,8 @@ not hardened by quenching: real quench and temper come with steel. Every step ha
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
 | Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx`, Dock badge |
 | Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (BUILDABLE), `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
-| Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP; `rules.ts` knownMaterial; `layout.ts` storageCap | `ResourceBar.tsx` (Materials + ICONS), `TopBar.tsx` |
+| Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP/GENERAL_STORAGE/STARTING_BINS; `rules.ts` knownMaterial; `layout.ts` storageCap/binStock/isStore/replaceGeneralStorage | `ResourceBar.tsx` (Materials), `materialIcons.ts`, `TopBar.tsx` |
+| Storage pictures, count tags | `layout.ts` binStock | 2D `storeArt.ts` + `Scene.ts` stationTex/countTag; 3D `storeModels.ts` + `stations3d.ts` (CSS2D `.tag3d`) |
 | Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
 | Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `art.ts` barrelArt, `models.ts`, steam in `Scene.ts`/`Scene3D.ts` |
 | Process card («Техпроцесс») | `process.ts` PROCESS; step `label`s in `data.ts` | `ui/ProcessCard.tsx` |
@@ -103,7 +114,7 @@ not hardened by quenching: real quench and temper come with steel. Every step ha
 Each also needs a test in `state.test.ts` and, if saved state changes, a migration (last recipe).
 
 - **Add an item / material**: `data.ts` ItemId + ITEMS (+ SHOP, SHOP_AFTER; MATERIALS if it is stored raw). Colours for a raw
-  material: `art.ts` BIN_COLORS, `Scene.ts` LOAD_COLOR, `models.ts` MAT_COLOR; toolbar icon `ResourceBar.tsx` ICONS.
+  material: `art.ts` BIN_COLORS, `Scene.ts` LOAD_COLOR, `models.ts` MAT_COLOR; icon in `materialIcons.ts` (toolbar and storage tag).
 - **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps: `heat(n)`, `forge(t, label)`, for blades `cool` + `coldEdge(t)`, each with a `label`; plus a `process.ts` entry, level, unlockCost, after/requires,
   `study`/`desc` for the tree). WorkTab, GrowTab and orders pick it up from RECIPES.
 - **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
@@ -113,7 +124,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene.ts` and `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
   A station the smithy can do without: `optional: true` on its step, and `layout.ts` removeBlocker lets the last one go. Old saves: add it to `s.stations` in `load()` only if the game cannot go on without it.
 - **Add a resource counter like coins/ideas**: GameState field in `types.ts` + `newgame.ts` + migration; `<Resource>` in `TopBar.tsx`
-  with an icon in `ResourceBar.tsx` ICONS.
+  with an icon in `ResourceBar.tsx` ICONS (materials: `materialIcons.ts`).
 - **Add a panel**: component in `ui/panels/`, then in `Dock.tsx` the Section type, ICONS, TITLES and an `open === '<id>'` line in the
   window body. The hotkey comes free (`App.tsx` maps 1-N over SECTIONS); a custom size goes in `styles.css` `.window-<id>`.
 - **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.

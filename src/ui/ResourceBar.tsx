@@ -6,6 +6,7 @@ import { ITEMS, MATERIALS } from '../game/data';
 import { count, knownMaterial, storageCap, type GameState } from '../game/state';
 import { PixelIcon, type Icon } from './PixelIcon';
 import { TOP_ICONS } from './topIcons';
+import { MATERIAL_ICONS } from './materialIcons';
 
 const OUT = '#1a1410';
 
@@ -26,96 +27,7 @@ const ICONS: Record<string, Icon> = {
       '..........',
     ],
   },
-  copper_ore: {
-    pal: { o: OUT, s: '#6b645d', l: '#857c72', c: '#c7743c', h: '#e09a5e' },
-    rows: [
-      '..........',
-      '...oooo...',
-      '..olslso..',
-      '.olschsso.',
-      '.osscsslo.',
-      'oslsssccso',
-      'osshcsssso',
-      'osssslssco',
-      '.oooooooo.',
-      '..........',
-    ],
-  },
-  tin: {
-    pal: { o: OUT, t: '#a9b0b6', h: '#d4d9dd', d: '#6c7177' },
-    rows: [
-      '..........',
-      '..........',
-      '...oooo...',
-      '..ohhtto..',
-      '.ohttttdo.',
-      '.otttttdo.',
-      'oottttddoo',
-      'ohtttddddo',
-      'oooooooooo',
-      '..........',
-    ],
-  },
-  coal: {
-    pal: { o: '#0e0b09', c: '#2c2724', h: '#4f4844' },
-    rows: [
-      '..........',
-      '..........',
-      '....ooo...',
-      '...ohcco..',
-      '..ohccco..',
-      '.oocccooo.',
-      'ohcccohcco',
-      'occccocccо',
-      '.oooo.ooo.',
-      '..........',
-    ],
-  },
-  wood: {
-    pal: { o: OUT, w: '#7a5532', l: '#93683f', r: '#c9a26b', d: '#4d3520' },
-    rows: [
-      '..........',
-      '.oooooooo.',
-      'orrowwwwlo',
-      'ordrowwwwo',
-      '.oooooooo.',
-      '.oooooooo.',
-      'orrowwwwlo',
-      'ordrowwwwo',
-      '.oooooooo.',
-      '..........',
-    ],
-  },
-  copper_ingot: {
-    pal: { o: OUT, c: '#c7743c', h: '#e8a46a', d: '#8f4f26' },
-    rows: [
-      '..........',
-      '..........',
-      '..........',
-      '..oooooo..',
-      '.ohhhhhco.',
-      '.ohcccccdo',
-      'occcccccdo',
-      'oddddddddo',
-      'oooooooooo',
-      '..........',
-    ],
-  },
-  bronze_ingot: {
-    pal: { o: OUT, c: '#b08a3e', h: '#d8b46a', d: '#7a5e26' },
-    rows: [
-      '..........',
-      '..........',
-      '..........',
-      '..oooooo..',
-      '.ohhhhhco.',
-      '.ohcccccdo',
-      'occcccccdo',
-      'oddddddddo',
-      'oooooooooo',
-      '..........',
-    ],
-  },
+  ...MATERIAL_ICONS,
 };
 
 /** big: a wide plate with the number first and the icon after it (coins, ideas). */

@@ -1,0 +1,74 @@
+// Storages for one material in 3D, showing the stock piece by piece:
+// ingots on a low pallet in a carved frame, split logs on an iron rack.
+// Built for rot 0, centred on the tile, work side towards +z.
+
+import * as THREE from 'three';
+import type { ItemId } from '../game/data';
+import { PAL, seeded } from '../scene/pixel';
+import { PALLET_SLOTS, RACK_SLOTS } from '../scene/storeArt';
+import { box, cyl, itemColor, mat } from './models';
+
+/** Low pallet with ingots in rows of 5 x 3, two layers: one bar per ingot held. */
+export function palletModel(item: ItemId, n: number) {
+  const g = new THREE.Group();
+  const frame = mat(PAL.wood);
+  const dark = mat(PAL.woodDark);
+  // bed and a raised frame around it
+  g.add(box(0.86, 0.04, 0.8, mat('#2e241c')));
+  g.add(box(0.9, 0.07, 0.06, frame, 0, 0, -0.4), box(0.9, 0.07, 0.06, frame, 0, 0, 0.4));
+  g.add(box(0.06, 0.07, 0.8, frame, -0.42, 0), box(0.06, 0.07, 0.8, frame, 0.42, 0));
+  // carving: small dark blocks along the rails
+  for (let i = -3; i <= 3; i++) g.add(box(0.05, 0.01, 0.02, dark, i * 0.12, 0.07, 0.4), box(0.05, 0.01, 0.02, dark, i * 0.12, 0.07, -0.4));
+  const m = mat(itemColor(item), 0.7, 0.25);
+  const shown = Math.max(0, Math.min(PALLET_SLOTS, n));
+  for (let i = 0; i < shown; i++) {
+    const layer = Math.floor(i / 15);
+    const k = i % 15;
+    const col = k % 5;
+    const row = Math.floor(k / 5);
+    // the second layer sits a little off the first, like a hand-laid stack
+    const bar = box(0.13, 0.055, 0.2, m);
+    bar.position.set(-0.3 + col * 0.15 + layer * 0.04, 0.04 + layer * 0.06 + 0.0275, -0.24 + row * 0.24);
+    g.add(bar);
+  }
+  return g;
+}
+
+/** Iron rack with logs stacked on it, ends to the front, in rows of 4. */
+export function rackModel(logs: number) {
+  const g = new THREE.Group();
+  const iron = mat('#1b1715', 0.6, 0.6);
+  // two end frames: feet, uprights with curled tops, and rails between them
+  for (const x of [-0.42, 0.42]) {
+    for (const z of [-0.3, 0.3]) {
+      g.add(box(0.04, 0.55, 0.04, iron, x, 0, z));
+      const curl = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 4, 8, Math.PI * 1.4), iron);
+      curl.position.set(x + (x < 0 ? -0.03 : 0.03), 0.57, z);
+      curl.rotation.y = Math.PI / 2;
+      g.add(curl);
+    }
+    g.add(box(0.05, 0.04, 0.66, iron, x, 0.08));
+  }
+  for (const z of [-0.3, 0.3]) g.add(box(0.88, 0.04, 0.04, iron, 0, 0.08, z));
+  const rnd = seeded(5);
+  const bark = mat(PAL.woodDark);
+  const ends = mat('#c9a26b');
+  // rows of 4, every other one shifted half a log, like a laid woodpile
+  const shown = Math.max(0, Math.min(RACK_SLOTS, logs));
+  for (let i = 0; i < shown; i++) {
+    const r = Math.floor(i / 4);
+    const c = i % 4;
+    const log = cyl(0.085, 0.085, 0.66, bark, 6);
+    // the cut ends: a lighter disc on each end of the log
+    for (const z of [-0.331, 0.331]) {
+      const end = cyl(0.077, 0.077, 0.004, ends, 6);
+      end.position.y = z;
+      log.add(end);
+    }
+    log.rotation.x = Math.PI / 2;
+    log.rotation.y = rnd() * 0.6;
+    log.position.set(-0.27 + c * 0.17 + (r % 2) * 0.05, 0.19 + r * 0.15, (rnd() - 0.5) * 0.04);
+    g.add(log);
+  }
+  return g;
+}

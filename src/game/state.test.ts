@@ -3,17 +3,19 @@ import { AIR_COOL, RECIPES, RECIPE_BY_ID } from './data';
 import { PROCESS } from './process';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
-  activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
+  activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial,
   type GameState,
 } from './state';
 
 const rng = () => 0.5;
-/** Most tests start from a smithy that already smelts: 6 ore, 4 coal, 2 wood. */
+/** Most tests start from a smithy that already smelts: 6 ore, 4 coal, 2 wood, storages for them. */
 function newGame() {
   const s = freshGame();
   s.unlocked.push('copper_ingot');
   s.inv = { copper_ore: 6, coal: 4, wood: 2 };
+  // a smithy that smelts has built storages for ore and coal
+  s.stations.push({ uid: -10, kind: 'bin', x: 12, y: 4, item: 'copper_ore' }, { uid: -11, kind: 'bin', x: 13, y: 4, item: 'coal' });
   return s;
 }
 
@@ -31,6 +33,9 @@ describe('progression', () => {
     expect(unlock(s, 'copper_ingot')).toBe(false); // no knowledge yet
     s.knowledge = 4;
     expect(unlock(s, 'copper_ingot')).toBe(true);
+    s.coins = 100;
+    expect(buy(s, 'copper_ore', 2)).toBe(false); // no storage for ore yet
+    expect(build(s, 'bin', 12, 4, 'copper_ore')).toBe(true);
     expect(buy(s, 'copper_ore', 2)).toBe(true);
     expect(canBuy(s, 'tin')).toBe(false); // tin waits for bronze
   });
@@ -433,13 +438,57 @@ describe('workshop layout and bookings', () => {
   it('storage limits buying; a resource storage adds room for its material', () => {
     const s = newGame();
     s.coins = 1000;
-    expect(storageCap(s, 'coal')).toBe(20);
-    expect(buy(s, 'coal', 16)).toBe(true);
+    expect(storageCap(s, 'coal')).toBe(30);
+    expect(buy(s, 'coal', 26)).toBe(true);
     expect(buy(s, 'coal', 1)).toBe(false);
     expect(build(s, 'bin', 1, 6, 'coal')).toBe(true);
-    expect(storageCap(s, 'coal')).toBe(50);
-    expect(storageCap(s, 'wood')).toBe(20);
+    expect(storageCap(s, 'coal')).toBe(60);
+    expect(storageCap(s, 'wood')).toBe(30);
+    expect(storageCap(s, 'tin')).toBe(0); // no storage for it
     expect(buy(s, 'coal', 5)).toBe(true);
+  });
+});
+
+describe('storages for single materials', () => {
+  it('a new smithy has storages for ingots and wood, no general storage', () => {
+    const s = freshGame();
+    expect(s.stations.some((x) => x.kind === 'storage')).toBe(false);
+    const items = s.stations.filter((x) => x.kind === 'bin').map((x) => x.item);
+    expect(items).toEqual(['copper_ingot', 'bronze_ingot', 'wood']);
+    expect(storageCap(s, 'copper_ingot')).toBe(30);
+  });
+
+  it('storages of one material fill one after another, the count shows on each', () => {
+    const s = freshGame();
+    s.coins = 1000;
+    build(s, 'bin', 1, 6, 'copper_ingot');
+    const [a, b] = s.stations.filter((x) => x.kind === 'bin' && x.item === 'copper_ingot');
+    s.inv = { copper_ingot: 42 };
+    expect([binStock(s, a), binStock(s, b)]).toEqual([30, 12]);
+    s.inv = { copper_ingot: 7 };
+    expect([binStock(s, a), binStock(s, b)]).toEqual([7, 0]);
+  });
+
+  it('an old save turns its general storage into storages for each material, keeping the stock', () => {
+    const old = freshGame();
+    old.stations = old.stations.filter((x) => x.kind !== 'bin');
+    old.stations.push({ uid: -4, kind: 'storage', x: 10, y: 6 });
+    old.inv = { copper_ore: 12, coal: 9, tin: 3, copper_ingot: 5, 'nails@2': 4 };
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    expect(s.stations.some((x) => x.kind === 'storage')).toBe(false);
+    const bins = s.stations.filter((x) => x.kind === 'bin');
+    // the most held three go on the old storage's tiles, the rest nearby
+    expect(bins.slice(0, 3).map((b) => [b.item, b.x, b.y])).toEqual([
+      ['copper_ore', 10, 6],
+      ['coal', 11, 6],
+      ['copper_ingot', 12, 6],
+    ]);
+    expect(bins.map((b) => b.item).sort()).toEqual(['coal', 'copper_ingot', 'copper_ore', 'tin']);
+    expect(s.inv).toEqual(old.inv);
+    for (const m of ['copper_ore', 'coal', 'tin', 'copper_ingot'] as const) expect(storageCap(s, m)).toBe(30);
   });
 });
 
@@ -447,10 +496,10 @@ describe('storage room for queued work', () => {
   it('does not queue more ingots than the store can hold, counting the queue', () => {
     const s = newGame();
     s.inv = { copper_ore: 60, coal: 30 };
-    s.inv.copper_ingot = 18;
+    s.inv.copper_ingot = 28;
     expect(enqueue(s, 'copper_ingot')).toBe(true);
     expect(enqueue(s, 'copper_ingot')).toBe(true);
-    expect(enqueue(s, 'copper_ingot')).toBe(false); // 18 + 2 queued = 20 = cap
+    expect(enqueue(s, 'copper_ingot')).toBe(false); // 28 + 2 queued = 30 = cap
     expect(s.jobs.length).toBe(2);
     s.coins = 1000;
     build(s, 'bin', 1, 6, 'copper_ingot');
@@ -486,7 +535,8 @@ describe('carrying materials', () => {
   it('takes ore and coal only when the smith reaches the store, then carries them to the forge', () => {
     const s = newGame();
     const w = s.workers[0];
-    const st = s.stations.find((x) => x.kind === 'storage')!;
+    // ore first, then coal from the storage next to it
+    const st = s.stations.find((x) => x.kind === 'bin' && x.item === 'coal')!;
     w.x = 2; // start away from the store
     w.y = 3;
     for (let i = 0; i < 10; i++) enqueue(s, 'copper_ingot');

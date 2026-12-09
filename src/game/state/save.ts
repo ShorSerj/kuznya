@@ -1,7 +1,8 @@
 // Saving to localStorage and loading old saves (with migrations).
 
-import { RECIPE_BY_ID } from '../data';
+import { GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { add } from './inventory';
+import { replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
 
@@ -45,6 +46,8 @@ export function load(): GameState {
           s.upgrades = s.upgrades.filter((u) => (u as string) !== 'oil');
           s.coins += 60;
         }
+        // the general storage is switched off: it becomes storages for single materials
+        if (!GENERAL_STORAGE) replaceGeneralStorage(s);
         return s;
       }
     }

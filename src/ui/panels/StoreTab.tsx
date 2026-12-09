@@ -16,7 +16,8 @@ export function StoreTab({ s }: { s: GameState }) {
           </span>
           <span className="row">
             {/* in the same row, so the list never jumps when it shows up */}
-            {s.coins < SHOP[id]! && <span className="muted warn short">не хватает {SHOP[id]! - Math.max(0, s.coins)} мон.</span>}
+            {storageCap(s, id) === 0 && <span className="muted warn short">нет склада: постройте в «Мастерской»</span>}
+            {storageCap(s, id) > 0 && s.coins < SHOP[id]! && <span className="muted warn short">не хватает {SHOP[id]! - Math.max(0, s.coins)} мон.</span>}
             {[1, 5].map((n) => {
               const cost = SHOP[id]! * n;
               const noRoom = count(s, id) + n > storageCap(s, id);
