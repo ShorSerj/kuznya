@@ -6,7 +6,7 @@ import {
 } from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
-import { add, chestCount, count, isGood, log, parseKey, putInChest, stock } from './inventory';
+import { add, chestCount, count, invKey, isGood, log, parseKey, putInChest, stock } from './inventory';
 import { advanceStep, missingInputs } from './jobs';
 import { storageCap } from './layout';
 import { makeWorker } from './newgame';
@@ -211,4 +211,40 @@ export function finishMinigame(s: GameState, workerId: number, score: number) {
   if (!w || !job || w.state !== 'minigame') return;
   job.quality = scoreToQuality(score);
   advanceStep(s, w, job);
+}
+
+/**
+ * Let a hired smith go. Whatever he was making goes back to the shared queue from the start: the
+ * materials he took go back to the stores (a finished piece he was carrying goes to the chests),
+ * and his personal queue becomes everyone's. The player cannot be fired.
+ */
+export function fireWorker(s: GameState, id: number) {
+  const w = s.workers.find((x) => x.id === id);
+  if (!w || w.isPlayer) return false;
+  const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+  if (job) {
+    const r = RECIPE_BY_ID[job.recipeId];
+    if (job.phase === 'deliver' && r.output !== null) {
+      add(s, invKey(r.output, job.quality ?? 1), r.qty);
+      s.jobs = s.jobs.filter((j) => j !== job);
+    } else {
+      // at work the inputs are in the forge or on the anvil already: they come back whole
+      if (job.phase === 'work') for (const [item, n] of Object.entries(r.inputs)) add(s, item, n ?? 0);
+      else for (const [k, n] of Object.entries(job.carried)) add(s, k, n);
+      Object.assign(job, { workerId: null, assignee: null, phase: 'fetch', carried: {}, stepIndex: 0, progress: 0, quality: null, spoiled: false, stationUid: null });
+    }
+  }
+  for (const j of s.jobs) if (j.assignee === id) j.assignee = null;
+  s.workers = s.workers.filter((x) => x !== w);
+  log(s, `${w.name} больше не работает в кузне.`);
+  return true;
+}
+
+/** Give a smith another name (the pencil on his info card). */
+export function renameWorker(s: GameState, id: number, name: string) {
+  const w = s.workers.find((x) => x.id === id);
+  const n = name.trim().slice(0, 16);
+  if (!w || !n) return false;
+  w.name = n;
+  return true;
 }

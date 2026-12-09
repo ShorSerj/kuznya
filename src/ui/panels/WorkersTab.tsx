@@ -1,5 +1,5 @@
 // «Работники»: every smith as a card (or a row in list view), in columns by the kind of work he
-// takes. Only the shared queue exists so far, so the other columns stand greyed until work can
+// takes; a click opens «Информация о работнике» (WorkerInfo.tsx). Only the shared queue exists so far, so the other columns stand greyed until work can
 // be assigned. Footer: the day's wages for everyone and hiring. Sizes are fixed so nothing moves
 // when you click.
 
@@ -9,6 +9,7 @@ import { activity, buyUpgrade, statOf, totalWage, type GameState, type StatId, t
 import { act, getSelected, select } from '../../game/store';
 import { shirtOf } from '../../scene3d/palette';
 import { PixelIcon } from '../PixelIcon';
+import { WorkerInfo } from '../WorkerInfo';
 import { smithPortrait } from '../stationThumbs';
 import { SPECIALTIES, STAT_ICONS, STAT_NAMES, type Specialty } from '../workerIcons';
 
@@ -44,16 +45,16 @@ function Pips({ w, st }: { w: Worker; st: StatId }) {
 }
 
 function tipOf(s: GameState, w: Worker) {
-  return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — показать на сцене.`;
+  return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее.`;
 }
 
-function Card({ s, w }: { s: GameState; w: Worker }) {
+function Card({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
   const spec = SPECIALTIES[specOf(w)];
   return (
     <button
       className={`wcard${getSelected() === w.id ? ' selected' : ''}`}
       title={tipOf(s, w)}
-      onClick={() => select(getSelected() === w.id ? null : w.id)}
+      onClick={onOpen}
     >
       <span className="wcard-pic">
         <img src={smithPortrait(shirtOf(w.isPlayer))} alt="" draggable={false} />
@@ -72,9 +73,9 @@ function Card({ s, w }: { s: GameState; w: Worker }) {
   );
 }
 
-function Row({ s, w }: { s: GameState; w: Worker }) {
+function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
   return (
-    <button className={`wrow${getSelected() === w.id ? ' selected' : ''}`} title={tipOf(s, w)} onClick={() => select(getSelected() === w.id ? null : w.id)}>
+    <button className={`wrow${getSelected() === w.id ? ' selected' : ''}`} title={tipOf(s, w)} onClick={onOpen}>
       <span className="wrow-pic">
         <img src={smithPortrait(shirtOf(w.isPlayer))} alt="" draggable={false} />
         <span className="wcard-lvl">{w.level}</span>
@@ -101,6 +102,12 @@ export function WorkersTab({ s }: { s: GameState }) {
     lastView = v;
     setViewState(v);
   };
+  const [info, setInfo] = useState<number | null>(null);
+  const open = (id: number) => {
+    select(id);
+    setInfo(id);
+  };
+  const shown = info === null ? undefined : s.workers.find((w) => w.id === info);
   const full = s.workers.length >= MAX_WORKERS;
   const poor = s.coins < APPRENTICE.cost;
   const hireTip = full
@@ -132,7 +139,7 @@ export function WorkersTab({ s }: { s: GameState }) {
                 {c.name} <span className="muted">({list.length})</span>
               </h4>
               <div className={`wcol-body ${view}`}>
-                {list.map((w) => (view === 'grid' ? <Card key={w.id} s={s} w={w} /> : <Row key={w.id} s={s} w={w} />))}
+                {list.map((w) => (view === 'grid' ? <Card key={w.id} s={s} w={w} onOpen={() => open(w.id)} /> : <Row key={w.id} s={s} w={w} onOpen={() => open(w.id)} />))}
                 {c.soon && <p className="wcol-soon">скоро</p>}
               </div>
             </section>
@@ -158,6 +165,7 @@ export function WorkersTab({ s }: { s: GameState }) {
           </button>
         </span>
       </div>
+      {shown && <WorkerInfo key={shown.id} s={s} w={shown} onClose={() => setInfo(null)} />}
     </div>
   );
 }
