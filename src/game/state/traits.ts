@@ -30,7 +30,7 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   swift: { id: 'swift', text: 'Ходит на 20% быстрее', good: true, not: 'slow' },
   slow: { id: 'slow', text: 'Ходит на 20% медленнее', good: false, not: 'swift' },
   steady: { id: 'steady', text: 'Вдвое реже портит сложные изделия', good: true },
-  careless: { id: 'careless', text: 'Вдвое чаще перебивает лезвие при наклёпе', good: false },
+  careless: { id: 'careless', text: 'Ножи и топоры у него вдвое чаще выходят на сорт хуже', good: false },
   quickLearner: { id: 'quickLearner', text: 'Набирает опыт на 25% быстрее', good: true, not: 'slowLearner' },
   slowLearner: { id: 'slowLearner', text: 'Набирает опыт на 25% медленнее', good: false, not: 'quickLearner' },
   draftsman: { id: 'draftsman', text: 'Чертит на 25% быстрее', good: true },
