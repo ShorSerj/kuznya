@@ -49,7 +49,7 @@ function Stats({ s }: { s: GameState }) {
           {s.workers.map((w) => (
             <tr key={w.id}>
               <td>{w.name}</td>
-              <td>навык ковки {w.level}</td>
+              <td>уровень {w.level}</td>
             </tr>
           ))}
         </tbody>
@@ -97,7 +97,7 @@ function Help() {
       <table className="tb-table">
         <tbody>
           <tr><td>P</td><td>пауза</td></tr>
-          <tr><td>1–5</td><td>разделы нижней панели</td></tr>
+          <tr><td>1–6</td><td>разделы нижней панели</td></tr>
           <tr><td>Q / E</td><td>повернуть оборудование при стройке</td></tr>
           <tr><td>Esc</td><td>закрыть окно, выйти из стройки</td></tr>
         </tbody>

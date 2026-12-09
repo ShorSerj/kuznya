@@ -5,7 +5,7 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { BIN_CAP, CHEST_CAP, GENERAL_STORAGE, ITEMS, MATERIALS, REFUND, STATION_DEFS, UPGRADES } from '../../game/data';
+import { BIN_CAP, CHEST_CAP, GENERAL_STORAGE, MAX_WORKERS, ITEMS, MATERIALS, REFUND, STATION_DEFS, UPGRADES } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
 import { buyUpgrade, knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
 import type { GameState } from '../../game/state';
@@ -45,7 +45,6 @@ const GROUPS: { name: string; entries: Entry[] }[] = [
 
 const HINT = 'Нажмите на предмет снизу, чтобы выбрать его.';
 const APPRENTICE = UPGRADES.find((u) => u.id === 'apprentice')!;
-const MAX_WORKERS = 3;
 
 // the open tab outlives the window, so reopening it lands where you left
 let lastTab: Tab = 'tools';

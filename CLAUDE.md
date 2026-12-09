@@ -26,6 +26,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     newgame.ts            newGame(), default layout, makeWorker
     inventory.ts          inventory keys (`item@quality`), stock (storages + chests), count, add/take, putInChest, event log
     rules.ts              formulas: mastery, quality, step time, unlock checks, xp
+    workers.ts            worker stats (speed, smithing, carpentry 1..STAT_MAX), walkFactor/workFactor, wages (totalWage), HIRES
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
@@ -50,7 +51,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   strike.ts               onStrike/emitStrike: mini-game strikes -> sparks at the anvil
   palette.ts              PAL colours and seeded() PRNG shared by the models
 src/ui/                   React
-  App.tsx                 full-screen layout (top bar, scene, bottom dock), hotkeys (P pause, Q/E rotate, 1-5 sections, Esc)
+  App.tsx                 full-screen layout (top bar, scene, bottom dock), hotkeys (P pause, Q/E rotate, 1-6 sections, Esc)
   TopBar.tsx              top toolbar: pause/speed, clock, day | stats, coins, ideas (lightbulb), materials | bug report, help, settings
   TopMenus.tsx            drop-down panels of those buttons (stats, bug report link, help, settings: sound, restart)
   topIcons.ts             pixel icons of the toolbar
@@ -65,8 +66,9 @@ src/ui/                   React
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
-  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
-  stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL
+  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
+  stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait() for worker cards
+  workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty)
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
 .github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
@@ -122,6 +124,18 @@ Picker over the screen: the offers waiting for an answer, «Взять» or ×. 
 «Информация о предмете» (inputs → arrow → card with name, price, picture; an input that is made here, like an ingot, opens
 its own recipe; ⚒ opens the process card).
 
+«Работники» (`panels/WorkersTab.tsx`, 6th dock icon) is a centred window of fixed size: tab «Кузнец», a cards/list toggle,
+three columns by the work a smith takes (only «Все задачи» is live; «Только заказы торговцев» and «Торговые маршруты» are
+greyed «скоро» until work can be assigned), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
+A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIALTIES, only `smith` so far), portrait (the
+scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
+A click selects the smith in the scene. Stats change the rules (`state/workers.ts`): stat 2 (`STAT_BASE`) is the baseline;
+speed ±10% walking per point (`movement.ts` advance), smithing −8% time per point at forge/anvil, carpentry at the workbench
+(`rules.ts` stepTime takes the worker). Each smith has his own `wage` (player 0); `sim.ts` payWages pays `totalWage`.
+Hires come in `HIRES` order with fixed stats and wages; hiring is `buyUpgrade('apprentice')` (also in Мастерская and Развитие).
+Planned next stages (Ser, 2026-12-10): worker info card (portrait, XP, per-material times), traits (buffs/debuffs) and
+choosing among candidates, work assignment columns + creation order, level-up stat points, satisfaction and settings.
+
 ## Where each mechanic lives
 
 | Mechanic | Rules (`src/game`) | UI / scene |
@@ -141,7 +155,8 @@ its own recipe; ⚒ opens the process card).
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `APPRENTICE_WAGE` | `store.ts` advance/speed/pause, `TopBar.tsx` |
+| Workers: stats, wages, hiring | `state/workers.ts` HIRES/walkFactor/workFactor/totalWage; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE; `actions.ts` buyUpgrade | `panels/WorkersTab.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
 | Scene (3D) | | `scene3d/*`; material colours `models.ts` MAT_COLOR, palette `palette.ts` |

@@ -85,6 +85,9 @@ export function smithModel(shirt: string): SmithRig {
   body.add(box(0.2, 0.2, 0.2, skin, 0, 0.87));
   body.add(box(0.22, 0.07, 0.22, mat(PAL.hair), 0, 1.06));
   body.add(box(0.16, 0.1, 0.06, mat(PAL.hair), 0, 0.86, 0.1));
+  // eyes and a nose (every smith is the same bearded man for now): barely seen from the scene camera, they give the worker portraits a face
+  for (const x of [-0.05, 0.05]) body.add(box(0.035, 0.03, 0.02, mat(PAL.outline), x, 1.0, 0.1));
+  body.add(box(0.04, 0.045, 0.04, mat(PAL.skinDark), 0, 0.955, 0.11));
   const armL = limb(mat(shirt), 0.1, 0.36, -0.24, 0.82);
   const armR = limb(mat(shirt), 0.1, 0.36, 0.24, 0.82);
   armL.add(box(0.09, 0.08, 0.09, skin, 0, -0.42));

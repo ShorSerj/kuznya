@@ -1,6 +1,7 @@
 // The workshop in 3D (Three.js): the game state drawn as low-poly models.
 // Its frame loop drives tick().
 
+import { shirtOf } from './palette';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -15,8 +16,6 @@ import { roomModel } from './room';
 import { Smith3D, stationCentre, stationOf } from './smith3d';
 import { syncStations, type View } from './stations3d';
 
-const SHIRT_PLAYER = '#9c4a24';
-const SHIRT_HIRED = '#5f6b3a';
 
 export function createScene3D(host: HTMLElement) {
   // fills its host and follows its size
@@ -146,7 +145,7 @@ export function createScene3D(host: HTMLElement) {
     for (const w of s.workers) {
       let sm = smiths.get(w.id);
       if (!sm) {
-        sm = new Smith3D(w.id, w.isPlayer ? SHIRT_PLAYER : SHIRT_HIRED);
+        sm = new Smith3D(w.id, shirtOf(w.isPlayer));
         smiths.set(w.id, sm);
         actors.add(sm.rig.root);
       }

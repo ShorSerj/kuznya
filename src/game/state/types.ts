@@ -25,12 +25,25 @@ export interface Station {
 /** Side of a station where its work tile is: 0 below, 1 left, 2 above, 3 right (clockwise). */
 export type Rot = 0 | 1 | 2 | 3;
 
+export interface WorkerStats {
+  /** Walking speed. */
+  speed: number;
+  /** Work at the forge and the anvil. */
+  smithing: number;
+  /** Work at the workbench. */
+  carpentry: number;
+}
+
 export interface Worker {
   id: number;
   name: string;
   isPlayer: boolean;
   level: number;
   xp: number;
+  /** 1..STAT_MAX each; see workers.ts for what they change. */
+  stats: WorkerStats;
+  /** Coins a day; 0 for the player. */
+  wage: number;
   x: number;
   y: number;
   state: WorkerState;

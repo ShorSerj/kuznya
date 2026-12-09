@@ -6,7 +6,7 @@ import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
-  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom,
+  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor,
   type GameState,
 } from './state';
 
@@ -879,5 +879,70 @@ describe('storage window: type and restocking', () => {
     expect(retypeBlocker(s, crate.uid, 'tin')).not.toBeNull();
     s.unlocked.push('copper_ingot', 'bronze_ingot');
     expect(retypeBin(s, crate.uid, 'tin')).toBe(true);
+  });
+});
+
+describe('worker stats and wages', () => {
+  it('new smiths come with stats and their own wage', () => {
+    const s = newGame();
+    s.coins = 300;
+    buyUpgrade(s, 'apprentice');
+    buyUpgrade(s, 'apprentice');
+    const [me, a, b] = s.workers;
+    expect(me.stats).toEqual({ speed: 2, smithing: 2, carpentry: 2 });
+    expect(me.wage).toBe(0);
+    expect(a.name).not.toBe(b.name);
+    expect(totalWage(s.workers)).toBe(a.wage + b.wage);
+    expect(buyUpgrade(s, 'apprentice')).toBe(false); // three smiths at most
+  });
+
+  it('pays each smith his own wage', () => {
+    const s = newGame();
+    s.coins = 100;
+    buyUpgrade(s, 'apprentice');
+    s.workers[1].wage = 9;
+    run(s, 61);
+    expect(s.coins).toBe(-9);
+  });
+
+  it('smithing makes anvil work faster, carpentry the workbench', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    const r = RECIPE_BY_ID.knife;
+    const anvil = r.steps.findIndex((x) => x.forging);
+    const bench = r.steps.findIndex((x) => x.station === 'workbench');
+    const base = [stepTime(s, r, anvil, w), stepTime(s, r, bench, w)];
+    expect(base[0]).toBe(stepTime(s, r, anvil));
+    w.stats.smithing = 4;
+    expect(stepTime(s, r, anvil, w)).toBeLessThan(base[0]);
+    expect(stepTime(s, r, bench, w)).toBe(base[1]);
+    w.stats.carpentry = 1;
+    expect(stepTime(s, r, bench, w)).toBeGreaterThan(base[1]);
+  });
+
+  it('a faster walker covers more ground', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    expect(walkFactor(w)).toBe(1);
+    w.stats.speed = 4;
+    expect(walkFactor(w)).toBeGreaterThan(1);
+  });
+
+  it('old saves get stats and the old wage', () => {
+    const old = newGame();
+    old.coins = 200;
+    buyUpgrade(old, 'apprentice');
+    for (const w of old.workers) {
+      delete (w as Partial<typeof w>).stats;
+      delete (w as Partial<typeof w>).wage;
+    }
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    expect(s.workers[0].stats.speed).toBe(2);
+    expect(s.workers[0].wage).toBe(0);
+    expect(s.workers[1].wage).toBe(5);
+    expect(s.workers[1].stats).toBeDefined();
   });
 });

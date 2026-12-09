@@ -2,7 +2,7 @@
 // unlocking, upgrades, the end of the mini-game (orders are in orders.ts).
 
 import {
-  ITEMS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
+  ITEMS, MAX_WORKERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
 } from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
@@ -12,6 +12,7 @@ import { storageCap } from './layout';
 import { makeWorker } from './newgame';
 import { canBuy, canUnlock, scoreToQuality } from './rules';
 import type { GameState } from './types';
+import { HIRES } from './workers';
 
 export function buy(s: GameState, item: ItemId, n: number) {
   const price = SHOP[item];
@@ -186,12 +187,13 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
   const repeatable = id === 'apprentice';
   if (s.coins < u.cost || (!repeatable && s.upgrades.includes(id))) return false;
   if (u.after && !s.unlocked.includes(u.after)) return false;
-  if (id === 'apprentice' && s.workers.length >= 3) return false;
+  if (id === 'apprentice' && s.workers.length >= MAX_WORKERS) return false;
   s.coins -= u.cost;
   if (id === 'apprentice') {
-    const names = ['Тимофей', 'Ярослава', 'Прохор'];
-    const name = names[(s.workers.length - 1) % names.length];
-    const nw = makeWorker(s.nextId++, name, false, s.stations);
+    // the first hire not working here yet
+    const hire = HIRES.find((h) => !s.workers.some((w) => w.name === h.name)) ?? HIRES[0];
+    const name = hire.name;
+    const nw = makeWorker(s.nextId++, name, false, s.stations, hire.stats, hire.wage);
     Object.assign(nw, freeTile(s, nw));
     s.workers.push(nw);
     log(s, `${name} теперь работает в кузне.`);
