@@ -338,6 +338,8 @@ export const STAT_MAX = 5;
 export const HIRE_SLOTS = 3;
 export const HIRE_REFRESH_COST = 15;
 export const STAT_BASE = 2;
+/** A hired smith asks this much more a day with each new level. */
+export const WAGE_PER_LEVEL = 1;
 /** A recipe counts as mastered after this many good crafts. */
 export const MASTERY_CRAFTS = 5;
 /** ...or when the smith's skill is this far above the recipe level. */
