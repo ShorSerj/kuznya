@@ -29,6 +29,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     workers.ts            worker stats (speed, smithing, carpentry 1..STAT_MAX), walkFactor/workFactor, wages (totalWage), HIRES
     traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
     hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
+    work.ts               what shared work a smith takes (Worker.work: all/orders/stock, takesJob) and which first (Worker.pick, byPreference)
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
@@ -135,16 +136,19 @@ Picker over the screen: the offers waiting for an answer, «Взять» or ×. 
 its own recipe; ⚒ opens the process card).
 
 «Работники» (`panels/WorkersTab.tsx`, 6th dock icon) is a centred window of fixed size: tab «Кузнец», a cards/list toggle,
-three columns by the work a smith takes (only «Все задачи» is live; «Только заказы торговцев» and «Торговые маршруты» are
-greyed «скоро» until work can be assigned), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
+four columns by the work a smith takes (`Worker.work`): «Все задачи», «Изготовление для торговцев», «Изготовление на
+продажу», «Торговые маршруты» (greyed «скоро»); drag a card to another column to change it (`work.ts` setWorkMode), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
 A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIALTIES, only `smith` so far), portrait (the
 scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
 A click selects the smith in the scene and opens «Информация о работнике» (`WorkerInfo.tsx`, portalled into `.stage`,
 centred over the window, Esc closes only it): full-height portrait (`smithFull`), name with a pencil to rename
 (`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows show one value per material
 (copper, bronze ingots; wood): his average seconds per piece made of it (`rules.ts` materialTimes over statTime, smelting
-left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box («Изменить»,
-«Порядок создания») is a placeholder for stage 4. «Уволить» asks once more, then
+left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box: his work line (`WORK_TEXT`), «Изменить» opens
+the three choices above it; «Порядок создания» (`Worker.pick`: none / urgent orders first / dearest piece first).
+Rules (`state/work.ts`): `planOrder` tags every job it queues, ingots included, with `Job.forOrder`; `jobs.ts` stepWorker
+takes his own queue first, then shared jobs he `takesJob` (orders: forOrder set; stock: not set), sorted by `byPreference`
+(stable, queue order among equals). A job he holds already he finishes whatever the mode. «Уволить» asks once more, then
 `actions.ts` fireWorker: his job goes back to the shared queue from the start, inputs back to the stores (a finished piece
 he carried goes to the chests), his personal queue becomes everyone's; the player cannot be fired. Stats change the rules (`state/workers.ts`): stat 2 (`STAT_BASE`) is the baseline;
 speed ±10% walking per point (`movement.ts` advance), smithing −8% time per point at forge/anvil, carpentry at the workbench
@@ -156,7 +160,7 @@ on a new day in `sim.ts` payWages, or all three anew by «Обновить» for
 rollCandidate). Traits (`state/traits.ts`): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
 careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. The old
 `buyUpgrade('apprentice')` (fixed `HIRES`) is kept for old saves' lookups and tests but no longer shown.
-Planned next stages (Ser, 2026-12-10): work assignment columns + creation order, level-up stat points, satisfaction and settings.
+Planned next stage (Ser, 2026-12-10): level-up stat points, satisfaction and settings, «Взять управление на себя».
 
 ## Where each mechanic lives
 
@@ -177,7 +181,7 @@ Planned next stages (Ser, 2026-12-10): work assignment columns + creation order,
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Workers: stats, wages, hiring | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/hiring.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Workers: stats, wages, hiring | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |

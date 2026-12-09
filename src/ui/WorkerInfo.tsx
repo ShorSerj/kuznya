@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import {
-  TRAITS, activity, fireWorker, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
+  PICK_ORDERS, PICK_TEXT, TRAITS, WORK_MODES, WORK_TEXT, activity, fireWorker, setPickOrder, setWorkMode, type PickOrder, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtOf } from '../scene3d/palette';
@@ -87,6 +87,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   useEsc(onClose);
   const [naming, setNaming] = useState(false);
   const [sure, setSure] = useState(false);
+  const [picking, setPicking] = useState(false);
   const spec = SPECIALTIES.smith;
   const host = document.querySelector('.stage');
   const card = (
@@ -186,17 +187,39 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
           <div className="wi-job">
             <div className="wi-job-what">
               <PixelIcon icon={spec.icon} className="wi-job-icon" />
-              <div>
-                <div>Берёт любые задачи: по заказам торговцев и на продажу</div>
-                <button disabled title="Скоро: можно будет оставить ему только заказы">
+              <div className="wi-job-text">
+                <div>{WORK_TEXT[w.work ?? 'all']}</div>
+                <button onClick={() => setPicking(!picking)} aria-expanded={picking}>
                   Изменить
                 </button>
+                {picking && (
+                  <div className="wi-work-menu" role="menu">
+                    {WORK_MODES.map((m) => (
+                      <button
+                        key={m}
+                        role="menuitemradio"
+                        aria-checked={(w.work ?? 'all') === m}
+                        className={(w.work ?? 'all') === m ? 'active' : ''}
+                        onClick={() => {
+                          act((g) => setWorkMode(g, w.id, m));
+                          setPicking(false);
+                        }}
+                      >
+                        {WORK_TEXT[m]}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
             <label className="wi-order">
               Порядок создания:
-              <select disabled title="Скоро">
-                <option>Нет предпочтений</option>
+              <select value={w.pick ?? 'none'} onChange={(e) => act((g) => setPickOrder(g, w.id, e.target.value as PickOrder))}>
+                {PICK_ORDERS.map((p) => (
+                  <option key={p} value={p}>
+                    {PICK_TEXT[p]}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

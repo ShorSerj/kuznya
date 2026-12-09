@@ -11,18 +11,19 @@ import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext }
 import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece } from './orders';
+import { byPreference, takesJob } from './work';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (w.state === 'minigame') return;
   if (giveWay(s, w, dt)) return;
   let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (!job) {
-    // own queue first, then the shared one
+    // own queue first, then the shared one: only the kind of work he takes, in the order he prefers
     // a job whose materials are not in the store yet is skipped for now
     const ready = (j: Job) => j.workerId === null && hasInputs(s, RECIPE_BY_ID[j.recipeId]);
     job =
       s.jobs.find((j) => ready(j) && j.assignee === w.id) ??
-      s.jobs.find((j) => ready(j) && j.assignee === null && (w.isPlayer || !j.manual));
+      byPreference(s, w, s.jobs.filter((j) => ready(j) && j.assignee === null && (w.isPlayer || !j.manual) && takesJob(w, j)))[0];
     if (!job) {
       w.jobId = null;
       w.state = 'idle';

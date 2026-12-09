@@ -9,6 +9,7 @@ export * from './layout';
 export * from './bins';
 export * from './workers';
 export * from './traits';
+export * from './work';
 export { hireBlocker, hireCandidate, refreshCandidates } from './hiring';
 export { newGame } from './newgame';
 export * from './actions';

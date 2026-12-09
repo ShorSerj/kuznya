@@ -90,6 +90,8 @@ export function planOrder(s: GameState, o: Order): OrderPlan {
     if (s.jobs.length > before) s.jobs[s.jobs.length - 1].orderId = o.id;
     made += RECIPES.find((x) => x.output === o.item && s.unlocked.includes(x.id))!.qty;
   }
+  // every job queued here, ingots included, is work for this order
+  if (!failed) for (const j of s.jobs.slice(jobs.length)) j.forOrder = o.id;
   if (failed) {
     s.jobs = jobs;
     s.nextId = nextId;

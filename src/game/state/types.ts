@@ -35,6 +35,9 @@ export interface WorkerStats {
   carpentry: number;
 }
 
+export type WorkMode = 'all' | 'orders' | 'stock';
+export type PickOrder = 'none' | 'urgent' | 'pricey';
+
 export interface Worker {
   id: number;
   name: string;
@@ -47,6 +50,10 @@ export interface Worker {
   wage: number;
   /** Strengths and weaknesses (traits.ts); none for the player. */
   traits: TraitId[];
+  /** Which shared work he takes (work.ts): everything, only for orders, only for sale. */
+  work: WorkMode;
+  /** Which shared job he picks first when several are ready. */
+  pick: PickOrder;
   x: number;
   y: number;
   state: WorkerState;
@@ -89,6 +96,8 @@ export interface Job {
   carried: Record<string, number>;
   /** Taken order this piece is made for: it goes straight to that customer, not to the chest. */
   orderId?: number | null;
+  /** Taken order this job was queued for, intermediates (ingots) included: «only orders» smiths take these. */
+  forOrder?: number | null;
 }
 
 export type JobPhase = 'fetch' | 'work' | 'deliver';
