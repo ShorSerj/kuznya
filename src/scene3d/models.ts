@@ -153,6 +153,24 @@ export function draftingModel() {
   return g;
 }
 
+/** Quench barrel: oak staves, iron hoops, water or dark oil inside. */
+export function barrelModel(oil: boolean) {
+  const g = new THREE.Group();
+  const body = cyl(0.3, 0.27, 0.7, mat(PAL.wood), 12);
+  body.position.y = 0.35;
+  body.castShadow = true;
+  g.add(body);
+  for (const y of [0.12, 0.35, 0.6]) {
+    const hoop = cyl(0.305, 0.305, 0.04, IRON(), 12);
+    hoop.position.y = y;
+    g.add(hoop);
+  }
+  const top = cyl(0.27, 0.27, 0.01, mat(oil ? '#2e2414' : '#2f4a52', 0.15, 0), 12);
+  top.position.y = 0.66;
+  g.add(top);
+  return g;
+}
+
 const MAT_COLOR: Record<string, string> = {
   copper_ore: '#8a5a3c',
   coal: '#2b2522',

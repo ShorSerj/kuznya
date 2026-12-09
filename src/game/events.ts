@@ -4,6 +4,7 @@
 export type GameEvent =
   | { type: 'jobDone'; station: string; spoiled: boolean }
   | { type: 'coins'; amount: number }
+  | { type: 'quench'; cracked: boolean }
   | { type: 'levelUp' }
   | { type: 'unlock' }
   | { type: 'order' }

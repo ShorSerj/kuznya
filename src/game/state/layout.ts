@@ -108,7 +108,8 @@ export function removeBlocker(s: GameState, uid: number): string | null {
   const st = s.stations.find((x) => x.uid === uid);
   if (!st) return 'нет такого';
   if (stationBusy(s, uid)) return 'занято кузнецом';
-  if (st.kind !== 'bin' && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
+  // the barrel is optional: the smithy can work without one
+  if (st.kind !== 'bin' && st.kind !== 'barrel' && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
   return null;
 }
 

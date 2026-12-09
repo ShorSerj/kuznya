@@ -44,9 +44,10 @@ export class Particles {
     }
   }
 
-  smoke(x: number, y: number) {
+  /** Grey smoke; steam (from the quench barrel) is paler. */
+  smoke(x: number, y: number, color = 0x8a8178) {
     const s = 3 + Math.random() * 3;
-    const g = new Graphics().rect(-s / 2, -s / 2, s, s).fill(0x8a8178);
+    const g = new Graphics().rect(-s / 2, -s / 2, s, s).fill(color);
     g.position.set(x + (Math.random() - 0.5) * 8, y);
     g.alpha = 0;
     const max = 2.2 + Math.random();

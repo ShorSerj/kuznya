@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type { ItemId, StationKind } from '../game/data';
 import { count, footprint, storageCap, type GameState, type Rot, type Station } from '../game/state';
-import { anvilModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
+import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 
 export interface View {
@@ -29,6 +29,10 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       return ['workbench', () => ({ group: workbenchModel() })];
     case 'drafting':
       return ['drafting', () => ({ group: draftingModel() })];
+    case 'barrel': {
+      const oil = s.upgrades.includes('oil');
+      return [`barrel:${oil}`, () => ({ group: barrelModel(oil) })];
+    }
     case 'storage': {
       const stock = {
         ore: count(s, 'copper_ore'),

@@ -48,7 +48,7 @@ export function WorkTab({ s }: { s: GameState }) {
         const pending = r.output === null ? 0 : pendingOutput(s, r.output);
         const enough = hasMaterials(s, r);
         const stations = hasStations(s, r);
-        const lacking = r.steps.find((st) => !s.stations.some((x) => x.kind === st.station));
+        const lacking = r.steps.find((st) => !st.optional && !s.stations.some((x) => x.kind === st.station));
         const short = (Object.entries(r.inputs) as [ItemId, number][])
           .filter(([it, n]) => freeStock(s, it) < n)
           .map(([it, n]) => `${ITEMS[it].name.toLowerCase()} ${Math.max(0, freeStock(s, it))} из ${n}`)
