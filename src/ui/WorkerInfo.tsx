@@ -73,7 +73,7 @@ function StatRow({ s, w, st }: { s: GameState; w: Worker; st: StatId }) {
             {sec(avg)} с
             <span className="wi-tip">
               <strong>{ITEMS[item].name}</strong>
-              {VERB[st]} <b>{sec(avg)}\u00a0с.</b>
+              {VERB[st]} <b>{`${sec(avg)}\u00a0с.`}</b>
             </span>
           </span>
         );
