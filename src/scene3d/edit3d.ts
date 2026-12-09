@@ -93,10 +93,13 @@ el.addEventListener('pointerup', (e) => {
 });
 
 // ghost of the station being placed, with its footprint and work tiles
-const grid = new THREE.GridHelper(Math.max(GRID_W, GRID_H), Math.max(GRID_W, GRID_H), '#e8dcc8', '#e8dcc8');
-(grid.material as THREE.Material).transparent = true;
-(grid.material as THREE.Material).opacity = 0.1;
-grid.position.set(Math.max(GRID_W, GRID_H) / 2, 0.01, Math.max(GRID_W, GRID_H) / 2);
+// white grid over the floor (rows 1..GRID_H): tiles, and each tile split in four by dashed lines
+const grid = new THREE.Group();
+grid.add(
+  floorLines(1, new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.32, depthWrite: false })),
+  floorLines(0.5, new THREE.LineDashedMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, dashSize: 0.06, gapSize: 0.06, depthWrite: false })),
+);
+grid.position.y = 0.012;
 const ghost = new THREE.Group();
 const ghostMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.55, depthWrite: false });
 const padMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false });
@@ -104,7 +107,12 @@ const workMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.15, 
 const pad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), padMat);
 const work = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), workMat);
 const ghostModel = new THREE.Group();
-ghost.add(pad, work, ghostModel);
+// arrows on the work tiles, pointing the way the smith faces the station
+const arrows = new THREE.Group();
+const arrowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false });
+const arrowGeo = arrowGeometry();
+let arrowsKey = '';
+ghost.add(pad, work, arrows, ghostModel);
 scene.add(grid, ghost);
 let ghostKey = '';
 const drawGhost = (s: GameState) => {
@@ -128,7 +136,7 @@ const drawGhost = (s: GameState) => {
     if (!st) return;
     const f = footprint(st.kind, st.rot);
     ghost.visible = true;
-    ghostModel.visible = work.visible = false;
+    ghostModel.visible = work.visible = arrows.visible = false;
     padMat.color.set(stationBusy(s, st.uid) ? '#d0632b' : '#ff8a3d');
     pad.scale.set(f.w, 1, f.h);
     pad.position.set(st.x + f.w / 2, 0.02, st.y + f.h / 2);
@@ -139,10 +147,11 @@ const drawGhost = (s: GameState) => {
   const a = anchorTile(kind, hover.x, hover.y, rot);
   const f = footprint(kind, rot);
   const ok = canPlace(s, kind, a.x, a.y, ignore, rot);
-  const color = ok ? '#8a9a5b' : '#d0632b';
-  ghost.visible = ghostModel.visible = work.visible = true;
+  const color = ok ? '#6cc04a' : '#d0632b';
+  ghost.visible = ghostModel.visible = work.visible = arrows.visible = true;
   padMat.color.set(color);
   workMat.color.set(color);
+  workMat.opacity = 0.35;
   ghostMat.color.set(ok ? '#d8cbb4' : '#ff8070');
   pad.scale.set(f.w, 1, f.h);
   pad.position.set(a.x + f.w / 2, 0.02, a.y + f.h / 2);
@@ -154,6 +163,24 @@ const drawGhost = (s: GameState) => {
   ][rot];
   work.scale.set(f.w, 1, f.h);
   work.position.set(a.x + f.w / 2 + side[0] * (rot % 2 ? 1 : 0), 0.02, a.y + f.h / 2 + side[1] * (rot % 2 ? 0 : 1));
+  const wx = a.x + (rot === 1 ? -1 : rot === 3 ? f.w : 0);
+  const wy = a.y + (rot === 0 ? f.h : rot === 2 ? -1 : 0);
+  const ww = rot % 2 ? 1 : f.w;
+  const wh = rot % 2 ? f.h : 1;
+  const ak = `${wx}:${wy}:${ww}:${wh}:${rot}`;
+  if (ak !== arrowsKey) {
+    arrowsKey = ak;
+    arrows.clear();
+    for (let i = 0; i < ww * 2; i++)
+      for (let j = 0; j < wh * 2; j++) {
+        const m = new THREE.Mesh(arrowGeo, arrowMat);
+        m.position.set(wx + (i + 0.5) / 2, 0.025, wy + (j + 0.5) / 2);
+        // the shape points along +x; turn it to face the station (FACING in tiles: x right, y = z down)
+        const [dx, dy] = FACING[rot];
+        m.rotation.y = -Math.atan2(dy, dx);
+        arrows.add(m);
+      }
+  }
   const key = `${kind}:${item ?? ''}`;
   if (key !== ghostKey) {
     ghostKey = key;
@@ -175,4 +202,43 @@ const drawGhost = (s: GameState) => {
 };
 
   return drawGhost;
+}
+
+/** Which way a smith at the work tiles faces the station, by its turn (x, then z). */
+const FACING: [number, number][] = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+/** Flat arrow lying on the floor, pointing along +x, sized for a half tile. */
+function arrowGeometry() {
+  const c = 0.5;
+  const pts: [number, number][] = [
+    [0.34, 0],
+    [0, -0.28],
+    [0, -0.11],
+    [-0.32, -0.11],
+    [-0.32, 0.11],
+    [0, 0.11],
+    [0, 0.28],
+  ];
+  const shape = new THREE.Shape(pts.map(([u, v]) => new THREE.Vector2(u * c, v * c)));
+  // shape is in x/y; lay it on the floor (y up), so shape y becomes -z
+  return new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+}
+
+/** Lines over the floor every `step` tiles, x 0..GRID_W, z 1..GRID_H; dashed if the material is. */
+function floorLines(step: number, mat: THREE.LineBasicMaterial | THREE.LineDashedMaterial) {
+  const v: number[] = [];
+  // minor lines only between the major ones
+  const minor = step < 1;
+  for (let x = 0; x <= GRID_W + 1e-6; x += step) if (!minor || x % 1) v.push(x, 0, 1, x, 0, GRID_H);
+  for (let z = 1; z <= GRID_H + 1e-6; z += step) if (!minor || z % 1) v.push(0, 0, z, GRID_W, 0, z);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  const lines = new THREE.LineSegments(g, mat);
+  lines.computeLineDistances();
+  return lines;
 }

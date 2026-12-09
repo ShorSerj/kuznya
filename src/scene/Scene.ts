@@ -98,6 +98,30 @@ function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0) {
   return { x: hx - Math.floor((f.w - 1) / 2), y: hy - Math.floor((f.h - 1) / 2) };
 }
 
+/** Which way a smith at the work tiles faces the station, by its turn. */
+const FACING: [number, number][] = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+/** A flat white arrow in a cell of size c centred at (cx, cy), pointing along (dx, dy). */
+function arrow(g: Graphics, cx: number, cy: number, dx: number, dy: number, c: number) {
+  const shape: [number, number][] = [
+    [0.34, 0],
+    [0, -0.28],
+    [0, -0.11],
+    [-0.32, -0.11],
+    [-0.32, 0.11],
+    [0, 0.11],
+    [0, 0.28],
+  ];
+  // rotate (u, v) so +u points along (dx, dy)
+  const pts = shape.flatMap(([u, v]) => [cx + (u * dx - v * dy) * c, cy + (u * dy + v * dx) * c]);
+  g.poly(pts).fill({ color: 0xffffff, alpha: 0.8 });
+}
+
 /** The tiles a smith stands on, as a rectangle in tiles. */
 function workRect(kind: StationKind, x: number, y: number, rot: Rot = 0) {
   const f = footprint(kind, rot);
@@ -370,10 +394,16 @@ export async function createScene(host: HTMLElement) {
     // chests open on a click: show it with the cursor
     app.stage.cursor = m ? 'crosshair' : hover && stationAt(s, hover.x, hover.y)?.kind === 'chest' ? 'pointer' : 'default';
     if (!m) return;
-    // faint grid so tiles are easy to aim at
-    for (let x = 1; x < GRID_W; x++) ghostGrid.moveTo(x * TILE, TILE).lineTo(x * TILE, GRID_H * TILE);
-    for (let y = 1; y < GRID_H; y++) ghostGrid.moveTo(0, y * TILE).lineTo(GRID_W * TILE, y * TILE);
-    ghostGrid.stroke({ color: 0xe8dcc8, width: 1, alpha: 0.08 });
+    // white grid so tiles are easy to aim at: tiles, and each tile split in four by dashed lines
+    for (let x = 0; x <= GRID_W; x++) ghostGrid.moveTo(x * TILE, TILE).lineTo(x * TILE, GRID_H * TILE);
+    for (let y = 1; y <= GRID_H; y++) ghostGrid.moveTo(0, y * TILE).lineTo(GRID_W * TILE, y * TILE);
+    ghostGrid.stroke({ color: 0xffffff, width: 2, alpha: 0.32 });
+    const dash = TILE / 8;
+    for (let x = 0; x < GRID_W; x++)
+      for (let y = TILE; y < GRID_H * TILE; y += dash * 2) ghostGrid.moveTo((x + 0.5) * TILE, y).lineTo((x + 0.5) * TILE, y + dash);
+    for (let y = 1; y < GRID_H; y++)
+      for (let x = 0; x < GRID_W * TILE; x += dash * 2) ghostGrid.moveTo(x, (y + 0.5) * TILE).lineTo(x + dash, (y + 0.5) * TILE);
+    ghostGrid.stroke({ color: 0xffffff, width: 1, alpha: 0.2 });
     if (!hover) return;
 
     let kind: StationKind | null = null;
@@ -409,10 +439,14 @@ export async function createScene(host: HTMLElement) {
     const a = anchorTile(kind, hover.x, hover.y, rot);
     const f = footprint(kind, rot);
     const ok = canPlace(s, kind, a.x, a.y, ignore, rot);
-    const color = ok ? 0x8a9a5b : 0xd0632b;
+    const color = ok ? 0x6cc04a : 0xd0632b;
     ghostGrid.rect(a.x * TILE, a.y * TILE, f.w * TILE, f.h * TILE).fill({ color, alpha: 0.35 });
     const wr = workRect(kind, a.x, a.y, rot);
-    ghostGrid.rect(wr.x * TILE, wr.y * TILE, wr.w * TILE, wr.h * TILE).fill({ color, alpha: 0.12 });
+    ghostGrid.rect(wr.x * TILE, wr.y * TILE, wr.w * TILE, wr.h * TILE).fill({ color, alpha: 0.35 });
+    // arrows on the tiles the smith works from, pointing the way he faces the station
+    const [dx, dy] = FACING[rot];
+    for (let i = 0; i < wr.w * 2; i++)
+      for (let j = 0; j < wr.h * 2; j++) arrow(ghostGrid, (wr.x + (i + 0.5) / 2) * TILE, (wr.y + (j + 0.5) / 2) * TILE, dx, dy, TILE / 2);
     if (tex) {
       const b = baseAt(kind, a.x, a.y, rot);
       ghostSprite.texture = tex;

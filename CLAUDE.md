@@ -102,7 +102,9 @@ material storage). A tile shows the station's own 2D art (`stationThumbs.ts`) an
 with no price, unaffordable ones show the price in red. Hovering a tile shows a tooltip left of the panel (name, price,
 description). A click starts placing it and the panel stays open: while it is open the scene's host shrinks beside it
 (CSS `:has(.window-build)`; 2D `Scene.ts` follows host size with a ResizeObserver). While placing, `RotateKeys.tsx` shows
-Q/E keycaps over the pointer (`App.tsx`).
+Q/E keycaps over the pointer (`App.tsx`). Placement mode in both scenes draws a white grid (solid tile lines, dashed
+half-tile lines), the footprint and work tiles in green (red where it cannot go) and white arrows on the work tiles that
+point the way the smith faces the station (`FACING` in `Scene.ts` drawGhost and `edit3d.ts`).
 «Работники» hires an apprentice (`buyUpgrade('apprentice')`, also in «Развитие»). The footer keeps «Переставить» and
 «Разобрать» (the list of equipment replaces the tiles until «Назад к покупке»).
 
