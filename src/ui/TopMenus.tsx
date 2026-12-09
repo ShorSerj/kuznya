@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { isMuted, onMuteChange, setMuted } from '../audio/sound';
 import { DAY_SECONDS, ITEMS, MASTERY_CRAFTS, RECIPES } from '../game/data';
 import { chestCount, newGame, resetSave, type GameState } from '../game/state';
-import { getView, replaceState, setView } from '../game/store';
+import { replaceState } from '../game/store';
 
 export type Menu = 'stats' | 'bug' | 'help' | 'settings';
 
@@ -108,7 +108,6 @@ function Help() {
 
 function Settings({ onClose }: { onClose: () => void }) {
   const muted = useSyncExternalStore(onMuteChange, isMuted);
-  const view = getView();
   const restart = () => {
     if (!window.confirm('Начать заново? Прогресс будет удалён.')) return;
     resetSave();
@@ -120,10 +119,6 @@ function Settings({ onClose }: { onClose: () => void }) {
       <label className="toggle">
         <input type="checkbox" checked={!muted} onChange={(e) => setMuted(!e.target.checked)} />
         Звук
-      </label>
-      <label className="toggle" title="Пробный 3D-вид мастерской">
-        <input type="checkbox" checked={view === '3d'} onChange={(e) => setView(e.target.checked ? '3d' : '2d')} />
-        3D-вид (пробный)
       </label>
       <button className="small" onClick={restart}>
         Начать заново

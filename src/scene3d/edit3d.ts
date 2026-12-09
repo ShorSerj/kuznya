@@ -7,7 +7,7 @@ import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type G
 import { act, getMode, getState, openStore, opensWindow, select, setMode } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
 
-/** Top-left tile for a station held centred under the cursor tile (same as in 2D). */
+/** Top-left tile for a station held centred under the cursor tile. */
 function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0) {
   const f = footprint(kind, rot);
   return { x: hx - Math.floor((f.w - 1) / 2), y: hy - Math.floor((f.h - 1) / 2) };

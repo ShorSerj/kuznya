@@ -1,0 +1,41 @@
+// Muted colours shared by the models (the old pixel-art palette) and a seeded PRNG
+// so random details (stones, logs) come out the same on every load.
+
+export const PAL = {
+  outline: '#1a1410',
+  skin: '#d9b38c',
+  skinDark: '#b48a66',
+  hair: '#4a2f1e',
+  leather: '#6b4a2b',
+  leatherDark: '#4f361f',
+  pants: '#3b3129',
+  boots: '#241c16',
+  metal: '#9aa0a6',
+  metalMid: '#6c7177',
+  metalDark: '#43474c',
+  wood: '#7a5532',
+  woodLight: '#93683f',
+  woodDark: '#4d3520',
+  ember: '#ff8a3d',
+  emberHot: '#ffd08a',
+  emberDeep: '#c4482a',
+  stone: '#6b645d',
+  stoneLight: '#7d756c',
+  stoneDark: '#48423d',
+  soot: '#2a2420',
+  copper: '#c7743c',
+  copperDark: '#8f4f26',
+  bronze: '#b08a3e',
+} as const;
+
+/** Small deterministic PRNG. */
+export function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

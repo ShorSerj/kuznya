@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { getOpenStore, getMode, getView, isPaused, openStore, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
+import { getOpenStore, getMode, isPaused, openStore, rotateMode, setMode, togglePause, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
-import { createScene } from '../scene/Scene';
+import { createScene3D } from '../scene3d/Scene3D';
 import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
 import { ForgeOverlay } from './ForgeOverlay';
@@ -11,34 +11,17 @@ import { TopBar } from './TopBar';
 export function App() {
   const s = useGame();
   const host = useRef<HTMLDivElement>(null);
-  const view = getView();
-  const [no3d, setNo3d] = useState(false);
+  const [noGl, setNoGl] = useState(false);
   const [section, setSection] = useState<Section | null>(null);
 
-  // one scene at a time; the 3D one is loaded only when asked for, so 2D stays light
   useEffect(() => {
-    let destroy: (() => void) | undefined;
-    let cancelled = false;
-    const made =
-      view === '3d'
-        ? import('../scene3d/Scene3D').then((m) => m.createScene3D(host.current!))
-        : createScene(host.current!);
-    made.then(
-      (d) => {
-        if (cancelled) d();
-        else destroy = d;
-      },
-      () => {
-        // no WebGL in this browser: back to 2D and say why
-        setNo3d(true);
-        setView('2d');
-      },
-    );
-    return () => {
-      cancelled = true;
-      destroy?.();
-    };
-  }, [view]);
+    try {
+      return createScene3D(host.current!);
+    } catch {
+      // no WebGL in this browser: the workshop cannot be drawn, say why
+      setNoGl(true);
+    }
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -89,10 +72,8 @@ export function App() {
             Пауза
           </button>
         )}
-        {no3d && view === '2d' && (
-          <div className="hint3d">3D-вид не запустился: браузер не дал WebGL. Показан 2D.</div>
-        )}
-        {view === '3d' && !modeText && !section && (
+        {noGl && <div className="hint3d">Мастерская не рисуется: браузер не дал WebGL. Включите аппаратное ускорение.</div>}
+        {!noGl && !modeText && !section && (
           <div className="hint3d">Левая кнопка — повернуть, колесо — приблизить, правая — сдвинуть</div>
         )}
         {modeText && (

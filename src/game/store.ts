@@ -140,39 +140,6 @@ export function advance(s: GameState, dt: number) {
   for (let i = 0; i < speed; i++) tick(s, dt);
 }
 
-// ---------- 2D / 3D view (UI state, remembered between visits) ----------
-
-export type ViewMode = '2d' | '3d';
-const VIEW_KEY = 'kuznya-view';
-
-/** ?3d or #3d in the address opens the 3D view; a preview build can make it the default. */
-function initialView(): ViewMode {
-  if (/[?&#]3d\b/.test(location.search + location.hash)) return '3d';
-  try {
-    const v = localStorage.getItem(VIEW_KEY);
-    if (v === '2d' || v === '3d') return v;
-  } catch {
-    /* no storage: use the default */
-  }
-  return import.meta.env.VITE_VIEW === '3d' ? '3d' : '2d';
-}
-
-let view: ViewMode = initialView();
-
-export function getView() {
-  return view;
-}
-
-export function setView(v: ViewMode) {
-  view = v;
-  try {
-    localStorage.setItem(VIEW_KEY, v);
-  } catch {
-    /* remembered for this visit only */
-  }
-  notify();
-}
-
 // ---------- assigning work to particular smiths (optional, off by default) ----------
 
 const ASSIGN_KEY = 'kuznya-assign';

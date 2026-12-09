@@ -1,5 +1,5 @@
-// Trial 3D view of the workshop (Three.js): the same game state and rules as the
-// 2D scene, drawn as low-poly models. Like the 2D scene, its loop drives tick().
+// The workshop in 3D (Three.js): the game state drawn as low-poly models.
+// Its frame loop drives tick().
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -8,8 +8,7 @@ import { GRID_H, GRID_W } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
 import { type Station } from '../game/state';
 import { advance, getMode, getSelected, getState, isPaused } from '../game/store';
-import { TILE } from '../scene/Scene';
-import { onStrike } from '../scene/fx';
+import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
 import { Effects3D } from './fx3d';
 import { roomModel } from './room';
@@ -21,8 +20,8 @@ const SHIRT_HIRED = '#5f6b3a';
 
 export function createScene3D(host: HTMLElement) {
   // fills its host and follows its size
-  const W = host.clientWidth || GRID_W * TILE;
-  const H = host.clientHeight || GRID_H * TILE;
+  const W = host.clientWidth || 960;
+  const H = host.clientHeight || 640;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.setSize(W, H);

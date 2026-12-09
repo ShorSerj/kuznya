@@ -4,9 +4,13 @@
 
 import * as THREE from 'three';
 import type { ItemId } from '../game/data';
-import { PAL, seeded } from '../scene/pixel';
-import { PALLET_SLOTS, RACK_SLOTS } from '../scene/storeArt';
+import { PAL, seeded } from './palette';
 import { box, cyl, itemColor, mat } from './models';
+
+/** How many ingots a pallet shows: two layers of 5 x 3, one per ingot up to a full storage. */
+export const PALLET_SLOTS = 30;
+/** How many log ends a rack shows when full: 4 rows of 4. */
+export const RACK_SLOTS = 16;
 
 /** Low pallet with ingots in rows of 5 x 3, two layers: one bar per ingot held. */
 export function palletModel(item: ItemId, n: number) {
