@@ -1,6 +1,6 @@
 // Window of a resource storage, opened by clicking it on the scene: which material it
 // holds (and switching that), how full it is, buying more right into it.
-// It stands top right like the chest window; every part keeps its size, so nothing jumps on a click.
+// It stands in the middle of the screen; every part keeps its size, so nothing jumps on a click.
 
 import { useState } from 'react';
 import { BIN_CAP, ITEMS, SHOP, type ItemId } from '../game/data';
