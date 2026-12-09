@@ -1,7 +1,7 @@
 # Кузня — notes for Claude
 
-Browser crafting/management game about a smithy, top-down view. Vite + TypeScript, PixiJS scene, React UI, Web Audio, Vitest.
-No external assets: pixel art and sounds are generated in code. Live: https://shorserj.github.io/kuznya/ (deploys on push to main).
+Browser crafting/management game about a smithy, top-down view. Vite + TypeScript, Three.js 3D scene, React UI, Web Audio, Vitest.
+No external assets: 3D models (from primitives), pixel icons and sounds are generated in code. Live: https://shorserj.github.io/kuznya/ (deploys on push to main).
 
 Read this map first and open only the files the task needs. Do not read `package-lock.json` or `docs/demo.gif`.
 
@@ -35,17 +35,11 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     save.ts               localStorage save/load + migrations of old saves
   movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
-  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, open chest, pause, speed ×1-3 via advance(), 2D/3D view); autosave every 5 s
+  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, open chest, pause, speed ×1-3 via advance()); autosave every 5 s
   events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
   state.test.ts           all rule tests
-src/scene/                PixiJS
-  Scene.ts                createScene(): room, stations, smiths (SmithSprite), lighting, build/move ghost and pointer input; its ticker calls tick()
-  art.ts                  pixel-art painters for every sprite
-  storeArt.ts             resource storages that show stock piece by piece: ingot pallet, wood rack; chest; icon textures for count tags
-  pixel.ts                Painter, palette (PAL), textures
-  fx.ts                   sparks/smoke particles, strike events from the mini-game
-src/scene3d/              trial 3D view (Three.js), loaded lazily when the player picks «Вид: 3D» (or ?3d / #3d)
-  Scene3D.ts              createScene3D(): renderer, orbit camera, lights, frame loop (calls tick() like Scene.ts)
+src/scene3d/              the workshop scene (Three.js), the only view (the 2D Pixi scene was removed)
+  Scene3D.ts              createScene3D(): renderer, orbit camera, lights, frame loop (calls tick()); App.tsx mounts it, no WebGL -> a notice
   stations3d.ts           station models in step with the state: rebuild on stock change, labels, forge lights
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths and chests, build/move ghost
   models.ts               low-poly station models from primitives, shared materials
@@ -53,24 +47,26 @@ src/scene3d/              trial 3D view (Three.js), loaded lazily when the playe
   room.ts                 floor, walls, window; the smith rig (limbs on pivots)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
+  strike.ts               onStrike/emitStrike: mini-game strikes -> sparks at the anvil
+  palette.ts              PAL colours and seeded() PRNG shared by the models
 src/ui/                   React
   App.tsx                 full-screen layout (top bar, scene, bottom dock), hotkeys (P pause, Q/E rotate, 1-5 sections, Esc)
   TopBar.tsx              top toolbar: pause/speed, clock, day | stats, coins, ideas (lightbulb), materials | bug report, help, settings
-  TopMenus.tsx            drop-down panels of those buttons (stats, bug report link, help, settings: sound, 3D view, restart)
+  TopMenus.tsx            drop-down panels of those buttons (stats, bug report link, help, settings: sound, restart)
   topIcons.ts             pixel icons of the toolbar
   ResourceBar.tsx         resource counters (Resource, Materials) used by the top bar
   PixelIcon.tsx           SVG pixel icons (resource strip, dock)
-  materialIcons.ts        pixel icons of materials and the chest (pure data, also used by both scenes for count tags) + iconSvg()
+  materialIcons.ts        pixel icons of materials and the chest (pure data, also used by the scene for count tags) + iconSvg()
   ProcessCard.tsx         small ⚒ button beside a product (Работа, Развитие) and the «Техпроцесс» card it opens
   ItemInfo.tsx            ItemTile: framed item picture, hover tooltip (name, inputs), click opens «Информация о предмете»
   orderArt.ts             pixel icons of goods (ITEM_ICONS = goods + materials), customer portraits, customer lines (customerOf)
   escape.ts               useEsc: Esc closes only the topmost card over the screen (process card, item info, order picker)
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
-  ChestWindow.tsx         a chest's contents (opened by clicking a chest in either scene), sell from it
+  ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
-  stationThumbs.ts        «Мастерская» tile pictures: the 2D scene's pixel art painted once into data URLs
+  stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
 .github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
@@ -97,8 +93,7 @@ kind) keeps them in `Station.goods`. `s.inv` holds materials only; `stock(s)` me
 so selling and orders take goods out of the chests on their own (`add` puts goods in the first chest with room, takes from the last).
 A smith carries a finished piece to the nearest chest with room (`jobs.ts` dropFor -> finishJob putInChest). Goods room is shared:
 `storageCap` for a good = chests × `CHEST_CAP`, and `hasRoom` counts all goods plus queued goods. A chest with goods, or the last one,
-cannot be taken down. Clicking a chest or a resource storage (2D `Scene.ts` pointertap, 3D `edit3d.ts` chestUnder, both via
-`store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` or `BinWindow` top right (same place). New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
+cannot be taken down. Clicking a chest or a resource storage (`edit3d.ts` chestUnder via `store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` or `BinWindow` top right (same place). New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
 
 Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real copper/bronze smithy: `heat(n)` at the forge,
 `forge()` on the anvil (quality decided), `cool` in the water barrel (`optional`; without a barrel the next step waits `AIR_COOL`
@@ -108,13 +103,13 @@ not hardened by quenching: real quench and temper come with steel. Every step ha
 «Мастерская» (`panels/BuildTab.tsx`) is laid out like a shop: a tall window on the right, six tabs (Инструменты, Магазин,
 Декор, Освещение, Лестница, Работники; the middle four say «скоро»), a fixed-height hint box (a card with the chosen item's
 picture, size and price while it is placed), then tiles grouped by trade (`GROUPS`: Обработка металла, Столярное дело, Разработка, Хранение with one tile per
-material storage). A tile shows the station's own 2D art (`stationThumbs.ts`) and its price; unknown materials are greyed
+material storage). A tile shows the station's own 3D model (`stationThumbs.ts`) and its price; unknown materials are greyed
 with no price, unaffordable ones show the price in red. Hovering a tile shows a tooltip left of the panel (name, price,
 description). A click starts placing it and the panel stays open: while it is open the scene's host shrinks beside it
-(CSS `:has(.window-build)`; 2D `Scene.ts` follows host size with a ResizeObserver).
-Placement mode in both scenes draws a white grid (solid tile lines, dashed
+(CSS `:has(.window-build)`; `Scene3D.ts` follows host size with a ResizeObserver).
+Placement mode draws a white grid (solid tile lines, dashed
 half-tile lines), the footprint and work tiles in green (red where it cannot go) and white arrows on the work tiles that
-point the way the smith faces the station (`FACING` in `Scene.ts` drawGhost and `edit3d.ts`).
+point the way the smith faces the station (`edit3d.ts`).
 «Работники» hires an apprentice (`buyUpgrade('apprentice')`, also in «Развитие»). The footer keeps «Переставить» and
 «Разобрать» (the list of equipment replaces the tiles until «Назад к покупке»).
 
@@ -131,26 +126,25 @@ its own recipe; ⚒ opens the process card).
 
 | Mechanic | Rules (`src/game`) | UI / scene |
 |---|---|---|
-| Forging mini-game | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene/fx.ts` strikes |
+| Forging mini-game | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene3d/strike.ts` strikes |
 | Auto crafting, quality, xp, mastery | `rules.ts` stepTime/autoQuality/xpForNext; `jobs.ts` advanceStep/finishJob/gainXp | |
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
 | Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx` (slots, Picker), `ItemInfo.tsx`, `orderArt.ts`, Dock badge |
-| Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (TABS, GROUPS), `ui/stationThumbs.ts`, `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
-| Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openStore; 2D `storeArt.ts` chestArt; 3D `storeModels.ts` chestModel |
+| Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (TABS, GROUPS), `ui/stationThumbs.ts`, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
+| Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openStore; `storeModels.ts` chestModel |
 | Storage window (type, restock) | `state/bins.ts` BIN_KINDS/retypeBin/retypeBlocker/binRoom/restockBin/restockBlocker | `ui/BinWindow.tsx`, `store.ts` openStore/opensWindow |
 | Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP/GENERAL_STORAGE/STARTING_BINS; `rules.ts` knownMaterial; `layout.ts` storageCap/binStock/isStore/replaceGeneralStorage | `ResourceBar.tsx` (Materials), `materialIcons.ts`, `TopBar.tsx` |
-| Storage pictures, count tags | `layout.ts` binStock | 2D `storeArt.ts` + `Scene.ts` stationTex/countTag; 3D `storeModels.ts` + `stations3d.ts` (CSS2D `.tag3d`) |
+| Storage pictures, count tags | `layout.ts` binStock | `storeModels.ts` + `stations3d.ts` (CSS2D `.tag3d`) |
 | Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
-| Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `art.ts` barrelArt, `models.ts`, steam in `Scene.ts`/`Scene3D.ts` |
+| Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `models.ts` barrelModel, steam in `Scene3D.ts` |
 | Process card («Техпроцесс») | `process.ts` PROCESS; step `label`s in `data.ts` | `ui/ProcessCard.tsx` |
-| Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `art.ts` draftingArt, `models.ts` draftingModel |
+| Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `APPRENTICE_WAGE` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
-| 2D scene | | `scene/Scene.ts`, `art.ts` (sprites, BIN_COLORS), `pixel.ts` (PAL), `fx.ts` |
-| 3D scene | | `scene3d/*`; material colours `models.ts` MAT_COLOR |
+| Scene (3D) | | `scene3d/*`; material colours `models.ts` MAT_COLOR, palette `palette.ts` |
 | Sound | `events.ts` GameEvent + emit() | `audio/sound.ts` playEvent, wired in `main.tsx` |
 | Panels, hotkeys | | `panels/Dock.tsx` Section/ICONS/TITLES, `App.tsx` hotkeys, `TopMenus.tsx` |
 
@@ -159,14 +153,14 @@ its own recipe; ⚒ opens the process card).
 Each also needs a test in `state.test.ts` and, if saved state changes, a migration (last recipe).
 
 - **Add an item / material**: `data.ts` ItemId + ITEMS (+ SHOP, SHOP_AFTER; MATERIALS if it is stored raw). Colours for a raw
-  material: `art.ts` BIN_COLORS, `Scene.ts` LOAD_COLOR, `models.ts` MAT_COLOR; icon in `materialIcons.ts` (toolbar and storage tag).
+  material: `models.ts` MAT_COLOR; icon in `materialIcons.ts` (toolbar and storage tag).
 - **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps: `heat(n)`, `forge(t, label)`, for blades `cool` + `coldEdge(t)`, each with a `label`; plus a `process.ts` entry, level, unlockCost, after/requires,
   `study`/`desc` for the tree). WorkTab, GrowTab and orders pick it up from RECIPES.
 - **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
   Anything else (not a recipe) means a new branch in `jobs.ts` stepWorker and `activity()`.
 - **Add a station**: `data.ts` StationId (or StationKind if no recipe uses it) + STATION_DEFS (+ DEFAULT_LAYOUT);
-  `panels/BuildTab.tsx` GROUPS (pick its trade) + a case in `ui/stationThumbs.ts`; 2D sprite in `art.ts` + case in `Scene.ts` stationTex; 3D model in `models.ts` + case in
-  `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene.ts` and `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
+  `panels/BuildTab.tsx` GROUPS (pick its trade) + a case in `ui/stationThumbs.ts`; 3D model in `models.ts` + case in
+  `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
   A station the smithy can do without: `optional: true` on its step, and `layout.ts` removeBlocker lets the last one go. Old saves: add it to `s.stations` in `load()` only if the game cannot go on without it.
 - **Add an item that is not a material**: it is a good by itself (`isGood`): it goes to the chests, no storage to set up.
   Give it a pixel icon in `orderArt.ts` (ITEM_ICONS) and customer lines (LINES) if orders can ask for it (a test checks).
@@ -181,7 +175,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 
 ## Conventions
 
-- Rules live in `src/game` and never touch Pixi, React or the DOM (except `save.ts`/`store.ts` for localStorage). UI calls rules via `act((s) => ...)`.
+- Rules live in `src/game` and never touch Three.js, React or the DOM (except `save.ts`/`store.ts` for localStorage). UI calls rules via `act((s) => ...)`.
 - Every rule change gets a test in `state.test.ts`. Randomness goes through the `rng` parameter so tests are deterministic.
 - A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.

@@ -1,9 +1,9 @@
 // Low-poly models built from primitives: stations, room and smiths.
-// Muted palette of the 2D art; flat shading so faces read like cut stone and planks.
+// Muted palette (palette.ts); flat shading so faces read like cut stone and planks.
 
 import * as THREE from 'three';
 import type { ItemId } from '../game/data';
-import { PAL, seeded } from '../scene/pixel';
+import { PAL, seeded } from './palette';
 
 const mats = new Map<string, THREE.MeshStandardMaterial>();
 /** Shared flat-shaded material per colour (and roughness/metalness). */

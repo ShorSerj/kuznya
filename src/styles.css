@@ -275,7 +275,7 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
   background: radial-gradient(circle at 50% 45%, #6b4e34 0%, #4a3524 60%, #2e2118 100%);
 }
 .shop-tile:hover:not([aria-disabled='true']) { border-color: #c9a24a; }
-.shop-tile img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+.shop-tile img { width: 72px; height: 72px; object-fit: contain; pointer-events: none; }
 .shop-tile.smith img { width: 64px; height: 64px; }
 .shop-price {
   position: absolute; right: 4px; bottom: 2px; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 700;
@@ -300,7 +300,7 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
   position: relative; flex: none; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 45%, #6b4e34 0%, #4a3524 60%, #2e2118 100%);
 }
-.shop-chosen-pic img { width: 80px; height: 80px; object-fit: contain; image-rendering: pixelated; }
+.shop-chosen-pic img { width: 80px; height: 80px; object-fit: contain; }
 .shop-hint .shop-size { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; font-size: 12px; color: var(--text); background: rgba(20, 15, 12, 0.85); border-radius: 3px; }
 .shop-chosen-text { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .shop-hint .shop-chosen-text strong { font-size: 17px; font-weight: 700; color: var(--text); }

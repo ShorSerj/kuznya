@@ -1,7 +1,7 @@
 // The workshop room in 3D: stone floor, walls with a window, and a blocky smith figure.
 
 import * as THREE from 'three';
-import { PAL, seeded } from '../scene/pixel';
+import { PAL, seeded } from './palette';
 import { box, cyl, IRON_LIGHT, mat } from './models';
 
 
@@ -25,7 +25,7 @@ export function roomModel(w: number, h: number) {
   const base = box(w + 0.6, 0.2, h + 0.6, mat('#120d0a'), w / 2, -0.3, h / 2);
   g.add(base);
 
-  // back wall (top of the 2D view) with a window, left wall, low corner posts on the right
+  // back wall (far side, y = 0) with a window, left wall, low corner posts on the right
   const wall = mat('#54473b');
   const plank = mat(PAL.woodDark);
   const H = 2.4;

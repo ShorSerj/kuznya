@@ -1,5 +1,5 @@
 // Game state and all rules that change it. Pure TypeScript, no rendering:
-// the Pixi scene and the React UI both read this, and tests drive it directly.
+// the 3D scene and the React UI both read this, and tests drive it directly.
 // Import from '../game/state'; each file below holds one part of the rules.
 
 export * from './types';

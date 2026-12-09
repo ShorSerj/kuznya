@@ -13,7 +13,7 @@ import {
 } from '../game/minigame';
 import { finishMinigame, scoreToQuality, type Job, type Worker } from '../game/state';
 import { act, isPaused, togglePause } from '../game/store';
-import { emitStrike } from '../scene/fx';
+import { emitStrike } from '../scene3d/strike';
 import { playReheat, playStrike } from '../audio/sound';
 
 const LAST_TEXT = {
