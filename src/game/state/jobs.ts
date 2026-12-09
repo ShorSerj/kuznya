@@ -9,6 +9,7 @@ import { add, chestCount, chests, count, invKey, isGood, log, parseKey, putInChe
 import { isStore, standSpot } from './layout';
 import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext } from './rules';
 import type { GameState, Job, Rng, Station, Worker } from './types';
+import { deliverPiece } from './orders';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (w.state === 'minigame') return;
@@ -229,11 +230,17 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station
     return;
   }
   const q = job.quality ?? 1;
-  // into the chest he walked to; without one (cannot happen in play) wherever add() puts it
-  if (at?.kind === 'chest') putInChest(at, invKey(r.output, q), r.qty);
-  else add(s, invKey(r.output, q), r.qty);
   const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
-  log(s, `${w.name}: готово — ${r.name}${qText}, ${isGood(r.output) ? 'положил в сундук' : 'отнёс на склад'}.`);
+  // a piece made for an order goes to that customer; a poor one, or one whose order is gone, to the chest
+  if (job.orderId != null && deliverPiece(s, job.orderId, q, r.qty)) {
+    log(s, `${w.name}: готово — ${r.name}${qText}, отдал заказчику.`);
+  } else {
+    // into the chest he walked to; without one (cannot happen in play) wherever add() puts it
+    if (at?.kind === 'chest') putInChest(at, invKey(r.output, q), r.qty);
+    else add(s, invKey(r.output, q), r.qty);
+    const poor = job.orderId != null && s.orders.some((o) => o.id === job.orderId) ? ' Для заказа не годится.' : '';
+    log(s, `${w.name}: готово — ${r.name}${qText}, ${isGood(r.output) ? 'положил в сундук' : 'отнёс на склад'}.${poor}`);
+  }
   if (r.level > 0 && q >= 1) s.mastery[r.id] = (s.mastery[r.id] ?? 0) + 1;
   if (!s.crafted.includes(r.output)) {
     s.crafted.push(r.output);
