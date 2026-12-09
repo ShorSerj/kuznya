@@ -8,6 +8,7 @@ import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
 import { isStore, standSpot } from './layout';
 import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext } from './rules';
+import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece } from './orders';
 
@@ -70,7 +71,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   job.progress += dt;
   if (job.progress < stepTime(s, r, job.stepIndex, w)) return;
   if (step.forging && job.quality === null) {
-    if (!w.isPlayer && r.level > w.level && rng() < 0.3) job.spoiled = true;
+    if (!w.isPlayer && r.level > w.level && rng() < spoilChance(w)) job.spoiled = true;
     job.quality = autoQuality(w, r, rng);
   }
   if (step.cool) emit({ type: 'quench' });
@@ -84,7 +85,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
  */
 function hardenEdge(s: GameState, w: Worker, job: Job, r: RecipeDef, rng: Rng) {
   if (job.quality === null || job.spoiled) return;
-  const cracked = rng() < HARDEN_CRACK;
+  const cracked = rng() < HARDEN_CRACK * crackFactor(w);
   const q = job.quality;
   job.quality = (cracked ? Math.max(0, q - 1) : Math.min(4, q + 1)) as Quality;
   if (cracked) {
@@ -261,7 +262,7 @@ export function ideasWord(n: number) {
 }
 
 function gainXp(s: GameState, w: Worker, xp: number) {
-  w.xp += xp;
+  w.xp += Math.round(xp * xpFactor(w));
   while (w.xp >= xpForNext(w.level)) {
     w.xp -= xpForNext(w.level);
     w.level += 1;

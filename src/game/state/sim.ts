@@ -8,19 +8,22 @@ import { emit } from '../events';
 import { log } from './inventory';
 import { stepWorker } from './jobs';
 import type { GameState, Rng } from './types';
+import { fillCandidates } from './hiring';
 import { totalWage } from './workers';
 
 export function tick(s: GameState, dt: number, rng: Rng = Math.random) {
   s.time += dt;
-  payWages(s);
+  payWages(s, rng);
   updateOrders(s, rng);
   for (const w of s.workers) stepWorker(s, w, dt, rng);
 }
 
-function payWages(s: GameState) {
+function payWages(s: GameState, rng: Rng) {
   const day = Math.floor(s.time / DAY_SECONDS);
   if (day <= s.paidDays) return;
   s.paidDays = day;
+  // a new day: new people come asking for work where a slot stands empty
+  fillCandidates(s, rng);
   const wage = totalWage(s.workers);
   if (wage === 0) return;
   s.coins -= wage;

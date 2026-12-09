@@ -1,0 +1,101 @@
+// «Нанять кузнеца»: three people asking for work, each as a card with his traits (green frame a
+// strength, red a weakness, hover for the line), his wage and a button with his price. A hired
+// slot stands empty until the next day or «Обновить». Under the window a legend of the stats.
+
+import { createPortal } from 'react-dom';
+import { HIRE_REFRESH_COST, MAX_WORKERS } from '../game/data';
+import { TRAITS, hireBlocker, hireCandidate, refreshCandidates, type GameState, type TraitId } from '../game/state';
+import { act } from '../game/store';
+import { useEsc } from './escape';
+import { PixelIcon } from './PixelIcon';
+import { TRAIT_ICONS } from './traitIcons';
+import { WorkerCard } from './WorkerCard';
+import { STAT_ICONS } from './workerIcons';
+
+export function TraitTile({ t }: { t: TraitId }) {
+  const d = TRAITS[t];
+  return (
+    <span className={`trait ${d.good ? 'good' : 'bad'}`} title={d.text}>
+      <PixelIcon icon={TRAIT_ICONS[t]} className="trait-icon" />
+    </span>
+  );
+}
+
+const LEGEND = [
+  { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
+  { st: 'smithing', name: 'Кузнечное дело', text: 'время работы у горна и на наковальне.' },
+  { st: 'carpentry', name: 'Столярное дело', text: 'время работы за верстаком.' },
+] as const;
+
+export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }) {
+  useEsc(onClose);
+  const host = document.querySelector('.stage');
+  const full = s.workers.length >= MAX_WORKERS;
+  const win = (
+    <div className="hire-layer">
+      <div className="window window-hire" role="dialog" aria-label="Нанять кузнеца">
+        <div className="window-head">
+          <h2>Нанять кузнеца</h2>
+          <button className="small ghost" onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+        <div className="hire-body">
+          <div className="hire-slots">
+            {s.candidates.map((c, i) => {
+              if (!c) {
+                return (
+                  <div key={i} className="hire-slot">
+                    <div className="wcard empty" title="Здесь кто-нибудь появится завтра или после «Обновить»" />
+                  </div>
+                );
+              }
+              const why = hireBlocker(s, i);
+              return (
+                <div key={i} className="hire-slot">
+                  <WorkerCard p={c} title={c.name} />
+                  <div className="hire-traits">
+                    {c.traits.map((t) => (
+                      <TraitTile key={t} t={t} />
+                    ))}
+                  </div>
+                  <div className="hire-wage">
+                    Плата: <span className="coin-num">{c.wage}</span> <small>в день</small>
+                  </div>
+                  <button
+                    className={`hire-price${!full && s.coins < c.price ? ' poor' : ''}`}
+                    disabled={why !== null}
+                    title={why ?? `Нанять ${c.name} за ${c.price} монет`}
+                    onClick={() => act((g) => hireCandidate(g, i))}
+                  >
+                    <span className="coin-num">{c.price}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {full && <p className="hire-full">В кузне уже {MAX_WORKERS} работника: больше места нет.</p>}
+          <div className="hire-refresh">
+            <span>Обновить</span>
+            <button
+              disabled={s.coins < HIRE_REFRESH_COST}
+              title="Позвать трёх новых людей"
+              onClick={() => act((g) => refreshCandidates(g))}
+            >
+              <span className="coin-num">{HIRE_REFRESH_COST}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="hire-legend">
+        {LEGEND.map((l) => (
+          <div key={l.st}>
+            <PixelIcon icon={STAT_ICONS[l.st]} className="hire-legend-icon" />
+            <b>{l.name}</b> — {l.text}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  return host ? createPortal(win, host) : win;
+}

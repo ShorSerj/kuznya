@@ -1,20 +1,28 @@
 // «Работники»: every smith as a card (or a row in list view), in columns by the kind of work he
-// takes; a click opens «Информация о работнике» (WorkerInfo.tsx). Only the shared queue exists so far, so the other columns stand greyed until work can
-// be assigned. Footer: the day's wages for everyone and hiring. Sizes are fixed so nothing moves
-// when you click.
+// takes; a click opens «Информация о работнике» (WorkerInfo.tsx). Only the shared queue exists so
+// far, so the other columns stand greyed until work can be assigned. Footer: the day's wages for
+// everyone, and «Нанять» with its list of specialties, which opens the hiring window (HireWindow.tsx).
+// Sizes are fixed so nothing moves when you click.
 
 import { useState } from 'react';
-import { MAX_WORKERS, STAT_MAX, UPGRADES } from '../../game/data';
-import { activity, buyUpgrade, statOf, totalWage, type GameState, type StatId, type Worker } from '../../game/state';
-import { act, getSelected, select } from '../../game/store';
+import { activity, totalWage, type GameState, type Worker } from '../../game/state';
+import { getSelected, select } from '../../game/store';
 import { shirtOf } from '../../scene3d/palette';
-import { PixelIcon } from '../PixelIcon';
+import { HireWindow } from '../HireWindow';
 import { WorkerInfo } from '../WorkerInfo';
+import { STATS, StatPips, WorkerCard } from '../WorkerCard';
 import { smithPortrait } from '../stationThumbs';
-import { SPECIALTIES, STAT_ICONS, STAT_NAMES, type Specialty } from '../workerIcons';
+import type { Specialty } from '../workerIcons';
 
-const APPRENTICE = UPGRADES.find((u) => u.id === 'apprentice')!;
-const STATS: StatId[] = ['speed', 'smithing', 'carpentry'];
+/** «Нанять» opens this list of specialties; only the smith can be hired so far. */
+const HIRE_MENU: { name: string; spec?: Specialty }[] = [
+  { name: 'Кузнец', spec: 'smith' },
+  { name: 'Помощник' },
+  { name: 'Учёный' },
+  { name: 'Кассир' },
+  { name: 'Шахтёр' },
+  { name: 'Лесоруб' },
+];
 
 type View = 'grid' | 'list';
 
@@ -28,49 +36,8 @@ const COLUMNS: { id: string; name: string; soon?: string }[] = [
 // the view outlives the window
 let lastView: View = 'grid';
 
-const specOf = (_w: Worker): Specialty => 'smith';
-
-function Pips({ w, st }: { w: Worker; st: StatId }) {
-  const n = statOf(w, st);
-  return (
-    <span className="wstat" title={`${STAT_NAMES[st]}: ${n} из ${STAT_MAX}`}>
-      <PixelIcon icon={STAT_ICONS[st]} className="wstat-icon" />
-      <span className="pips">
-        {Array.from({ length: STAT_MAX }, (_, i) => (
-          <i key={i} className={i < n ? 'on' : ''} />
-        ))}
-      </span>
-    </span>
-  );
-}
-
 function tipOf(s: GameState, w: Worker) {
   return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее.`;
-}
-
-function Card({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
-  const spec = SPECIALTIES[specOf(w)];
-  return (
-    <button
-      className={`wcard${getSelected() === w.id ? ' selected' : ''}`}
-      title={tipOf(s, w)}
-      onClick={onOpen}
-    >
-      <span className="wcard-pic">
-        <img src={smithPortrait(shirtOf(w.isPlayer))} alt="" draggable={false} />
-      </span>
-      <span className="wcard-lvl" title={`Уровень ${w.level}`}>{w.level}</span>
-      <span className="wcard-spec" title={spec.name}>
-        <PixelIcon icon={spec.icon} className="wcard-spec-icon" />
-      </span>
-      <span className="wcard-name">{w.name}</span>
-      <span className="wcard-stats">
-        {STATS.map((st) => (
-          <Pips key={st} w={w} st={st} />
-        ))}
-      </span>
-    </button>
-  );
 }
 
 function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
@@ -87,7 +54,7 @@ function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) 
         </span>
         <span className="wrow-stats">
           {STATS.map((st) => (
-            <Pips key={st} w={w} st={st} />
+            <StatPips key={st} p={w} st={st} />
           ))}
         </span>
         <span className="wrow-act">{activity(s, w)}</span>
@@ -108,12 +75,8 @@ export function WorkersTab({ s }: { s: GameState }) {
     setInfo(id);
   };
   const shown = info === null ? undefined : s.workers.find((w) => w.id === info);
-  const full = s.workers.length >= MAX_WORKERS;
-  const poor = s.coins < APPRENTICE.cost;
-  const hireTip = full
-    ? `В кузне уже ${MAX_WORKERS} работника: больше места нет.`
-    : `Нанять подмастерье за ${APPRENTICE.cost} монет. ${APPRENTICE.desc}${poor ? ` Не хватает ${APPRENTICE.cost - s.coins} мон.` : ''}`;
-
+  const [menu, setMenu] = useState(false);
+  const [hiring, setHiring] = useState(false);
   return (
     <div className="workers">
       <div className="workers-top">
@@ -139,7 +102,7 @@ export function WorkersTab({ s }: { s: GameState }) {
                 {c.name} <span className="muted">({list.length})</span>
               </h4>
               <div className={`wcol-body ${view}`}>
-                {list.map((w) => (view === 'grid' ? <Card key={w.id} s={s} w={w} onOpen={() => open(w.id)} /> : <Row key={w.id} s={s} w={w} onOpen={() => open(w.id)} />))}
+                {list.map((w) => (view === 'grid' ? <WorkerCard key={w.id} p={w} title={tipOf(s, w)} selected={getSelected() === w.id} onClick={() => open(w.id)} /> : <Row key={w.id} s={s} w={w} onOpen={() => open(w.id)} />))}
                 {c.soon && <p className="wcol-soon">скоро</p>}
               </div>
             </section>
@@ -155,16 +118,33 @@ export function WorkersTab({ s }: { s: GameState }) {
           <button disabled title="Скоро">
             Настройки
           </button>
-          <button
-            className={`primary${poor && !full ? ' poor' : ''}`}
-            disabled={full || poor}
-            title={hireTip}
-            onClick={() => act((g) => buyUpgrade(g, 'apprentice'))}
-          >
-            Нанять {!full && <span className="coin-num">{APPRENTICE.cost}</span>}
-          </button>
+          <span className="hire-wrap">
+            {menu && (
+              <div className="hire-menu" role="menu">
+                {HIRE_MENU.map((m) => (
+                  <button
+                    key={m.name}
+                    role="menuitem"
+                    disabled={!m.spec}
+                    title={m.spec ? undefined : 'Скоро'}
+                    onClick={() => {
+                      setMenu(false);
+                      setHiring(true);
+                    }}
+                  >
+                    {m.name}
+                    {m.spec && <span className="hire-count"> ({s.workers.length})</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button className={menu ? 'primary' : ''} onClick={() => setMenu(!menu)} aria-expanded={menu}>
+              Нанять
+            </button>
+          </span>
         </span>
       </div>
+      {hiring && <HireWindow s={s} onClose={() => setHiring(false)} />}
       {shown && <WorkerInfo key={shown.id} s={s} w={shown} onClose={() => setInfo(null)} />}
     </div>
   );

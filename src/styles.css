@@ -552,7 +552,7 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-tip b { color: var(--text); }
 .wi-val:hover .wi-tip { display: block; }
 .wi-now { font-size: 13px; color: var(--muted); }
-.wi-traits { flex: 1; min-height: 0; }
+.wi-traits { flex: 1; min-height: 0; overflow-y: auto; }
 .wi-traits h4 { margin: 0 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; }
 .wi-traits p { margin: 0; }
 .wi-job { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #4a3d30; background: rgba(14, 11, 9, 0.5); }
@@ -561,3 +561,50 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-job-icon { width: 40px; height: 40px; flex: none; }
 .wi-order { display: flex; flex-direction: column; gap: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; }
 .wi-order select { min-width: 200px; padding: 5px; font: inherit; color: var(--muted); background: #1a1511; border: 1px solid #4a3d30; }
+
+/* «Нанять»: the list of specialties pops up above the button */
+.hire-wrap { position: relative; }
+.hire-wrap > button { min-width: 130px; }
+.hire-menu {
+  position: absolute; right: 0; bottom: calc(100% + 10px); z-index: 6; width: 220px; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+  background: #1d1814; border: 2px solid #5a4936; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+}
+.hire-menu::after {
+  content: ''; position: absolute; right: 50px; bottom: -10px; border: 9px solid transparent; border-bottom: 0; border-top-color: #5a4936;
+}
+.hire-menu button { font-family: Georgia, 'Times New Roman', serif; font-size: 16px; padding: 7px 10px; background: #2a221b; border-color: #5a4936; border-radius: 2px; }
+.hire-menu button:disabled { color: #6a5d4e; opacity: 1; background: #1f1a15; }
+.hire-count { color: var(--muted); }
+
+/* «Нанять кузнеца»: centred over everything, a legend of the stats under it */
+.hire-layer {
+  position: absolute; z-index: 16; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - 30px));
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.stage .window-hire { position: relative; left: auto; bottom: auto; width: 620px; max-height: none; }
+.window-hire .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; color: var(--text); }
+.hire-body { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.hire-slots { display: flex; justify-content: center; gap: 36px; padding: 18px 20px 16px; background: rgba(14, 11, 9, 0.6); border: 1px solid #3a2f25; }
+.hire-slot { width: 130px; height: 290px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.wcard.empty { background: linear-gradient(#2e261e, #221c16); border-color: #3e3328; }
+.hire-traits { height: 46px; display: flex; gap: 8px; }
+.trait { width: 44px; height: 44px; display: grid; place-items: center; background: #1d1814; border: 2px solid; cursor: default; }
+.trait.good { border-color: #4e7a34; background: #1e2a17; }
+.trait.bad { border-color: #8a2e20; background: #2e1712; }
+.trait-icon { width: 30px; height: 30px; }
+.hire-wage { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; }
+.hire-wage small { color: var(--muted); font-size: 11px; }
+.hire-price { min-width: 110px; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; }
+.hire-price.poor .coin-num { color: #d0632b; }
+.hire-full { margin: 0; color: var(--muted); font-size: 13px; }
+.hire-refresh { display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; }
+.hire-refresh button { min-width: 110px; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; }
+.hire-legend {
+  width: 620px; padding: 8px 12px; font-size: 13px; line-height: 1.6; color: var(--muted);
+  background: rgba(20, 40, 44, 0.92); border: 1px solid #2e5258;
+}
+.hire-legend b { color: var(--text); font-weight: 600; }
+.hire-legend-icon { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; filter: invert(0.85) sepia(0.3); }
+
+/* traits on the worker info card */
+.wi-trait { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; }

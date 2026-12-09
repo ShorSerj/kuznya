@@ -27,6 +27,8 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     inventory.ts          inventory keys (`item@quality`), stock (storages + chests), count, add/take, putInChest, event log
     rules.ts              formulas: mastery, quality, step time, unlock checks, xp
     workers.ts            worker stats (speed, smithing, carpentry 1..STAT_MAX), walkFactor/workFactor, wages (totalWage), HIRES
+    traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
+    hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
@@ -66,6 +68,9 @@ src/ui/                   React
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
+  WorkerCard.tsx          the worker card (level, specialty badge, portrait, name, stat pips) for workers and candidates
+  HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile
+  traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
@@ -113,7 +118,7 @@ description). A click starts placing it and the panel stays open: while it is op
 Placement mode draws a white grid (solid tile lines, dashed
 half-tile lines), the footprint and work tiles in green (red where it cannot go) and white arrows on the work tiles that
 point the way the smith faces the station (`edit3d.ts`).
-«Работники» hires an apprentice (`buyUpgrade('apprentice')`, also in «Развитие»). The footer keeps «Переставить» and
+«Работники» only points to the «Работники» section, where hiring is. The footer keeps «Переставить» and
 «Разобрать» (the list of equipment replaces the tiles until «Назад к покупке»).
 
 «Заказы торговцев» (`panels/OrdersTab.tsx`) shows `MAX_TAKEN_ORDERS` slots of one fixed height. A taken order is a row:
@@ -138,15 +143,20 @@ A click selects the smith in the scene and opens «Информация о ра�
 centred over the window, Esc closes only it): full-height portrait (`smithFull`), name with a pencil to rename
 (`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows show one value per material
 (copper, bronze ingots; wood): his average seconds per piece made of it (`rules.ts` materialTimes over statTime, smelting
-left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). «Особенности» (traits)
-and the work box («Изменить», «Порядок создания») are placeholders for stages 3–4. «Уволить» asks once more, then
+left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). Under it his traits (tile + line). The work box («Изменить»,
+«Порядок создания») is a placeholder for stage 4. «Уволить» asks once more, then
 `actions.ts` fireWorker: his job goes back to the shared queue from the start, inputs back to the stores (a finished piece
 he carried goes to the chests), his personal queue becomes everyone's; the player cannot be fired. Stats change the rules (`state/workers.ts`): stat 2 (`STAT_BASE`) is the baseline;
 speed ±10% walking per point (`movement.ts` advance), smithing −8% time per point at forge/anvil, carpentry at the workbench
 (`rules.ts` stepTime takes the worker). Each smith has his own `wage` (player 0); `sim.ts` payWages pays `totalWage`.
-Hires come in `HIRES` order with fixed stats and wages; hiring is `buyUpgrade('apprentice')` (also in Мастерская and Развитие).
-Planned next stages (Ser, 2026-12-10): traits (buffs/debuffs) and
-choosing among candidates, work assignment columns + creation order, level-up stat points, satisfaction and settings.
+Hiring (Ser's sample): «Нанять» pops a list of specialties above it (Кузнец (N) live; Помощник, Учёный, Кассир, Шахтёр,
+Лесоруб greyed), Кузнец opens `HireWindow.tsx`: `GameState.candidates` holds `HIRE_SLOTS` people (null = hired from, refilled
+on a new day in `sim.ts` payWages, or all three anew by «Обновить» for `HIRE_REFRESH_COST`). A candidate has level 1–2, stats
+1–3, one or two traits (never a trait and its opposite), wage and price from his stats, level and traits (`hiring.ts`
+rollCandidate). Traits (`state/traits.ts`): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
+careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. The old
+`buyUpgrade('apprentice')` (fixed `HIRES`) is kept for old saves' lookups and tests but no longer shown.
+Planned next stages (Ser, 2026-12-10): work assignment columns + creation order, level-up stat points, satisfaction and settings.
 
 ## Where each mechanic lives
 
@@ -167,7 +177,7 @@ choosing among candidates, work assignment columns + creation order, level-up st
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Workers: stats, wages, hiring | `state/workers.ts` HIRES/walkFactor/workFactor/totalWage; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE; `actions.ts` buyUpgrade/fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Workers: stats, wages, hiring | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/hiring.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
@@ -196,6 +206,8 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   with an icon in `ResourceBar.tsx` ICONS (materials: `materialIcons.ts`).
 - **Add a panel**: component in `ui/panels/`, then in `Dock.tsx` the Section type, ICONS, TITLES and an `open === '<id>'` line in the
   window body. The hotkey comes free (`App.tsx` maps 1-N over SECTIONS); a custom size goes in `styles.css` `.window-<id>`.
+- **Add a worker trait**: `state/traits.ts` TraitId + TRAITS (text, good, `not` for its opposite) and a multiplier read where
+  the rule is; an icon in `ui/traitIcons.ts` TRAIT_ICONS. Candidates roll it on their own.
 - **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.
 - **Change the save format**: field in `types.ts`, default in `newgame.ts`, `??=` in `save.ts` load() inside `version === 1`
   (no version bump so far: bump `version` and SAVE_KEY only when a change cannot be migrated in place).

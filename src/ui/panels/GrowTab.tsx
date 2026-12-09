@@ -25,7 +25,8 @@ export function GrowTab({ s }: { s: GameState }) {
       ))}
 
       <h3>Улучшения</h3>
-      {UPGRADES.map((u) => {
+      {/* hiring moved to «Работники»: choosing among candidates */}
+      {UPGRADES.filter((u) => u.id !== 'apprentice').map((u) => {
         const owned = u.id !== 'apprentice' && s.upgrades.includes(u.id);
         const full = u.id === 'apprentice' && s.workers.length >= MAX_WORKERS;
         const early = u.after && !s.unlocked.includes(u.after) ? studyName(u.after) : null;

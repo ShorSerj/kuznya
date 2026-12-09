@@ -3,11 +3,12 @@
 // above or below makes him a little faster or slower at that kind of work.
 
 import { APPRENTICE_WAGE, STAT_BASE, type StationId } from '../data';
+import { draftFactor, walkTraitFactor } from './traits';
 import type { Worker, WorkerStats } from './types';
 
 export type StatId = keyof WorkerStats;
 
-/** Hired smiths in the order they come; stats and wage are theirs (candidates to choose from come later). */
+/** Smiths hired by the old «Нанять подмастерье» upgrade, in order; old saves look their stats up here. */
 export const HIRES: { name: string; stats: WorkerStats; wage: number }[] = [
   { name: 'Тимофей', stats: { speed: 2, smithing: 2, carpentry: 1 }, wage: APPRENTICE_WAGE },
   { name: 'Ярополк', stats: { speed: 3, smithing: 2, carpentry: 2 }, wage: APPRENTICE_WAGE + 1 },
@@ -16,9 +17,9 @@ export const HIRES: { name: string; stats: WorkerStats; wage: number }[] = [
 
 export const PLAYER_STATS: WorkerStats = { speed: 2, smithing: 2, carpentry: 2 };
 
-/** Walking speed multiplier: ±10% per point from the baseline. */
+/** Walking speed multiplier: ±10% per point from the baseline, times his trait (swift or slow). */
 export function walkFactor(w: Worker) {
-  return 1 + (statOf(w, 'speed') - STAT_BASE) * 0.1;
+  return (1 + (statOf(w, 'speed') - STAT_BASE) * 0.1) * walkTraitFactor(w);
 }
 
 /** Which stat a station's work uses; null when none does (drafting, the water barrel). */
@@ -30,12 +31,13 @@ export function statFor(station: StationId): StatId | null {
 
 /** Work time multiplier at a station: −8% per point above the baseline, +8% per point below. */
 export function workFactor(w: Worker | undefined, station: StationId) {
+  if (w && station === 'drafting') return draftFactor(w);
   const st = statFor(station);
   if (!w || !st) return 1;
   return 1 - (statOf(w, st) - STAT_BASE) * 0.08;
 }
 
-export function statOf(w: Worker, st: StatId) {
+export function statOf(w: { stats?: WorkerStats }, st: StatId) {
   return w.stats?.[st] ?? STAT_BASE;
 }
 

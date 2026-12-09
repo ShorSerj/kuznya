@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import type { ItemId, StationKind } from '../game/data';
 import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, storageModel, workbenchModel } from '../scene3d/models';
-import { SHIRT_HIRED } from '../scene3d/palette';
 import { smithModel } from '../scene3d/room';
 import { chestModel, palletModel, rackModel } from '../scene3d/storeModels';
 
@@ -95,14 +94,6 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false) 
   }
 }
 
-/** A hired smith, for the «Работники» tab of «Мастерская». */
-export function smithThumb() {
-  return url('smith', () => {
-    const rig = smithModel(SHIRT_HIRED);
-    rig.ring.visible = false;
-    return rig.root;
-  });
-}
 
 /** A smith from head to boots, facing us, for the worker info card. */
 export function smithFull(shirt: string) {

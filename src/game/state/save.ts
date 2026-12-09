@@ -1,6 +1,7 @@
 // Saving to localStorage and loading old saves (with migrations).
 
 import { APPRENTICE_WAGE, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
+import { fillCandidates } from './hiring';
 import { add } from './inventory';
 import { giveChest, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
@@ -55,7 +56,10 @@ export function load(): GameState {
           const hire = HIRES.find((h) => h.name === w.name);
           w.stats ??= { ...(w.isPlayer || !hire ? PLAYER_STATS : hire.stats) };
           w.wage ??= w.isPlayer ? 0 : APPRENTICE_WAGE;
+          w.traits ??= [];
         }
+        // saves from before choosing whom to hire: three people ask for work
+        if (!s.candidates) fillCandidates(s, Math.random);
         // saves from before chests: one chest, and the finished goods go into it
         giveChest(s);
         return s;

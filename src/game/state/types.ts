@@ -1,6 +1,7 @@
 // Shapes of the saved game state. No logic here.
 
 import type { ItemId, Quality, StationKind, UpgradeId } from '../data';
+import type { TraitId } from './traits';
 
 export type Rng = () => number;
 
@@ -44,6 +45,8 @@ export interface Worker {
   stats: WorkerStats;
   /** Coins a day; 0 for the player. */
   wage: number;
+  /** Strengths and weaknesses (traits.ts); none for the player. */
+  traits: TraitId[];
   x: number;
   y: number;
   state: WorkerState;
@@ -130,4 +133,16 @@ export interface GameState {
   nextId: number;
   paidDays: number;
   nextOrderAt: number;
+  /** People asking for work: three slots, null where one was hired (refills next day or on «Обновить»). */
+  candidates: (Candidate | null)[];
+}
+
+/** Someone who would come to work here: what he is like, what he asks a day and to sign on. */
+export interface Candidate {
+  name: string;
+  level: number;
+  stats: WorkerStats;
+  traits: TraitId[];
+  wage: number;
+  price: number;
 }
