@@ -67,7 +67,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   // the materials go into the forge or onto the anvil
   job.carried = {};
   job.progress += dt;
-  if (job.progress < stepTime(s, r, job.stepIndex)) return;
+  if (job.progress < stepTime(s, r, job.stepIndex, w)) return;
   if (step.forging && job.quality === null) {
     if (!w.isPlayer && r.level > w.level && rng() < 0.3) job.spoiled = true;
     job.quality = autoQuality(w, r, rng);
@@ -258,7 +258,7 @@ function gainXp(s: GameState, w: Worker, xp: number) {
   while (w.xp >= xpForNext(w.level)) {
     w.xp -= xpForNext(w.level);
     w.level += 1;
-    log(s, `${w.name}: навык ковки вырос до ${w.level}.`);
+    log(s, `${w.name}: уровень вырос до ${w.level}.`);
     emit({ type: 'levelUp' });
   }
 }

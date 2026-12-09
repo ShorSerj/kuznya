@@ -5,6 +5,7 @@ import {
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
+import { workFactor } from './workers';
 
 export function xpForNext(level: number) {
   return 50 * level;
@@ -25,14 +26,15 @@ export function needsMinigame(s: GameState, w: Worker, job: Job) {
   return job.manual || !isMastered(s, w, r);
 }
 
-export function stepTime(s: GameState, r: RecipeDef, i: number) {
+/** Seconds a step takes; with a smith, his stat for that kind of work speeds it up or slows it down. */
+export function stepTime(s: GameState, r: RecipeDef, i: number, w?: Worker) {
   // past the last step (carrying the piece to the store): the last step's time
   const step = r.steps[Math.min(i, r.steps.length - 1)];
   const fast = step.station === 'forge' && s.upgrades.includes('bellows');
   // no water barrel: before cold work the smith waits for the piece to cool on air
   const prev = r.steps[Math.min(i, r.steps.length - 1) - 1];
   const wait = step.harden && prev?.cool && skipsStep(s, prev) ? AIR_COOL : 0;
-  return (fast ? step.time * 0.75 : step.time) + wait;
+  return (fast ? step.time * 0.75 : step.time) * workFactor(w, step.station) + wait;
 }
 
 /** An optional step (cooling in the barrel) is passed over when the workshop has nowhere to do it. */

@@ -33,7 +33,8 @@ function getStage() {
   return stage;
 }
 
-function url(key: string, make: () => THREE.Object3D) {
+/** focus: look at this point of the model instead of its whole box, from `dist` away (portraits). */
+function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector3; dist: number }) {
   let u = cache.get(key);
   if (u !== undefined) return u;
   const st = getStage();
@@ -42,10 +43,11 @@ function url(key: string, make: () => THREE.Object3D) {
   st.scene.add(obj);
   // frame the model: look at its centre from the front, a little right and above, as the scene camera does
   const box = new THREE.Box3().setFromObject(obj);
-  const centre = box.getCenter(new THREE.Vector3());
+  const centre = focus?.at ?? box.getCenter(new THREE.Vector3());
   const r = box.getBoundingSphere(new THREE.Sphere()).radius;
-  const dist = r / Math.sin(THREE.MathUtils.degToRad(st.camera.fov / 2)) * 0.92;
-  st.camera.position.copy(centre).add(new THREE.Vector3(0.45, 0.75, 1).normalize().multiplyScalar(dist));
+  const dist = focus?.dist ?? (r / Math.sin(THREE.MathUtils.degToRad(st.camera.fov / 2))) * 0.92;
+  const side = focus ? new THREE.Vector3(0.3, 0.12, 1) : new THREE.Vector3(0.45, 0.75, 1);
+  st.camera.position.copy(centre).add(side.normalize().multiplyScalar(dist));
   st.camera.lookAt(centre);
   st.renderer.render(st.scene, st.camera);
   u = st.renderer.domElement.toDataURL();
@@ -88,4 +90,19 @@ export function smithThumb() {
     rig.ring.visible = false;
     return rig.root;
   });
+}
+
+/** Head and shoulders of a smith in his shirt, for the worker cards. */
+export function smithPortrait(shirt: string) {
+  return url(
+    `portrait:${shirt}`,
+    () => {
+      const rig = smithModel(shirt);
+      rig.ring.visible = false;
+      // arms down at his sides, hammer out of the picture
+      rig.hammer.visible = false;
+      return rig.root;
+    },
+    { at: new THREE.Vector3(0, 0.86, 0), dist: 1.15 },
+  );
 }

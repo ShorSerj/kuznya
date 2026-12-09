@@ -2,7 +2,8 @@
 
 import { DEFAULT_LAYOUT, GRID_H, RECIPES } from '../data';
 import { isStore, standSpot } from './layout';
-import type { GameState, Station, Worker } from './types';
+import type { GameState, Station, Worker, WorkerStats } from './types';
+import { PLAYER_STATS } from './workers';
 
 export function defaultStations(): Station[] {
   return DEFAULT_LAYOUT.map((p, i) => ({ uid: -(i + 1), ...p }));
@@ -31,8 +32,15 @@ export function newGame(): GameState {
   };
 }
 
-export function makeWorker(id: number, name: string, isPlayer: boolean, stations: Station[]): Worker {
+export function makeWorker(
+  id: number,
+  name: string,
+  isPlayer: boolean,
+  stations: Station[],
+  stats: WorkerStats = PLAYER_STATS,
+  wage = 0,
+): Worker {
   const st = stations.find(isStore) ?? stations[0];
   const home = st ? standSpot(st) : { x: 1, y: GRID_H - 2 };
-  return { id, name, isPlayer, level: 1, xp: 0, x: home.x, y: home.y, state: 'idle', jobId: null };
+  return { id, name, isPlayer, level: 1, xp: 0, stats: { ...stats }, wage, x: home.x, y: home.y, state: 'idle', jobId: null };
 }

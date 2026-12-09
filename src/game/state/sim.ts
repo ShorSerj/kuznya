@@ -2,12 +2,13 @@
 // orders, and runs every smith (see jobs.ts).
 
 import {
-  APPRENTICE_WAGE, DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
+  DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
 } from '../data';
 import { emit } from '../events';
 import { log } from './inventory';
 import { stepWorker } from './jobs';
 import type { GameState, Rng } from './types';
+import { totalWage } from './workers';
 
 export function tick(s: GameState, dt: number, rng: Rng = Math.random) {
   s.time += dt;
@@ -20,11 +21,10 @@ function payWages(s: GameState) {
   const day = Math.floor(s.time / DAY_SECONDS);
   if (day <= s.paidDays) return;
   s.paidDays = day;
-  const n = s.workers.filter((w) => !w.isPlayer).length;
-  if (n === 0) return;
-  const wage = n * APPRENTICE_WAGE;
+  const wage = totalWage(s.workers);
+  if (wage === 0) return;
   s.coins -= wage;
-  log(s, `День ${day}: жалованье подмастерьям −${wage} монет.`);
+  log(s, `День ${day}: жалованье работникам −${wage} монет.`);
 }
 
 function updateOrders(s: GameState, rng: Rng) {

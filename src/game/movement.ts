@@ -11,6 +11,7 @@
 import { GRID_H, GRID_W } from './data';
 import { standSpot, tilesOf } from './state/layout';
 import type { GameState, Station, Worker } from './state/types';
+import { walkFactor } from './state/workers';
 
 export const WALK_SPEED = 3; // tiles per second
 /** Seconds stuck behind someone before planning a route around him. */
@@ -145,7 +146,7 @@ function advance(w: Worker, dt: number) {
   const dx = to.x - w.x;
   const dy = to.y - w.y;
   const d = Math.hypot(dx, dy);
-  const len = WALK_SPEED * dt;
+  const len = WALK_SPEED * walkFactor(w) * dt;
   if (d <= len + EPS) {
     w.x = to.x;
     w.y = to.y;

@@ -1,6 +1,6 @@
 // «Развитие»: blueprints, upgrades, smith skills.
 
-import { RECIPES, RECIPE_BY_ID, UPGRADES } from '../../game/data';
+import { MAX_WORKERS, RECIPES, RECIPE_BY_ID, UPGRADES } from '../../game/data';
 import { buyUpgrade, canUnlock, count, ideasWord, unlock, xpForNext, type GameState } from '../../game/state';
 import { act, select } from '../../game/store';
 import { inputsText } from './common';
@@ -27,7 +27,7 @@ export function GrowTab({ s }: { s: GameState }) {
       <h3>Улучшения</h3>
       {UPGRADES.map((u) => {
         const owned = u.id !== 'apprentice' && s.upgrades.includes(u.id);
-        const full = u.id === 'apprentice' && s.workers.length >= 3;
+        const full = u.id === 'apprentice' && s.workers.length >= MAX_WORKERS;
         const early = u.after && !s.unlocked.includes(u.after) ? studyName(u.after) : null;
         return (
           <div key={u.id} className="card">

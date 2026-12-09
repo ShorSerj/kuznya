@@ -1,10 +1,11 @@
 // Saving to localStorage and loading old saves (with migrations).
 
-import { GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
+import { APPRENTICE_WAGE, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { add } from './inventory';
 import { giveChest, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
+import { HIRES, PLAYER_STATS } from './workers';
 
 const SAVE_KEY = 'kuznya-save-v1';
 
@@ -48,6 +49,12 @@ export function load(): GameState {
         }
         // the general storage is switched off: it becomes storages for single materials
         if (!GENERAL_STORAGE) replaceGeneralStorage(s);
+        // saves from before worker stats: the player and each hire get the stats a new game gives them
+        for (const w of s.workers) {
+          const hire = HIRES.find((h) => h.name === w.name);
+          w.stats ??= { ...(w.isPlayer || !hire ? PLAYER_STATS : hire.stats) };
+          w.wage ??= w.isPlayer ? 0 : APPRENTICE_WAGE;
+        }
         // saves from before chests: one chest, and the finished goods go into it
         giveChest(s);
         return s;

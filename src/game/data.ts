@@ -330,6 +330,11 @@ export const GRID_W = 14;
 export const GRID_H = 9;
 export const DAY_SECONDS = 60;
 export const APPRENTICE_WAGE = 5;
+/** Most smiths the workshop takes, the player included. */
+export const MAX_WORKERS = 3;
+/** Smith stats run 1..STAT_MAX; STAT_BASE is the one step times are written for. */
+export const STAT_MAX = 5;
+export const STAT_BASE = 2;
 /** A recipe counts as mastered after this many good crafts. */
 export const MASTERY_CRAFTS = 5;
 /** ...or when the smith's skill is this far above the recipe level. */

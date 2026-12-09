@@ -10,8 +10,10 @@ import { GrowTab } from './GrowTab';
 import { OrdersTab } from './OrdersTab';
 import { StoreTab } from './StoreTab';
 import { WorkTab } from './WorkTab';
+import { WorkersTab } from './WorkersTab';
+import { WORKER_ICON } from '../workerIcons';
 
-export type Section = 'work' | 'store' | 'orders' | 'build' | 'grow';
+export type Section = 'work' | 'store' | 'orders' | 'build' | 'grow' | 'workers';
 
 const O = '#1a1410';
 
@@ -102,6 +104,7 @@ const ICONS: Record<Section, Icon> = {
       '............',
     ],
   },
+  workers: WORKER_ICON,
 };
 
 const TITLES: Record<Section, string> = {
@@ -110,6 +113,7 @@ const TITLES: Record<Section, string> = {
   orders: 'Заказы',
   build: 'Мастерская',
   grow: 'Развитие',
+  workers: 'Работники',
 };
 
 /** Window headings that say more than the dock label. */
@@ -158,6 +162,7 @@ export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; 
             {open === 'orders' && <OrdersTab s={s} />}
             {open === 'build' && <BuildTab s={s} />}
             {open === 'grow' && <GrowTab s={s} />}
+            {open === 'workers' && <WorkersTab s={s} />}
           </div>
         </div>
       )}

@@ -39,3 +39,8 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+/** Shirt colours: the player's rust red, hired smiths' olive. The scene and the portraits share them. */
+export const SHIRT_PLAYER = '#9c4a24';
+export const SHIRT_HIRED = '#5f6b3a';
+export const shirtOf = (isPlayer: boolean) => (isPlayer ? SHIRT_PLAYER : SHIRT_HIRED);

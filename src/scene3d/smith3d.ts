@@ -123,7 +123,7 @@ export class Smith3D {
     const r = job && RECIPE_BY_ID[job.recipeId];
     if (job && r && w.state === 'working' && job.stepIndex < r.steps.length) {
       this.barEl.style.visibility = 'visible';
-      this.fillEl.style.width = `${Math.min(1, job.progress / stepTime(s, r, job.stepIndex)) * 100}%`;
+      this.fillEl.style.width = `${Math.min(1, job.progress / stepTime(s, r, job.stepIndex, w)) * 100}%`;
     } else {
       this.barEl.style.visibility = 'hidden';
     }

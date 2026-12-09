@@ -140,7 +140,7 @@ function CurrentJob({ s, job }: { s: GameState; job: Job }) {
   const f =
     job.stepIndex >= r.steps.length
       ? 1
-      : job.stepIndex / r.steps.length + Math.min(1, job.progress / stepTime(s, r, job.stepIndex)) / r.steps.length;
+      : job.stepIndex / r.steps.length + Math.min(1, job.progress / stepTime(s, r, job.stepIndex, s.workers.find((w) => w.id === job.workerId))) / r.steps.length;
   return (
     <span className="current">
       {jobName(job)}

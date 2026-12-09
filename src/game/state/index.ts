@@ -7,6 +7,7 @@ export { invKey, parseKey, count, stock, chestCount, isGood } from './inventory'
 export * from './rules';
 export * from './layout';
 export * from './bins';
+export * from './workers';
 export { newGame } from './newgame';
 export * from './actions';
 export * from './orders';
