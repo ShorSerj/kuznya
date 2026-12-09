@@ -6,6 +6,7 @@ import { ITEM_ICONS, customerOf } from '../ui/orderArt';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
+  retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom,
   type GameState,
 } from './state';
 
@@ -837,5 +838,46 @@ describe('orders window art', () => {
       // the same order always shows the same customer
       expect(customerOf(7, r.output)).toEqual(customerOf(7, r.output));
     }
+  });
+});
+
+describe('storage window: type and restocking', () => {
+  const bin = (s: GameState, item: string) => s.stations.find((x) => x.kind === 'bin' && x.item === item)!;
+
+  it('restocks at shop price into the storage, limited by its room and the purse', () => {
+    const s = freshGame();
+    s.coins = 100;
+    s.inv = { copper_ingot: 25 };
+    const b = bin(s, 'copper_ingot');
+    expect(binRoom(s, b.uid)).toBe(5);
+    expect(restockBlocker(s, b.uid, 10)).toBe('не хватит места');
+    expect(restockBin(s, b.uid, 5)).toBe(true);
+    expect([count(s), s.coins]).toEqual([30, 70]);
+    s.coins = 10;
+    s.inv = {};
+    expect(restockBlocker(s, b.uid, 5)).toBe('не хватает монет'); // no debt
+    expect(restockBin(s, b.uid, 1)).toBe(true);
+    expect(s.coins).toBe(4);
+    function count(g: GameState) {
+      return stock(g).copper_ingot ?? 0;
+    }
+  });
+
+  it('a storage switches only within its kind, and only when its old material still fits elsewhere', () => {
+    const s = freshGame();
+    const b = bin(s, 'copper_ingot');
+    expect(retypeBlocker(s, b.uid, 'wood')).toBe('сюда это не положить');
+    s.inv = { copper_ingot: 3 };
+    expect(retypeBin(s, b.uid, 'bronze_ingot')).toBe(false); // the 3 ingots would have nowhere to lie
+    s.inv = {};
+    expect(retypeBin(s, b.uid, 'bronze_ingot')).toBe(true);
+    expect(storageCap(s, 'bronze_ingot')).toBe(60);
+    // ore is not on sale before smelting is known
+    s.coins = 1000;
+    build(s, 'bin', 1, 6, 'copper_ore');
+    const crate = bin(s, 'copper_ore');
+    expect(retypeBlocker(s, crate.uid, 'tin')).not.toBeNull();
+    s.unlocked.push('copper_ingot', 'bronze_ingot');
+    expect(retypeBin(s, crate.uid, 'tin')).toBe(true);
   });
 });

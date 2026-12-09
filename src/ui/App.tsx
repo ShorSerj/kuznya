@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { getChest, getMode, getView, isPaused, openChest, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
+import { getOpenStore, getMode, getView, isPaused, openStore, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
+import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
@@ -43,10 +44,10 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       const n = Number(e.key);
-      // Esc leaves equipment placement first, then closes the chest, then the open window
+      // Esc leaves equipment placement first, then closes the chest or storage window, then the open window
       if (e.key === 'Escape') {
         if (getMode()) setMode(null);
-        else if (getChest() !== null) openChest(null);
+        else if (getOpenStore() !== null) openStore(null);
         else setSection(null);
       } else if (n >= 1 && n <= SECTIONS.length && !e.repeat) {
         const id = SECTIONS[n - 1];
@@ -72,7 +73,8 @@ export function App() {
           : 'Перестановка: кликните оборудование'
         : null;
 
-  const chest = getChest();
+  const chest = getOpenStore();
+  const opened = chest !== null ? s.stations.find((x) => x.uid === chest) : undefined;
   const smith = s.workers.find((w) => w.isPlayer && w.state === 'minigame');
   const job = smith && s.jobs.find((j) => j.id === smith.jobId);
 
@@ -108,7 +110,7 @@ export function App() {
         </ul>
         <Dock s={s} open={section} onOpen={setSection} />
         {/* steps aside while equipment is placed, like the section windows */}
-        {chest !== null && !mode && <ChestWindow s={s} uid={chest} />}
+        {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}
       </main>
       {smith && job && <ForgeOverlay key={job.id} worker={smith} job={job} />}
     </div>

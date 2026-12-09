@@ -3,7 +3,7 @@
 
 import { CHEST_CAP, ITEMS, QUALITY_NAMES } from '../game/data';
 import { chestCount, parseKey, sellFromChest, sellPrice, type GameState } from '../game/state';
-import { act, openChest } from '../game/store';
+import { act, openStore } from '../game/store';
 
 export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
   const st = s.stations.find((x) => x.uid === uid);
@@ -21,7 +21,7 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
     <div className="window window-chest" role="dialog" aria-label="Сундук">
       <div className="window-head">
         <h2>Сундук</h2>
-        <button className="small ghost" onClick={() => openChest(null)} title="Закрыть (Esc)" aria-label="Закрыть">
+        <button className="small ghost" onClick={() => openStore(null)} title="Закрыть (Esc)" aria-label="Закрыть">
           ×
         </button>
       </div>

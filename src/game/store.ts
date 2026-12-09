@@ -202,17 +202,20 @@ export function setAssigning(on: boolean) {
   notify();
 }
 
-// ---------- open chest window (UI state) ----------
+// ---------- open chest / storage window (UI state) ----------
 
-/** Chest whose contents are shown (clicked on the scene); null = none. */
+/** Chest or resource storage whose window is shown (clicked on the scene); null = none. */
 let chest: number | null = null;
 
-export function getChest() {
-  if (chest !== null && !state.stations.some((st) => st.uid === chest && st.kind === 'chest')) chest = null;
+/** What a click on the scene opens a window for. */
+export const opensWindow = (kind: string) => kind === 'chest' || kind === 'bin';
+
+export function getOpenStore() {
+  if (chest !== null && !state.stations.some((st) => st.uid === chest && opensWindow(st.kind))) chest = null;
   return chest;
 }
 
-export function openChest(uid: number | null) {
+export function openStore(uid: number | null) {
   chest = uid;
   notify();
 }

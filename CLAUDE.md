@@ -26,6 +26,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     newgame.ts            newGame(), default layout, makeWorker
     inventory.ts          inventory keys (`item@quality`), stock (storages + chests), count, add/take, putInChest, event log
     rules.ts              formulas: mastery, quality, step time, unlock checks, xp
+    bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
     orders.ts             orders: accept/decline/fulfill; planOrder queues a taken order's crafts and intermediates
@@ -67,6 +68,7 @@ src/ui/                   React
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in either scene), sell from it
+  BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
   stationThumbs.ts        «Мастерская» tile pictures: the 2D scene's pixel art painted once into data URLs
 src/audio/sound.ts        synthesized sounds, mute flag
@@ -84,13 +86,19 @@ Ser does not want name labels. The general storage (`storage`) is switched off b
 not buildable, not in new games, and `load()` turns an old save's one into bins on the same tiles (`replaceGeneralStorage`).
 Set the flag to true to bring it back; its code is all still in place.
 
+Storage window (`BinWindow.tsx`, rules in `state/bins.ts`): a storage switches its material only within its kind
+(`BIN_KINDS`: ingots on a pallet, wood on a rack, ore/coal/tin in a crate), only to a material on sale or in stock, and only
+when the old material still fits in its other storages (stock is pooled per material, so nothing is thrown away). The type
+picker floats over the window. «Пополнить запасы» buys 1/5/10 at `SHOP` price, limited by this storage's free room
+(`binRoom`); no debt: a button greys out when coins run short (price in red).
+
 Finished goods (every item not in `MATERIALS`) live in chests, not in `s.inv`: station `chest` (1 tile, `CHEST_CAP` pieces of any
 kind) keeps them in `Station.goods`. `s.inv` holds materials only; `stock(s)` merges both, and `count`/`add`/`takeAny` go through it,
 so selling and orders take goods out of the chests on their own (`add` puts goods in the first chest with room, takes from the last).
 A smith carries a finished piece to the nearest chest with room (`jobs.ts` dropFor -> finishJob putInChest). Goods room is shared:
 `storageCap` for a good = chests × `CHEST_CAP`, and `hasRoom` counts all goods plus queued goods. A chest with goods, or the last one,
-cannot be taken down. Clicking a chest (2D `Scene.ts` pointertap, 3D `edit3d.ts` chestUnder) sets `store.ts` openChest; `App.tsx`
-shows `ChestWindow` top right. New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
+cannot be taken down. Clicking a chest or a resource storage (2D `Scene.ts` pointertap, 3D `edit3d.ts` chestUnder, both via
+`store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` or `BinWindow` top right (same place). New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
 
 Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real copper/bronze smithy: `heat(n)` at the forge,
 `forge()` on the anvil (quality decided), `cool` in the water barrel (`optional`; without a barrel the next step waits `AIR_COOL`
@@ -128,7 +136,8 @@ its own recipe; ⚒ opens the process card).
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
 | Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx` (slots, Picker), `ItemInfo.tsx`, `orderArt.ts`, Dock badge |
 | Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (TABS, GROUPS), `ui/stationThumbs.ts`, `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
-| Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openChest; 2D `storeArt.ts` chestArt; 3D `storeModels.ts` chestModel |
+| Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openStore; 2D `storeArt.ts` chestArt; 3D `storeModels.ts` chestModel |
+| Storage window (type, restock) | `state/bins.ts` BIN_KINDS/retypeBin/retypeBlocker/binRoom/restockBin/restockBlocker | `ui/BinWindow.tsx`, `store.ts` openStore/opensWindow |
 | Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP/GENERAL_STORAGE/STARTING_BINS; `rules.ts` knownMaterial; `layout.ts` storageCap/binStock/isStore/replaceGeneralStorage | `ResourceBar.tsx` (Materials), `materialIcons.ts`, `TopBar.tsx` |
 | Storage pictures, count tags | `layout.ts` binStock | 2D `storeArt.ts` + `Scene.ts` stationTex/countTag; 3D `storeModels.ts` + `stations3d.ts` (CSS2D `.tag3d`) |
 | Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
