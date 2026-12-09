@@ -13,7 +13,7 @@ export type ItemId =
   | 'knife'
   | 'axe';
 
-export type StationId = 'forge' | 'anvil' | 'workbench' | 'storage';
+export type StationId = 'forge' | 'anvil' | 'workbench' | 'drafting' | 'storage';
 
 export interface ItemDef {
   id: ItemId;
@@ -41,6 +41,9 @@ export const QUALITY_NAMES = ['Плохое', 'Обычное', 'Хорошее'
 export const QUALITY_PRICE = [0.6, 1, 1.3, 1.7, 2.5] as const;
 export type Quality = 0 | 1 | 2 | 3 | 4;
 
+/** Ideas one engineering blueprint gives. */
+export const BLUEPRINT_IDEAS = 1;
+
 export interface StepDef {
   station: StationId;
   /** Seconds of work at the station when done automatically. */
@@ -52,13 +55,16 @@ export interface StepDef {
 export interface RecipeDef {
   id: string;
   name: string;
-  output: ItemId;
+  /** null: the work makes no item (an engineering blueprint gives ideas instead). */
+  output: ItemId | null;
   qty: number;
+  /** Ideas (the lightbulb resource) the work gives when done. */
+  ideas?: number;
   inputs: Partial<Record<ItemId, number>>;
   steps: StepDef[];
   /** Recipe difficulty, compared to the smith's forging skill. 0 = smelting, never a mini-game. */
   level: number;
-  /** Knowledge points to unlock; 0 = known from the start. */
+  /** Ideas to unlock; 0 = known from the start. */
   unlockCost: number;
   /** Required upgrade, if any. */
   requires?: UpgradeId;
@@ -71,6 +77,18 @@ export interface RecipeDef {
 }
 
 export const RECIPES: RecipeDef[] = [
+  {
+    // a smith works out improvements on paper: his time turns into ideas for the development tree
+    id: 'blueprint',
+    name: 'Инженерный чертёж',
+    output: null,
+    qty: 0,
+    ideas: BLUEPRINT_IDEAS,
+    inputs: {},
+    steps: [{ station: 'drafting', time: 40 }],
+    level: 0,
+    unlockCost: 0,
+  },
   {
     id: 'copper_ingot',
     name: 'Медный слиток',
@@ -211,6 +229,13 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   forge: { kind: 'forge', name: 'Горн', desc: 'Нагрев металла, а после изучения плавки — слитки из руды.', w: 2, cost: 120 },
   anvil: { kind: 'anvil', name: 'Наковальня', desc: 'Ковка изделий.', w: 1, cost: 80 },
   workbench: { kind: 'workbench', name: 'Верстак', desc: 'Рукояти и доводка.', w: 2, cost: 60 },
+  drafting: {
+    kind: 'drafting',
+    name: 'Чертёжный стол',
+    desc: 'Кузнец чертит инженерные чертежи и приносит идеи для развития.',
+    w: 2,
+    cost: 50,
+  },
   storage: {
     kind: 'storage',
     name: 'Склад',
@@ -242,6 +267,7 @@ export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number }[] = [
   { kind: 'anvil', x: 6, y: 3 },
   { kind: 'workbench', x: 10, y: 2 },
   { kind: 'storage', x: 10, y: 6 },
+  { kind: 'drafting', x: 6, y: 7 },
 ];
 
 export const GRID_W = 14;

@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { ItemId, StationKind } from './data';
-import { load, save, type GameState, type Rot } from './state';
+import { load, save, tick, type GameState, type Rot } from './state';
 
 let state: GameState = load();
 let version = 0;
@@ -113,6 +113,31 @@ export function setPaused(p: boolean) {
 
 export function togglePause() {
   setPaused(!paused);
+}
+
+// ---------- game speed (UI state, not saved) ----------
+
+export type Speed = 1 | 2 | 3;
+let speed: Speed = 1;
+
+export function getSpeed() {
+  return speed;
+}
+
+/** Play at a speed; picking a speed also lifts the pause. */
+export function setSpeed(x: Speed) {
+  speed = x;
+  paused = false;
+  notify();
+}
+
+/**
+ * One frame of game time at the chosen speed. Faster speeds run the rules
+ * several times with the same small step instead of one big step, so smiths
+ * never jump across tiles or through each other.
+ */
+export function advance(s: GameState, dt: number) {
+  for (let i = 0; i < speed; i++) tick(s, dt);
 }
 
 // ---------- 2D / 3D view (UI state, remembered between visits) ----------

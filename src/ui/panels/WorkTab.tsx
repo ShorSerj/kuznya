@@ -1,7 +1,7 @@
 // «Работа»: recipes to queue for the selected smith.
 
-import { ITEMS, RECIPES, MASTERY_CRAFTS, type ItemId } from '../../game/data';
-import { count, enqueue, freeStock, hasMaterials, hasRoom, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
+import { ITEMS, RECIPES, MASTERY_CRAFTS, STATION_DEFS, type ItemId } from '../../game/data';
+import { count, enqueue, freeStock, hasMaterials, hasRoom, hasStations, ideasWord, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
 import { act, getSelected, isAssigning } from '../../game/store';
 import { inputsText } from './common';
 
@@ -29,7 +29,9 @@ export function WorkTab({ s }: { s: GameState }) {
         const mastered = isMastered(s, smith, r);
         const practiced = (s.mastery[r.id] ?? 0) >= MASTERY_CRAFTS;
         const mode =
-          r.level === 0
+          r.output === null
+            ? `+${r.ideas} ${ideasWord(r.ideas ?? 0)}`
+            : r.level === 0
             ? 'плавка'
             : mastered
               ? practiced
@@ -43,8 +45,10 @@ export function WorkTab({ s }: { s: GameState }) {
                     ? 'кует сам, риск брака'
                     : 'кует сам';
         const room = hasRoom(s, r);
-        const pending = pendingOutput(s, r.output);
+        const pending = r.output === null ? 0 : pendingOutput(s, r.output);
         const enough = hasMaterials(s, r);
+        const stations = hasStations(s, r);
+        const lacking = r.steps.find((st) => !s.stations.some((x) => x.kind === st.station));
         const short = (Object.entries(r.inputs) as [ItemId, number][])
           .filter(([it, n]) => freeStock(s, it) < n)
           .map(([it, n]) => `${ITEMS[it].name.toLowerCase()} ${Math.max(0, freeStock(s, it))} из ${n}`)
@@ -65,10 +69,15 @@ export function WorkTab({ s }: { s: GameState }) {
               </span>
             </div>
             <div className="muted">
-              {inputsText(r.inputs)}
+              {r.output === null ? `чертёжный стол · ${r.steps[0].time} с работы` : inputsText(r.inputs)}
               {r.level > 0 && ` · сложность ${r.level} · освоение ${Math.min(s.mastery[r.id] ?? 0, MASTERY_CRAFTS)}/${MASTERY_CRAFTS}`}
             </div>
-            {!room && (
+            {!stations && lacking && (
+              <div className="muted warn">
+                Нужен {STATION_DEFS[lacking.station].name.toLowerCase()}: постройте его во вкладке «Мастерская».
+              </div>
+            )}
+            {!room && r.output !== null && (
               <div className="muted warn">
                 Нет места на складе: {ITEMS[r.output].name.toLowerCase()} {count(s, r.output)}
                 {pending > 0 && ` + ${pending} в очереди`} из {storageCap(s, r.output)}. Постройте склад под этот
@@ -77,14 +86,14 @@ export function WorkTab({ s }: { s: GameState }) {
             )}
             <div className="row">
               <button
-                disabled={!room || !enough}
+                disabled={!room || !enough || !stations}
                 onClick={() => act((g) => enqueue(g, r.id, false, sel))}
               >
                 В очередь
               </button>
               {r.level > 0 && mastered && (assigning ? w?.isPlayer : true) && (
                 <button
-                  disabled={!room || !enough}
+                  disabled={!room || !enough || !stations}
                   title="Ковать вручную ради шанса на шедевр"
                   onClick={() => act((g) => enqueue(g, r.id, true, sel))}
                 >

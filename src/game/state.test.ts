@@ -3,7 +3,7 @@ import { RECIPE_BY_ID } from './data';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
   activity, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
-  newGame as freshGame, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial,
+  newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial,
   type GameState,
 } from './state';
 
@@ -62,6 +62,40 @@ describe('progression', () => {
 function run(s: GameState, seconds: number) {
   for (let t = 0; t < seconds; t += 0.1) tick(s, 0.1, rng);
 }
+
+describe('engineering blueprints', () => {
+  it('a smith at the drafting table turns his time into ideas', () => {
+    const s = newGame();
+    expect(s.stations.some((x) => x.kind === 'drafting')).toBe(true);
+    expect(enqueue(s, 'blueprint')).toBe(true);
+    run(s, 60);
+    expect(s.knowledge).toBe(1);
+    expect(s.jobs).toHaveLength(0);
+    // no item comes of it
+    expect(s.inv).toEqual({ copper_ore: 6, coal: 4, wood: 2 });
+    expect(s.log.some((l) => l.includes('+1 идея'))).toBe(true);
+  });
+
+  it('cannot queue blueprints without a drafting table', () => {
+    const s = newGame();
+    s.stations = s.stations.filter((x) => x.kind !== 'drafting');
+    expect(enqueue(s, 'blueprint')).toBe(false);
+  });
+
+  it('old saves learn blueprints', () => {
+    const old = freshGame();
+    old.unlocked = old.unlocked.filter((id) => id !== 'blueprint');
+    // tests run without a browser: a stand-in storage holding the old save
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    expect(load().unlocked).toContain('blueprint');
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  });
+
+  it('ideas take the right word form', () => {
+    expect([1, 2, 5, 11, 21, 24].map(ideasWord)).toEqual(['идея', 'идеи', 'идей', 'идей', 'идея', 'идеи']);
+  });
+});
 
 describe('crafting', () => {
   it('smelts copper automatically and gives knowledge for the first ingot', () => {
@@ -301,7 +335,7 @@ describe('workshop layout and bookings', () => {
     expect(states).toEqual(['waiting', 'working']);
     const anvils = new Set(s.jobs.map((j) => j.stationUid).filter((u) => u !== null));
     expect(anvils.size).toBe(1);
-    run(s, 20);
+    run(s, 30);
     expect(s.inv['nails@1'] ?? 0).toBeGreaterThan(0);
     expect(s.jobs.length).toBe(0);
   });

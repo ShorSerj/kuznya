@@ -25,13 +25,12 @@ import {
   stationBusy,
   stepTime,
   storageCap,
-  tick,
   type GameState,
   type Rot,
   type Station,
   type Worker,
 } from '../game/state';
-import { act, getMode, getSelected, getState, isPaused, select, setMode } from '../game/store';
+import { act, advance, getMode, getSelected, getState, isPaused, select, setMode } from '../game/store';
 import {
   anvilArt,
   binArt,
@@ -41,6 +40,7 @@ import {
   smithArt,
   storageArt,
   workbenchArt,
+  draftingArt,
   type StockView,
 } from './art';
 import { Particles, onStrike } from './fx';
@@ -204,6 +204,8 @@ export async function createScene(host: HTMLElement) {
         return ['anvil', anvilArt];
       case 'workbench':
         return ['workbench', workbenchArt];
+      case 'drafting':
+        return ['drafting', draftingArt];
       case 'storage': {
         const stock = stockOf(s);
         return [`storage:${JSON.stringify(stock)}`, () => storageArt(stock)];
@@ -399,7 +401,7 @@ export async function createScene(host: HTMLElement) {
     const paused = isPaused();
     const dt = paused ? 0 : Math.min(t.deltaMS / 1000, 0.1);
     const s = getState();
-    if (!paused) tick(s, dt);
+    if (!paused) advance(s, dt);
 
     const m = getMode();
     drawFloor(s);

@@ -40,14 +40,15 @@ function updateOrders(s: GameState, rng: Rng) {
   if (s.time < s.nextOrderAt) return;
   s.nextOrderAt = s.time + ORDER_EVERY;
   if (s.orders.filter((o) => !o.accepted).length >= MAX_OFFERS) return;
-  const pool = RECIPES.filter((r) => s.unlocked.includes(r.id) && ITEMS[r.output].hasQuality);
+  const pool = RECIPES.filter((r) => s.unlocked.includes(r.id) && r.output !== null && ITEMS[r.output].hasQuality);
   if (pool.length === 0) return;
   const r = pool[Math.floor(rng() * pool.length)];
+  const item = r.output!;
   const qty = 1 + Math.floor(rng() * 3);
   const minQuality: Quality = rng() < 0.3 ? 2 : 1;
   const urgent = rng() < URGENT_CHANCE;
-  const reward = Math.round(ITEMS[r.output].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
-  s.orders.push({ id: s.nextId++, item: r.output, qty, minQuality, reward, urgent, accepted: false, expiresAt: s.time + OFFER_TTL });
-  log(s, `${urgent ? 'Срочный заказ' : 'Новый заказ'}: ${ITEMS[r.output].name} × ${qty}. Ждёт ответа.`);
+  const reward = Math.round(ITEMS[item].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
+  s.orders.push({ id: s.nextId++, item, qty, minQuality, reward, urgent, accepted: false, expiresAt: s.time + OFFER_TTL });
+  log(s, `${urgent ? 'Срочный заказ' : 'Новый заказ'}: ${ITEMS[item].name} × ${qty}. Ждёт ответа.`);
   emit({ type: 'order' });
 }

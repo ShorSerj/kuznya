@@ -1,7 +1,7 @@
 // «Развитие»: blueprints, upgrades, smith skills.
 
 import { RECIPES, RECIPE_BY_ID, UPGRADES } from '../../game/data';
-import { buyUpgrade, canUnlock, count, unlock, xpForNext, type GameState } from '../../game/state';
+import { buyUpgrade, canUnlock, count, ideasWord, unlock, xpForNext, type GameState } from '../../game/state';
 import { act, select } from '../../game/store';
 import { inputsText } from './common';
 
@@ -59,7 +59,7 @@ export function GrowTab({ s }: { s: GameState }) {
           <div key={r.id} className="card">
             <div className="card-head">
               <strong>{r.study ?? r.name}</strong>
-              <span className="tag">{r.unlockCost} знаний</span>
+              <span className="tag">{r.unlockCost} {ideasWord(r.unlockCost)}</span>
             </div>
             {r.desc && <div className="muted">{r.desc}</div>}
             <div className="muted">{why ?? inputsText(r.inputs)}</div>
@@ -70,7 +70,7 @@ export function GrowTab({ s }: { s: GameState }) {
         );
       })}
       <p className="muted">
-        Медь на складе: {count(s, 'copper_ingot')} слитк. Знания дают первые изделия и выполненные заказы.
+        Медь на складе: {count(s, 'copper_ingot')} слитк. Идеи приносят инженерные чертежи за чертёжным столом, первые изделия и выполненные заказы.
       </p>
     </>
   );

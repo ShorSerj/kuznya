@@ -33,7 +33,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     save.ts               localStorage save/load + migrations of old saves
   movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
-  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, pause, 2D/3D view); autosave every 5 s
+  store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, pause, speed ×1-3 via advance(), 2D/3D view); autosave every 5 s
   events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
   state.test.ts           all rule tests
 src/scene/                PixiJS
@@ -50,8 +50,11 @@ src/scene3d/              trial 3D view (Three.js), loaded lazily when the playe
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
 src/ui/                   React
-  App.tsx                 full-screen layout (top strip, scene, bottom dock), hotkeys (P pause, Q/E rotate, 1-5 sections, Esc), mute/reset buttons
-  ResourceBar.tsx         top resource strip
+  App.tsx                 full-screen layout (top bar, scene, bottom dock), hotkeys (P pause, Q/E rotate, 1-5 sections, Esc)
+  TopBar.tsx              top toolbar: pause/speed, clock, day | stats, coins, ideas (lightbulb), materials | bug report, help, settings
+  TopMenus.tsx            drop-down panels of those buttons (stats, bug report link, help, settings: sound, 3D view, restart)
+  topIcons.ts             pixel icons of the toolbar
+  ResourceBar.tsx         resource counters (Resource, Materials) used by the top bar
   PixelIcon.tsx           SVG pixel icons (resource strip, dock)
   QueuePanel.tsx          per-smith job queues, top of the «Работа» window
   ForgeOverlay.tsx        mini-game window
@@ -60,6 +63,9 @@ src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
 .github/workflows/deploy.yml  CI: npm ci, npm test, npm run build, deploy to Pages
 ```
+
+Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
+at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts and orders.
 
 Where to look by topic: new item/recipe/price -> `data.ts`; what a smith does -> `state/jobs.ts`; how he walks -> `movement.ts`;
 player button -> `state/actions.ts` + the section in `ui/panels/`; equipment placement -> `state/layout.ts` + `Scene.ts` (pointer/ghost);
