@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RECIPE_BY_ID } from '../game/data';
-import { carrying, footprint, queueOf, stepTime, type GameState, type Station, type Worker } from '../game/state';
+import { carrying, coolingOnAir, footprint, queueOf, stepTime, type GameState, type Station, type Worker } from '../game/state';
 import { box, itemColor, mat } from './models';
 import { smithModel, type SmithRig } from './room';
 
@@ -89,7 +89,7 @@ export class Smith3D {
       body.position.y = 0;
     }
 
-    const forging = st?.kind === 'anvil' && (w.state === 'working' || w.state === 'minigame');
+    const forging = st?.kind === 'anvil' && (w.state === 'minigame' || (w.state === 'working' && !coolingOnAir(s, w)));
     hammer.visible = forging;
     let landed = false;
     if (forging && w.state === 'working') {

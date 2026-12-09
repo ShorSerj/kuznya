@@ -18,6 +18,7 @@ Read this map first and open only the files the task needs. Do not read `package
 ```
 src/main.tsx              entry: mounts React, wires game events to sound
 src/game/                 game rules, pure TS, no rendering (tests drive it directly)
+  process.ts              real-life process of each product («Техпроцесс» card), with notes where the game simplifies
   data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
   state/                  the game state and every rule that changes it; import from '../game/state'
     index.ts              public API (re-exports); helpers like add/log/takeAny stay internal
@@ -56,6 +57,7 @@ src/ui/                   React
   topIcons.ts             pixel icons of the toolbar
   ResourceBar.tsx         resource counters (Resource, Materials) used by the top bar
   PixelIcon.tsx           SVG pixel icons (resource strip, dock)
+  ProcessCard.tsx         small ⚒ button beside a product (Работа, Развитие) and the «Техпроцесс» card it opens
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   panels/Dock.tsx         bottom icon dock; each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
@@ -67,9 +69,10 @@ src/styles.css            all CSS
 Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
 at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts and orders.
 
-Forged items go forge -> anvil -> (barrel) -> workbench: a `heat(n)` step at the forge comes before the anvil, as in a real smithy.
-Quench barrel (`barrel` station): knives and axes have an `optional` quench step after forging, skipped when no barrel stands;
-it raises the forged grade by one, water cracks 1 in ~8 (grade down), the «Масло для закалки» upgrade (`oil`) never cracks.
+Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real copper/bronze smithy: `heat(n)` at the forge,
+`forge()` on the anvil (quality decided), `cool` in the water barrel (`optional`; without a barrel the next step waits `AIR_COOL`
+on air), `coldEdge()` cold hammering that work-hardens the edge (+1 grade, `HARDEN_CRACK` chance of −1). Copper and bronze are
+not hardened by quenching: real quench and temper come with steel. Every step has a `label`; real-life text lives in `process.ts`.
 
 ## Where each mechanic lives
 
@@ -82,7 +85,8 @@ it raises the forged grade by one, water cracks 1 in ~8 (grade down), the «Ма
 | Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (BUILDABLE), `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
 | Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP; `rules.ts` knownMaterial; `layout.ts` storageCap | `ResourceBar.tsx` (Materials + ICONS), `TopBar.tsx` |
 | Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
-| Quench barrel | `optional` step in knife/axe RECIPES; `rules.ts` skipsStep; quench result in `jobs.ts`; upgrade `oil` | `art.ts` barrelArt, `models.ts`, steam in `Scene.ts`/`Scene3D.ts` |
+| Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `art.ts` barrelArt, `models.ts`, steam in `Scene.ts`/`Scene3D.ts` |
+| Process card («Техпроцесс») | `process.ts` PROCESS; step `label`s in `data.ts` | `ui/ProcessCard.tsx` |
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `art.ts` draftingArt, `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
@@ -100,7 +104,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 
 - **Add an item / material**: `data.ts` ItemId + ITEMS (+ SHOP, SHOP_AFTER; MATERIALS if it is stored raw). Colours for a raw
   material: `art.ts` BIN_COLORS, `Scene.ts` LOAD_COLOR, `models.ts` MAT_COLOR; toolbar icon `ResourceBar.tsx` ICONS.
-- **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps: `heat(n)` at the forge, then `forging: true` on the anvil step, QUENCH for blades, level, unlockCost, after/requires,
+- **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps: `heat(n)`, `forge(t, label)`, for blades `cool` + `coldEdge(t)`, each with a `label`; plus a `process.ts` entry, level, unlockCost, after/requires,
   `study`/`desc` for the tree). WorkTab, GrowTab and orders pick it up from RECIPES.
 - **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
   Anything else (not a recipe) means a new branch in `jobs.ts` stepWorker and `activity()`.
@@ -124,7 +128,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
 - Setting: harsh, no magic, real metals only. Sandbox, no ending. Forging is hybrid: mini-game for unmastered recipes, automatic for mastered.
 - Every new feature updates this file in the same PR: the code map, the mechanics table and, if it adds a new kind of change, a recipe.
-  A short note on how the feature works goes under the map (like the quench barrel note).
+  A short note on how the feature works goes under the map (like the forging note).
 - Keep files under ~300 lines: when one grows past that, split it by topic like `state/`.
 
 ## Git and PRs

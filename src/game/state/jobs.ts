@@ -2,7 +2,7 @@
 // the stores, work the steps at booked stations, carry the result back.
 // Walking itself is in ../movement.ts.
 
-import { ITEMS, QUALITY_NAMES, QUENCH_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
+import { AIR_COOL, ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
 import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, count, invKey, log, parseKey, takeAny } from './inventory';
@@ -72,22 +72,24 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
     if (!w.isPlayer && r.level > w.level && rng() < 0.3) job.spoiled = true;
     job.quality = autoQuality(w, r, rng);
   }
-  if (step.quench) quench(s, w, job, r, rng);
+  if (step.cool) emit({ type: 'quench' });
+  if (step.harden) hardenEdge(s, w, job, r, rng);
   advanceStep(s, w, job);
 }
 
 /**
- * The hot blade goes into the barrel: a hardened edge sells a grade higher.
- * Water cools it so sharply that now and then it cracks; oil is gentler and never does.
+ * Cold hammering packs the edge of copper or bronze and makes it harder: the blade sells a grade higher.
+ * Hammered too long the metal gets brittle, and now and then the edge cracks.
  */
-function quench(s: GameState, w: Worker, job: Job, r: RecipeDef, rng: Rng) {
+function hardenEdge(s: GameState, w: Worker, job: Job, r: RecipeDef, rng: Rng) {
   if (job.quality === null || job.spoiled) return;
-  const oil = s.upgrades.includes('oil');
-  const cracked = !oil && rng() < QUENCH_CRACK;
+  const cracked = rng() < HARDEN_CRACK;
   const q = job.quality;
   job.quality = (cracked ? Math.max(0, q - 1) : Math.min(4, q + 1)) as Quality;
-  emit({ type: 'quench', cracked });
-  if (cracked) log(s, `${w.name}: ${r.name.toLowerCase()} дал трещину при закалке, качество хуже.`);
+  if (cracked) {
+    emit({ type: 'crack' });
+    log(s, `${w.name}: перебил лезвие, ${r.name.toLowerCase()} дал трещину, качество хуже.`);
+  }
 }
 
 /** The closest station of a kind that no other smith has booked. */
@@ -279,5 +281,16 @@ export function activity(s: GameState, w: Worker): string {
   if (job.phase === 'fetch') return held.length ? `несёт ${list}` : 'идёт на склад за материалами';
   if (job.phase === 'deliver') return `несёт на склад: ${list}`;
   if (w.state === 'walking') return held.length ? `несёт ${list}` : 'идёт к станку';
+  if (coolingOnAir(s, w)) return 'ждёт, пока остынет заготовка';
   return 'работает';
+}
+
+/** No water barrel: the first part of the cold work is the smith waiting for the piece to cool on air. */
+export function coolingOnAir(s: GameState, w: Worker) {
+  const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+  if (!job || w.state !== 'working') return false;
+  const r = RECIPE_BY_ID[job.recipeId];
+  const step = r.steps[job.stepIndex];
+  const prev = r.steps[job.stepIndex - 1];
+  return !!step?.harden && !!prev?.cool && skipsStep(s, prev) && job.progress < AIR_COOL;
 }

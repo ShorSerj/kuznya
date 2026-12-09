@@ -50,18 +50,27 @@ export interface StepDef {
   time: number;
   /** The forging step: may become a mini-game. */
   forging?: boolean;
-  /** Quenching the hot blade in the barrel: changes the quality set at forging. */
-  quench?: boolean;
+  /** Cooling the forged blank in the water barrel (optional: without one it cools on air, slower). */
+  cool?: boolean;
+  /** Cold hammering of the edge: work-hardens copper and bronze, may crack an overworked blade. */
+  harden?: boolean;
   /** Skipped when the workshop has no such station (a smithy works without a barrel). */
   optional?: boolean;
+  /** What the step is, for the process card. */
+  label: string;
 }
 
-/** Quenching in water: one blade in this many cracks and loses a grade. Oil never cracks it. */
-export const QUENCH_CRACK = 0.12;
-/** The quench step: a short dip, the smith carries the hot blade over from the anvil. */
-const QUENCH: StepDef = { station: 'barrel', time: 3, quench: true, optional: true };
+// Copper and bronze do not harden in water (only steel does): their edge is hardened by cold
+// hammering. The water barrel only cools the hot piece fast, so the smith need not wait.
+/** Cold hammering: one blade in this many is overworked, cracks and loses a grade. */
+export const HARDEN_CRACK = 0.1;
+/** Seconds a blank takes to cool on air when the workshop has no water barrel. */
+export const AIR_COOL = 12;
+const cool: StepDef = { station: 'barrel', time: 3, cool: true, optional: true, label: 'Остудить в бочке с водой' };
 /** Before the anvil the blank is heated in the forge: cold metal cannot be forged. */
-const heat = (time: number): StepDef => ({ station: 'forge', time });
+const heat = (time: number): StepDef => ({ station: 'forge', time, label: 'Нагреть заготовку в горне' });
+const forge = (time: number, label: string): StepDef => ({ station: 'anvil', time, forging: true, label });
+const coldEdge = (time: number): StepDef => ({ station: 'anvil', time, harden: true, label: 'Проковать лезвие холодным (наклёп)' });
 
 export interface RecipeDef {
   id: string;
@@ -96,7 +105,7 @@ export const RECIPES: RecipeDef[] = [
     qty: 0,
     ideas: BLUEPRINT_IDEAS,
     inputs: {},
-    steps: [{ station: 'drafting', time: 40 }],
+    steps: [{ station: 'drafting', time: 40, label: 'Чертить' }],
     level: 0,
     unlockCost: 0,
   },
@@ -106,7 +115,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'copper_ingot',
     qty: 1,
     inputs: { copper_ore: 2, coal: 1 },
-    steps: [{ station: 'forge', time: 10 }],
+    steps: [{ station: 'forge', time: 10, label: 'Выплавить медь из руды в горне' }],
     level: 0,
     // a young smithy buys its ingots; smelting comes later
     unlockCost: 4,
@@ -119,7 +128,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'nails',
     qty: 1,
     inputs: { copper_ingot: 1 },
-    steps: [heat(3), { station: 'anvil', time: 8, forging: true }],
+    steps: [heat(3), forge(8, 'Вытянуть пруток, оттянуть острие, высадить шляпку')],
     level: 1,
     unlockCost: 0,
   },
@@ -129,7 +138,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'horseshoe',
     qty: 1,
     inputs: { copper_ingot: 1 },
-    steps: [heat(4), { station: 'anvil', time: 15, forging: true }],
+    steps: [heat(4), forge(15, 'Согнуть дугу, пробить отверстия под гвозди')],
     level: 1,
     unlockCost: 0,
   },
@@ -141,9 +150,10 @@ export const RECIPES: RecipeDef[] = [
     inputs: { copper_ingot: 1, wood: 1 },
     steps: [
       heat(4),
-      { station: 'anvil', time: 15, forging: true },
-      QUENCH,
-      { station: 'workbench', time: 10 },
+      forge(15, 'Вытянуть клинок и хвостовик'),
+      cool,
+      coldEdge(5),
+      { station: 'workbench', time: 10, label: 'Заточить, насадить рукоять' },
     ],
     level: 2,
     unlockCost: 3,
@@ -154,7 +164,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'bronze_ingot',
     qty: 1,
     inputs: { copper_ingot: 2, tin: 1 },
-    steps: [{ station: 'forge', time: 20 }],
+    steps: [{ station: 'forge', time: 20, label: 'Сплавить медь с оловом в тигле' }],
     level: 0,
     unlockCost: 5,
     requires: 'bellows',
@@ -170,9 +180,10 @@ export const RECIPES: RecipeDef[] = [
     inputs: { bronze_ingot: 2, wood: 1 },
     steps: [
       heat(6),
-      { station: 'anvil', time: 25, forging: true },
-      QUENCH,
-      { station: 'workbench', time: 15 },
+      forge(25, 'Пробить проух, оттянуть лезвие'),
+      cool,
+      coldEdge(7),
+      { station: 'workbench', time: 15, label: 'Заточить, насадить топорище' },
     ],
     level: 3,
     unlockCost: 5,
@@ -201,7 +212,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'oil';
+export type UpgradeId = 'bellows' | 'apprentice';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -219,13 +230,6 @@ export const UPGRADES: UpgradeDef[] = [
     desc: 'Горн жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
     cost: 150,
     after: 'copper_ingot',
-  },
-  {
-    id: 'oil',
-    name: 'Масло для закалки',
-    desc: 'Бочку заливают маслом: клинок остывает мягче и при закалке не трескается.',
-    cost: 60,
-    after: 'knife',
   },
   {
     id: 'apprentice',
@@ -260,8 +264,8 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   },
   barrel: {
     kind: 'barrel',
-    name: 'Бочка для закалки',
-    desc: 'Ножи и топоры после ковки опускают в воду: качество на ступень выше, но изредка клинок трескается.',
+    name: 'Бочка с водой',
+    desc: 'Горячий клинок остывает в воде за секунды, а не на воздухе: ножи и топоры делаются быстрее.',
     w: 1,
     cost: 40,
   },

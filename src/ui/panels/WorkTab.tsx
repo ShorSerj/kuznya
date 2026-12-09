@@ -4,6 +4,7 @@ import { ITEMS, RECIPES, MASTERY_CRAFTS, STATION_DEFS, type ItemId } from '../..
 import { count, enqueue, freeStock, hasMaterials, hasRoom, hasStations, ideasWord, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
 import { act, getSelected, isAssigning } from '../../game/store';
 import { inputsText } from './common';
+import { ProcessButton } from '../ProcessCard';
 
 export function WorkTab({ s }: { s: GameState }) {
   const assigning = isAssigning();
@@ -56,7 +57,10 @@ export function WorkTab({ s }: { s: GameState }) {
         return (
           <div key={r.id} className="card">
             <div className="card-head">
-              <strong>{r.name}</strong>
+              <span>
+                <strong>{r.name}</strong>
+                <ProcessButton s={s} recipeId={r.id} />
+              </span>
               <span
                 className={`tag ${mastered ? 'tag-ok' : ''}`}
                 title={

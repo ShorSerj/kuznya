@@ -17,6 +17,7 @@ import {
   build,
   canPlace,
   carrying,
+  coolingOnAir,
   count,
   footprint,
   moveStation,
@@ -207,10 +208,8 @@ export async function createScene(host: HTMLElement) {
         return ['workbench', workbenchArt];
       case 'drafting':
         return ['drafting', draftingArt];
-      case 'barrel': {
-        const oil = s.upgrades.includes('oil');
-        return [`barrel:${oil}`, () => barrelArt(oil)];
-      }
+      case 'barrel':
+        return ['barrel', barrelArt];
       case 'storage': {
         const stock = stockOf(s);
         return [`storage:${JSON.stringify(stock)}`, () => storageArt(stock)];
@@ -574,7 +573,7 @@ class SmithSprite {
 
     const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
     const station = stationOf(s, w)?.kind;
-    const forging = w.state === 'working' && station === 'anvil';
+    const forging = w.state === 'working' && station === 'anvil' && !coolingOnAir(s, w);
     this.hammer.visible = forging || (w.state === 'minigame' && station === 'anvil');
     let landed = false;
     if (forging) {
