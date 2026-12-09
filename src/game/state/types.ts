@@ -87,6 +87,8 @@ export interface Job {
   phase: JobPhase;
   /** Inputs the smith has already picked up and holds (inventory keys). */
   carried: Record<string, number>;
+  /** Taken order this piece is made for: it goes straight to that customer, not to the chest. */
+  orderId?: number | null;
 }
 
 export type JobPhase = 'fetch' | 'work' | 'deliver';
@@ -103,6 +105,8 @@ export interface Order {
   accepted: boolean;
   /** Offer: when the customer stops waiting for an answer. Taken: the deadline (urgent only, else null). */
   expiresAt: number | null;
+  /** Pieces already handed over; the order completes itself when it reaches qty. */
+  delivered?: number;
 }
 
 export interface GameState {

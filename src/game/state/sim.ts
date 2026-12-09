@@ -51,7 +51,7 @@ function updateOrders(s: GameState, rng: Rng) {
   const minQuality: Quality = rng() < 0.3 ? 2 : 1;
   const urgent = rng() < URGENT_CHANCE;
   const reward = Math.round(ITEMS[item].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
-  s.orders.push({ id: s.nextId++, item, qty, minQuality, reward, urgent, accepted: false, expiresAt: s.time + OFFER_TTL });
+  s.orders.push({ id: s.nextId++, item, qty, minQuality, reward, urgent, accepted: false, expiresAt: s.time + OFFER_TTL, delivered: 0 });
   log(s, `${urgent ? 'Срочный заказ' : 'Новый заказ'}: ${ITEMS[item].name} × ${qty}. Ждёт ответа.`);
   emit({ type: 'order' });
 }

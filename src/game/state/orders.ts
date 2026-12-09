@@ -1,9 +1,11 @@
-// Customer orders: taking or turning down offers, handing goods over, and
-// putting a taken order to work (its crafts, intermediates included, go to the shared queue).
+// Customer orders: taking or turning down offers, putting a taken order to work (its crafts,
+// intermediates included, go to the shared queue), and handing pieces over as they are made.
+// A craft queued for an order carries its orderId: the finished piece goes to that very order,
+// never to another one that happens to want the same item. The order completes by itself.
 
-import { ITEMS, MAX_TAKEN_ORDERS, RECIPES, URGENT_TTL, type ItemId } from '../data';
+import { ITEMS, MAX_TAKEN_ORDERS, RECIPES, RECIPE_BY_ID, URGENT_TTL, type ItemId } from '../data';
 import { emit } from '../events';
-import { enqueue, freeStock, pendingOutput } from './actions';
+import { enqueue, freeStock } from './actions';
 import { add, log, parseKey, stock } from './inventory';
 import type { GameState, Order } from './types';
 
@@ -16,6 +18,16 @@ export function orderStock(s: GameState, o: Order) {
       return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
     })
     .reduce((a, k) => a + all[k], 0);
+}
+
+/** Pieces still to hand over. */
+export function orderLeft(o: Order) {
+  return o.qty - (o.delivered ?? 0);
+}
+
+/** Pieces of this order the queue is making (crafts tagged with it). */
+export function orderComing(s: GameState, o: Order) {
+  return s.jobs.filter((j) => j.orderId === o.id).reduce((a, j) => a + RECIPE_BY_ID[j.recipeId].qty, 0);
 }
 
 export interface OrderPlan {
@@ -36,8 +48,7 @@ export interface OrderPlan {
  */
 export function planOrder(s: GameState, o: Order): OrderPlan {
   const plan: OrderPlan = { queued: 0, missing: {}, noRoom: false };
-  const demand = s.orders.filter((x) => x.accepted && x.item === o.item).reduce((a, x) => a + x.qty, 0);
-  const deficit = demand - orderStock(s, o) - pendingOutput(s, o.item);
+  const deficit = orderLeft(o) - orderComing(s, o);
   if (deficit <= 0) return plan;
   const jobs = s.jobs.slice();
   const nextId = s.nextId;
@@ -72,8 +83,13 @@ export function planOrder(s: GameState, o: Order): OrderPlan {
     }
   };
 
-  const target = freeStock(s, o.item) + deficit;
-  while (avail(o.item) < target) if (!craft(o.item)) break;
+  // the order's own pieces: each final craft is tagged, so its piece goes to this order
+  for (let made = 0; made < deficit; ) {
+    const before = s.jobs.length;
+    if (!craft(o.item)) break;
+    if (s.jobs.length > before) s.jobs[s.jobs.length - 1].orderId = o.id;
+    made += RECIPES.find((x) => x.output === o.item && s.unlocked.includes(x.id))!.qty;
+  }
   if (failed) {
     s.jobs = jobs;
     s.nextId = nextId;
@@ -86,6 +102,9 @@ export function planOrder(s: GameState, o: Order): OrderPlan {
 export function startOrder(s: GameState, orderId: number) {
   const o = s.orders.find((x) => x.id === orderId);
   if (!o || !o.accepted) return null;
+  // pieces already lying in the chests go first
+  handOverStock(s, o, false);
+  if (!s.orders.includes(o)) return { queued: 0, missing: {}, noRoom: false };
   const plan = planOrder(s, o);
   const short = Object.entries(plan.missing) as [ItemId, number][];
   if (short.length > 0) log(s, `Для заказа не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}.`);
@@ -115,29 +134,57 @@ export function declineOrder(s: GameState, orderId: number) {
   return true;
 }
 
-export function fulfill(s: GameState, orderId: number) {
-  const o = s.orders.find((x) => x.id === orderId);
-  if (!o || !o.accepted) return false;
-  if (orderStock(s, o) < o.qty) return false;
-  // hand over the worst items that still pass, taken out of the chests
-  const all = stock(s);
-  const keys = Object.keys(all)
+/** Gives the customer his money and an idea, and he leaves. */
+function completeOrder(s: GameState, o: Order) {
+  s.coins += o.reward;
+  s.knowledge += 1;
+  s.orders = s.orders.filter((x) => x !== o);
+  log(s, `Заказ выполнен: ${ITEMS[o.item].name} × ${o.qty}, +${o.reward} монет, +1 идея.`);
+  emit({ type: 'coins', amount: o.reward });
+}
+
+/**
+ * Hands over pieces from the chests, worst quality that still passes first.
+ * all: only when the chests hold everything still needed (else nothing is taken).
+ */
+function handOverStock(s: GameState, o: Order, all: boolean) {
+  const left = orderLeft(o);
+  if (left <= 0 || (all && orderStock(s, o) < left)) return false;
+  const st = stock(s);
+  const keys = Object.keys(st)
     .filter((k) => {
       const p = parseKey(k);
       return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
     })
     .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
-  let need = o.qty;
+  let need = left;
   for (const k of keys) {
-    const t = Math.min(need, all[k]);
+    const t = Math.min(need, st[k]);
     add(s, k, -t);
     need -= t;
     if (need === 0) break;
   }
-  s.coins += o.reward;
-  s.knowledge += 1;
-  s.orders = s.orders.filter((x) => x !== o);
-  log(s, `Заказ выполнен: +${o.reward} монет, +1 идея.`);
-  emit({ type: 'coins', amount: o.reward });
+  if (need === left) return false;
+  o.delivered = (o.delivered ?? 0) + left - need;
+  if (orderLeft(o) <= 0) completeOrder(s, o);
+  return true;
+}
+
+/** Hands a taken order over from the chests, if they hold all it still needs. */
+export function fulfill(s: GameState, orderId: number) {
+  const o = s.orders.find((x) => x.id === orderId);
+  if (!o || !o.accepted) return false;
+  return handOverStock(s, o, true);
+}
+
+/**
+ * A smith finished a piece made for an order: it goes straight to that customer.
+ * False when it cannot (the order is gone or full, or the piece came out too poor): it goes to a chest then.
+ */
+export function deliverPiece(s: GameState, orderId: number, quality: number, n: number) {
+  const o = s.orders.find((x) => x.id === orderId && x.accepted);
+  if (!o || quality < o.minQuality || orderLeft(o) <= 0) return false;
+  o.delivered = Math.min(o.qty, (o.delivered ?? 0) + n);
+  if (orderLeft(o) <= 0) completeOrder(s, o);
   return true;
 }
