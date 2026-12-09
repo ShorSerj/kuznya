@@ -1,12 +1,12 @@
 // «Заказы торговцев»: a fixed number of order slots. A taken order is a row: the customer,
-// what he says, the item with how many are ready, and the reward. An empty slot offers
+// what he says, the item with how many are handed over, and the reward (paid by itself when done). An empty slot offers
 // «Выбрать», which shows the customers waiting for an answer.
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
 import {
-  acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planOrder, startOrder, type GameState, type Order,
+  acceptOrder, declineOrder, orderComing, startOrder, type GameState, type Order,
 } from '../../game/state';
 import { act } from '../../game/store';
 import { useEsc } from '../escape';
@@ -90,44 +90,52 @@ function Urgent({ o, left, soon }: { o: Order; left: number; soon: number }) {
 }
 
 function TakenRow({ s, o }: { s: GameState; o: Order }) {
-  const have = orderStock(s, o);
-  const coming = pendingOutput(s, o.item);
-  const ready = have >= o.qty;
-  // what queuing would need now: tried on a copy so the game is untouched
-  const short =
-    !ready && have + coming < o.qty ? (Object.entries(planOrder(structuredClone(s), o).missing) as [ItemId, number][]) : [];
+  // pieces go to the customer as smiths finish them; the order completes by itself
+  const have = o.delivered ?? 0;
+  const coming = orderComing(s, o);
+  const covered = have + coming >= o.qty;
+  // what «В работу» would do now: tried on a copy so the game is untouched
+  let short: [ItemId, number][] = [];
+  let helps = false;
+  let noRoom = false;
+  if (!covered) {
+    const trial = structuredClone(s);
+    const plan = startOrder(trial, o.id);
+    const after = trial.orders.find((x) => x.id === o.id);
+    helps = !!plan && (plan.queued > 0 || !after || (after.delivered ?? 0) > have);
+    short = plan ? (Object.entries(plan.missing) as [ItemId, number][]) : [];
+    noRoom = !!plan?.noRoom;
+  }
   return (
     <div className="order-slot order-row">
       <Urgent o={o} left={secondsLeft(s, o)} soon={20} />
       <Customer o={o} />
       <div className="order-item">
         <ItemTile s={s} item={o.item} note={qualityNote(o)}>
-          <span className={`item-tile-n ${ready ? 'ok' : ''}`}>
-            {Math.min(have, o.qty)}/{o.qty}
+          <span className="item-tile-n" title="Сколько уже отдано заказчику">
+            {have}/{o.qty}
           </span>
         </ItemTile>
         {/* one line of fixed height under the tile, so the row never changes size */}
         <div className="order-status">
-          {ready ? null : have + coming >= o.qty ? (
-            <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
+          {covered ? (
+            <span className="muted" title="Кузнецы делают изделия для этого заказа и отдают их заказчику">в работе</span>
+          ) : helps ? (
+            <button className="small" title="Отдать готовое из сундуков и поставить остальное в общую очередь" onClick={() => act((g) => startOrder(g, o.id))}>
+              В работу
+            </button>
           ) : short.length > 0 ? (
             <span className="short" title={`Не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}`}>
               нет сырья
             </span>
+          ) : noRoom ? (
+            <span className="short" title="Некуда класть готовое: постройте ещё сундук или склад">нет места</span>
           ) : (
-            <button className="small" title="Поставить нужные изделия и слитки в общую очередь" onClick={() => act((g) => startOrder(g, o.id))}>
-              В работу
-            </button>
+            <span className="short" title="Рецепт не изучен или в кузне нет нужного оборудования">не умеем</span>
           )}
         </div>
       </div>
-      {ready ? (
-        <button className="primary give-btn" title="Отдать заказчику" onClick={() => act((g) => fulfill(g, o.id))}>
-          Отдать
-        </button>
-      ) : (
-        <PixelIcon icon={ARROW} className="order-arrow" />
-      )}
+      <PixelIcon icon={ARROW} className="order-arrow" />
       <Reward o={o} />
       <button className="decline-btn" title="Отказаться: заказчик уйдёт без оплаты" aria-label="Отказаться" onClick={() => act((g) => declineOrder(g, o.id))}>
         ×
