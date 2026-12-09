@@ -598,3 +598,46 @@ describe('smiths do not walk through each other', () => {
     expect(`${a.x},${a.y}`).not.toBe(`${b.x},${b.y}`);
   });
 });
+
+describe('quenching', () => {
+  /** A knife forged by hand to «Хорошее» (score 0.6), then left to the smith; rng picks the quench roll. */
+  function forgeKnife(withBarrel: boolean, roll = 0.5, oil = false) {
+    const s = newGame();
+    s.unlocked.push('knife');
+    s.inv.copper_ingot = 1;
+    if (oil) s.upgrades.push('oil');
+    if (withBarrel) {
+      s.coins = 500;
+      const spot = [...Array(14 * 9).keys()].map((i) => ({ x: i % 14, y: Math.floor(i / 14) })).find((p) => canPlace(s, 'barrel', p.x, p.y));
+      expect(build(s, 'barrel', spot!.x, spot!.y)).toBe(true);
+    }
+    expect(enqueue(s, 'knife')).toBe(true);
+    run(s, 10);
+    const smith = s.workers[0];
+    expect(smith.state).toBe('minigame');
+    finishMinigame(s, smith.id, 0.6);
+    for (let t = 0; t < 60; t += 0.1) tick(s, 0.1, () => roll);
+    return s;
+  }
+
+  it('a smithy without a barrel still makes knives, unquenched', () => {
+    expect(forgeKnife(false).inv['knife@2']).toBe(1);
+  });
+
+  it('quenching in water raises the grade', () => {
+    expect(forgeKnife(true).inv['knife@3']).toBe(1);
+  });
+
+  it('water sometimes cracks the blade; oil never does', () => {
+    const s = forgeKnife(true, 0.05);
+    expect(s.inv['knife@1']).toBe(1);
+    expect(s.log.some((l) => l.includes('трещину'))).toBe(true);
+    expect(forgeKnife(true, 0.05, true).inv['knife@3']).toBe(1);
+  });
+
+  it('the barrel is optional: the last one can be taken down', () => {
+    const s = forgeKnife(true);
+    const barrel = s.stations.find((x) => x.kind === 'barrel')!;
+    expect(removeStation(s, barrel.uid)).toBe(true);
+  });
+});

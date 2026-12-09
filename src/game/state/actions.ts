@@ -60,9 +60,9 @@ export function freeStock(s: GameState, item: ItemId) {
   return count(s, item) + pendingOutput(s, item) - reserved;
 }
 
-/** Does the workshop have every kind of station the recipe's steps need? */
+/** Does the workshop have every kind of station the recipe's steps need? Optional ones aside. */
 export function hasStations(s: GameState, r: RecipeDef) {
-  return r.steps.every((st) => s.stations.some((x) => x.kind === st.station));
+  return r.steps.every((st) => st.optional || s.stations.some((x) => x.kind === st.station));
 }
 
 /** Are there materials for one more of this recipe, after what the queue already needs? */

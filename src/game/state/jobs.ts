@@ -2,12 +2,12 @@
 // the stores, work the steps at booked stations, carry the result back.
 // Walking itself is in ../movement.ts.
 
-import { ITEMS, QUALITY_NAMES, RECIPE_BY_ID, type ItemId, type RecipeDef, type StationId } from '../data';
+import { ITEMS, QUALITY_NAMES, QUENCH_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
 import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, count, invKey, log, parseKey, takeAny } from './inventory';
 import { standSpot } from './layout';
-import { autoQuality, hasInputs, needsMinigame, stepTime, xpForNext } from './rules';
+import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext } from './rules';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
@@ -39,6 +39,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (job.phase === 'fetch') return fetchInputs(s, w, job, r, dt);
   if (job.phase === 'deliver') return deliver(s, w, job, r, dt);
   const step = r.steps[job.stepIndex];
+  if (skipsStep(s, step)) return advanceStep(s, w, job);
   let st = job.stationUid === null ? undefined : s.stations.find((x) => x.uid === job.stationUid);
   if (!st || st.kind !== step.station) {
     st = freeStation(s, w, step.station);
@@ -71,7 +72,22 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
     if (!w.isPlayer && r.level > w.level && rng() < 0.3) job.spoiled = true;
     job.quality = autoQuality(w, r, rng);
   }
+  if (step.quench) quench(s, w, job, r, rng);
   advanceStep(s, w, job);
+}
+
+/**
+ * The hot blade goes into the barrel: a hardened edge sells a grade higher.
+ * Water cools it so sharply that now and then it cracks; oil is gentler and never does.
+ */
+function quench(s: GameState, w: Worker, job: Job, r: RecipeDef, rng: Rng) {
+  if (job.quality === null || job.spoiled) return;
+  const oil = s.upgrades.includes('oil');
+  const cracked = !oil && rng() < QUENCH_CRACK;
+  const q = job.quality;
+  job.quality = (cracked ? Math.max(0, q - 1) : Math.min(4, q + 1)) as Quality;
+  emit({ type: 'quench', cracked });
+  if (cracked) log(s, `${w.name}: ${r.name.toLowerCase()} дал трещину при закалке, качество хуже.`);
 }
 
 /** The closest station of a kind that no other smith has booked. */

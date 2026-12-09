@@ -5,7 +5,7 @@ import { ITEMS, MATERIALS, STATION_DEFS, type StationKind, BIN_CAP, REFUND, type
 import { removeBlocker, removeStation, stationBusy, stationName, type GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
 
-const BUILDABLE: StationKind[] = ['forge', 'anvil', 'workbench', 'drafting', 'storage', 'bin'];
+const BUILDABLE: StationKind[] = ['forge', 'anvil', 'workbench', 'drafting', 'barrel', 'storage', 'bin'];
 
 export function BuildTab({ s }: { s: GameState }) {
   const [binItem, setBinItem] = useState<ItemId>('copper_ingot');

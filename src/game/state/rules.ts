@@ -1,7 +1,7 @@
 // Pure rule checks and formulas: mastery, quality, step times, unlocking.
 
 import {
-  MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef,
+  MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
@@ -30,6 +30,11 @@ export function stepTime(s: GameState, r: RecipeDef, i: number) {
   const step = r.steps[Math.min(i, r.steps.length - 1)];
   const fast = step.station === 'forge' && s.upgrades.includes('bellows');
   return fast ? step.time * 0.75 : step.time;
+}
+
+/** An optional step (quenching) is passed over when the workshop has nowhere to do it. */
+export function skipsStep(s: GameState, step: StepDef) {
+  return !!step.optional && !s.stations.some((x) => x.kind === step.station);
 }
 
 export function canUnlock(s: GameState, r: RecipeDef) {

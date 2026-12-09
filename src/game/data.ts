@@ -13,7 +13,7 @@ export type ItemId =
   | 'knife'
   | 'axe';
 
-export type StationId = 'forge' | 'anvil' | 'workbench' | 'drafting' | 'storage';
+export type StationId = 'forge' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel';
 
 export interface ItemDef {
   id: ItemId;
@@ -50,7 +50,16 @@ export interface StepDef {
   time: number;
   /** The forging step: may become a mini-game. */
   forging?: boolean;
+  /** Quenching the hot blade in the barrel: changes the quality set at forging. */
+  quench?: boolean;
+  /** Skipped when the workshop has no such station (a smithy works without a barrel). */
+  optional?: boolean;
 }
+
+/** Quenching in water: one blade in this many cracks and loses a grade. Oil never cracks it. */
+export const QUENCH_CRACK = 0.12;
+/** The quench step: a short dip, the smith carries the hot blade over from the anvil. */
+const QUENCH: StepDef = { station: 'barrel', time: 3, quench: true, optional: true };
 
 export interface RecipeDef {
   id: string;
@@ -130,6 +139,7 @@ export const RECIPES: RecipeDef[] = [
     inputs: { copper_ingot: 1, wood: 1 },
     steps: [
       { station: 'anvil', time: 15, forging: true },
+      QUENCH,
       { station: 'workbench', time: 10 },
     ],
     level: 2,
@@ -157,6 +167,7 @@ export const RECIPES: RecipeDef[] = [
     inputs: { bronze_ingot: 2, wood: 1 },
     steps: [
       { station: 'anvil', time: 25, forging: true },
+      QUENCH,
       { station: 'workbench', time: 15 },
     ],
     level: 3,
@@ -186,7 +197,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice';
+export type UpgradeId = 'bellows' | 'apprentice' | 'oil';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -204,6 +215,13 @@ export const UPGRADES: UpgradeDef[] = [
     desc: 'Горн жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
     cost: 150,
     after: 'copper_ingot',
+  },
+  {
+    id: 'oil',
+    name: 'Масло для закалки',
+    desc: 'Бочку заливают маслом: клинок остывает мягче и при закалке не трескается.',
+    cost: 60,
+    after: 'knife',
   },
   {
     id: 'apprentice',
@@ -235,6 +253,13 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
     desc: 'Кузнец чертит инженерные чертежи и приносит идеи для развития.',
     w: 2,
     cost: 50,
+  },
+  barrel: {
+    kind: 'barrel',
+    name: 'Бочка для закалки',
+    desc: 'Ножи и топоры после ковки опускают в воду: качество на ступень выше, но изредка клинок трескается.',
+    w: 1,
+    cost: 40,
   },
   storage: {
     kind: 'storage',

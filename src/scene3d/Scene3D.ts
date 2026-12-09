@@ -133,6 +133,13 @@ export function createScene3D(host: HTMLElement) {
       } else if (st.kind === 'anvil') {
         v.light!.intensity = on ? 2.5 * flicker : 0;
         if (v.piece) v.piece.visible = on;
+      } else if (st.kind === 'barrel' && on) {
+        // steam off the hot blade
+        v.smokeT -= dt;
+        if (v.smokeT <= 0) {
+          v.smokeT = 0.1;
+          fx.smokeAt(stationCentre(st).setY(0.75));
+        }
       }
     }
     setForgeLevel(anyForge && !paused ? 1 : 0);

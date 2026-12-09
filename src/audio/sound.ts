@@ -313,6 +313,10 @@ export function playEvent(e: GameEvent) {
       else if (e.station === 'forge') playSmelt();
       else playQuench();
       break;
+    case 'quench':
+      playQuench();
+      if (e.cracked) playFail();
+      break;
     case 'coins':
       playCoins();
       break;

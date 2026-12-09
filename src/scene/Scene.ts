@@ -41,6 +41,7 @@ import {
   storageArt,
   workbenchArt,
   draftingArt,
+  barrelArt,
   type StockView,
 } from './art';
 import { Particles, onStrike } from './fx';
@@ -206,6 +207,10 @@ export async function createScene(host: HTMLElement) {
         return ['workbench', workbenchArt];
       case 'drafting':
         return ['drafting', draftingArt];
+      case 'barrel': {
+        const oil = s.upgrades.includes('oil');
+        return [`barrel:${oil}`, () => barrelArt(oil)];
+      }
       case 'storage': {
         const stock = stockOf(s);
         return [`storage:${JSON.stringify(stock)}`, () => storageArt(stock)];
@@ -430,6 +435,14 @@ export async function createScene(host: HTMLElement) {
         }
       } else if (st.kind === 'anvil') {
         v.glow!.alpha = busy ? 0.28 * flicker : 0;
+      } else if (st.kind === 'barrel' && busy) {
+        // steam off the hot blade
+        v.smokeT -= dt;
+        if (v.smokeT <= 0) {
+          v.smokeT = 0.12;
+          const p = onStation(st, 0, -18 * PX);
+          fx.smoke(p.x, p.y, 0xe4e8ea);
+        }
       }
     }
     setForgeLevel(anyForge && !paused ? 1 : 0);

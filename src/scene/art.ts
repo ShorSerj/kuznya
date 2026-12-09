@@ -354,3 +354,24 @@ export function binArt(item: string, fill: number) {
   p.box(7, 14, 4, 4, colors[0]);
   return p.texture();
 }
+
+/** Quench barrel seen from above and in front: oak staves, iron hoops, water (or dark oil) on top. 18 x 22. */
+export function barrelArt(oil: boolean) {
+  const p = new Painter(18, 22);
+  // body: staves bulge a little in the middle
+  p.box(2, 6, 14, 15, PAL.wood);
+  p.rect(1, 9, 1, 9, PAL.outline);
+  p.rect(16, 9, 1, 9, PAL.outline);
+  p.rect(2, 9, 14, 9, PAL.wood);
+  for (const x of [5, 9, 13]) p.rect(x, 7, 1, 13, PAL.woodDark); // stave seams
+  p.rect(3, 8, 1, 11, PAL.woodLight);
+  for (const y of [8, 13, 18]) p.rect(1, y, 16, 1, PAL.metalDark); // hoops
+  // the open top: rim and the surface
+  p.box(1, 1, 16, 7, PAL.woodDark);
+  const top = oil ? '#2e2414' : '#2f4a52';
+  const shine = oil ? '#6b5530' : '#6f9aa3';
+  p.rect(2, 2, 14, 5, top);
+  p.rect(4, 3, 5, 1, shine);
+  p.rect(11, 5, 3, 1, shine);
+  return p.texture();
+}

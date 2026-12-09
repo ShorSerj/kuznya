@@ -67,6 +67,9 @@ src/styles.css            all CSS
 Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
 at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts and orders.
 
+Quench barrel (`barrel` station): knives and axes have an `optional` quench step after forging, skipped when no barrel stands;
+it raises the forged grade by one, water cracks 1 in ~8 (grade down), the «Масло для закалки» upgrade (`oil`) never cracks.
+
 Where to look by topic: new item/recipe/price -> `data.ts`; what a smith does -> `state/jobs.ts`; how he walks -> `movement.ts`;
 player button -> `state/actions.ts` + the section in `ui/panels/`; equipment placement -> `state/layout.ts` + `Scene.ts` (pointer/ghost);
 save format change -> `state/types.ts` + migration in `state/save.ts`.
