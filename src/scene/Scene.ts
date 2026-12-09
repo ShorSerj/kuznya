@@ -165,6 +165,9 @@ export async function createScene(host: HTMLElement) {
   };
   fit();
   app.renderer.on('resize', fit);
+  // the host also changes size without a window resize: the workshop panel takes the right side
+  const hostSize = new ResizeObserver(() => app.resize());
+  hostSize.observe(host);
 
   // floor, redrawn when forges move (soot marks follow them)
   let floor: Sprite | null = null;
@@ -517,6 +520,7 @@ export async function createScene(host: HTMLElement) {
 
   return () => {
     offStrike();
+    hostSize.disconnect();
     app.destroy(true, { children: true });
     texCache.forEach((tex) => tex.destroy(true));
   };

@@ -117,8 +117,9 @@ export const SECTIONS = Object.keys(TITLES) as Section[];
 export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; onOpen: (x: Section | null) => void }) {
   // the badge counts offers waiting for an answer
   const badges: Partial<Record<Section, number>> = { orders: s.orders.filter((o) => !o.accepted).length };
-  // while placing equipment the window steps aside so the floor is free
-  const hidden = getMode() !== null;
+  // while placing equipment other windows step aside so the floor is free; the workshop
+  // panel stays (it is placing from it), the scene fits beside it
+  const hidden = getMode() !== null && open !== 'build';
   return (
     <>
       {open && !hidden && (

@@ -3,6 +3,7 @@ import { getChest, getMode, getView, isPaused, openChest, rotateMode, setMode, s
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ChestWindow } from './ChestWindow';
+import { RotateKeys } from './RotateKeys';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
 import { TopBar } from './TopBar';
@@ -13,6 +14,7 @@ export function App() {
   const view = getView();
   const [no3d, setNo3d] = useState(false);
   const [section, setSection] = useState<Section | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
 
   // one scene at a time; the 3D one is loaded only when asked for, so 2D stays light
   useEffect(() => {
@@ -72,6 +74,9 @@ export function App() {
           : 'Перестановка: кликните оборудование'
         : null;
 
+  // the turn keys follow the pointer while something is being placed
+  const placing = mode?.type === 'build' || !!picked;
+
   const chest = getChest();
   const smith = s.workers.find((w) => w.isPlayer && w.state === 'minigame');
   const job = smith && s.jobs.find((j) => j.id === smith.jobId);
@@ -80,7 +85,11 @@ export function App() {
   return (
     <div className="app">
       <TopBar s={s} />
-      <main className="stage">
+      <main
+        className="stage"
+        onPointerMove={placing ? (e) => setCursor({ x: e.clientX, y: e.clientY }) : undefined}
+        onPointerLeave={() => setCursor(null)}
+      >
         <div ref={host} className="canvas-host" />
         {paused && (
           <button className="pause-banner" onClick={togglePause} title="Продолжить (P)">
@@ -101,6 +110,7 @@ export function App() {
             </button>
           </div>
         )}
+        {placing && cursor && <RotateKeys x={cursor.x} y={cursor.y} />}
         <ul className="log">
           {s.log.slice(0, 3).map((l, i) => (
             <li key={`${s.log.length}-${i}`} style={{ opacity: 1 - i * 0.25 }}>{l}</li>

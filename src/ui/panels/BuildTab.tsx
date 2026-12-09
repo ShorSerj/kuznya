@@ -1,5 +1,6 @@
-// «Мастерская»: a shop-like panel of equipment. Tabs on top, a hint box that describes the
-// tile under the pointer, tiles grouped by trade below; a click on a tile starts placing it.
+// «Мастерская»: a shop-like panel of equipment. Tabs on top, a hint box that shows the chosen
+// item while it is placed, tiles grouped by trade below; hovering a tile shows a tooltip to the
+// left of the panel, a click starts placing it and the panel stays open.
 // Moving and taking equipment down sit in the fixed footer. Nothing shifts as you click:
 // the hint box has a fixed height and the list scrolls on its own.
 
@@ -60,14 +61,25 @@ function entryDesc(e: Entry) {
   return d.desc;
 }
 
-interface Hint {
+/** Tooltip beside a tile, to the left of the panel like in a shop. */
+interface Tip {
   title: string;
   text: string;
+  price?: number;
+  /** screen top of the tile and left edge of the panel */
+  top: number;
+  right: number;
+}
+
+function tipAt(el: HTMLElement, t: Omit<Tip, 'top' | 'right'>): Tip {
+  const tile = el.getBoundingClientRect();
+  const panel = el.closest('.window')?.getBoundingClientRect() ?? tile;
+  return { ...t, top: tile.top, right: window.innerWidth - panel.left + 8 };
 }
 
 export function BuildTab({ s }: { s: GameState }) {
   const [tab, setTabState] = useState<Tab>(lastTab);
-  const [hover, setHover] = useState<Hint | null>(null);
+  const [hover, setHover] = useState<Tip | null>(null);
   const [removing, setRemoving] = useState(false);
   const setTab = (t: Tab) => {
     lastTab = t;
@@ -85,24 +97,27 @@ export function BuildTab({ s }: { s: GameState }) {
     const locked = e.kind === 'bin' && e.item !== undefined && !knownMaterial(s, e.item);
     const poor = s.coins < d.cost;
     const have = s.stations.filter((x) => x.kind === e.kind && (e.kind !== 'bin' || x.item === e.item)).length;
-    const hint: Hint = locked
+    const tip = locked
       ? { title: entryName(e), text: 'Этот материал кузне пока неизвестен.' }
       : {
           title: entryName(e),
           text: `${entryDesc(e)} Есть: ${have}.${poor ? ` Не хватает ${d.cost - s.coins} мон.` : ''}`,
+          price: d.cost,
         };
+    const chosen = mode?.type === 'build' && mode.kind === e.kind && mode.item === e.item;
     return (
       <button
         key={`${e.kind}:${e.item ?? ''}`}
-        className={`shop-tile${locked ? ' locked' : ''}${poor && !locked ? ' poor' : ''}`}
+        className={`shop-tile${locked ? ' locked' : ''}${poor && !locked ? ' poor' : ''}${chosen ? ' chosen' : ''}`}
         aria-disabled={locked || poor}
+        aria-pressed={chosen}
         aria-label={`${entryName(e)}, ${d.cost} монет`}
-        onMouseEnter={() => setHover(hint)}
+        onMouseEnter={(ev) => setHover(tipAt(ev.currentTarget, tip))}
         onMouseLeave={() => setHover(null)}
         onClick={() => {
           if (locked || poor) return;
-          setHover(null);
-          setMode({ type: 'build', kind: e.kind, item: e.item });
+          // a second click on the chosen tile puts it back
+          setMode(chosen ? null : { type: 'build', kind: e.kind, item: e.item });
         }}
       >
         <img src={stationThumb(e.kind, e.item, bellows)} alt="" draggable={false} />
@@ -114,7 +129,8 @@ export function BuildTab({ s }: { s: GameState }) {
   const hireFull = s.workers.length >= MAX_WORKERS;
   const hirePoor = s.coins < APPRENTICE.cost;
 
-  const shown: Hint = hover ?? (cur.soon ? { title: 'Скоро', text: cur.soon } : { title: '', text: HINT });
+  // the chosen item while it is being placed, as a card in the hint box
+  const chosen = mode?.type === 'build' ? { kind: mode.kind, item: mode.item } : null;
 
   return (
     <div className="shop">
@@ -132,9 +148,36 @@ export function BuildTab({ s }: { s: GameState }) {
       </div>
 
       <div className="shop-hint">
-        {shown.title && <strong>{shown.title}</strong>}
-        <span>{shown.text}</span>
+        {chosen ? (
+          <div className="shop-chosen">
+            <div className="shop-chosen-pic">
+              <img src={stationThumb(chosen.kind, chosen.item, bellows)} alt="" draggable={false} />
+              <span className="shop-size">{STATION_DEFS[chosen.kind].w}×1</span>
+            </div>
+            <div className="shop-chosen-text">
+              <strong>{entryName(chosen)}</strong>
+              <span className="shop-chosen-price">{STATION_DEFS[chosen.kind].cost}</span>
+            </div>
+          </div>
+        ) : cur.soon ? (
+          <>
+            <strong>Скоро</strong>
+            <span>{cur.soon}</span>
+          </>
+        ) : (
+          <span className="shop-hint-main">{moving ? 'Кликните оборудование на сцене, затем клетку, куда его поставить.' : HINT}</span>
+        )}
       </div>
+
+      {hover && (
+        <div className="shop-tip" style={{ top: hover.top, right: hover.right }}>
+          <div className="shop-tip-head">
+            <strong>{hover.title}</strong>
+            {hover.price !== undefined && <span className="shop-tip-price">{hover.price}</span>}
+          </div>
+          <div>{hover.text}</div>
+        </div>
+      )}
 
       <div className="shop-list">
         {tab === 'tools' &&
@@ -180,13 +223,16 @@ export function BuildTab({ s }: { s: GameState }) {
                   className={`shop-tile smith${hireFull ? ' locked' : hirePoor ? ' poor' : ''}`}
                   aria-disabled={hireFull || hirePoor}
                   aria-label={`${APPRENTICE.name}, ${APPRENTICE.cost} монет`}
-                  onMouseEnter={() =>
-                    setHover({
-                      title: 'Подмастерье',
-                      text: hireFull
-                        ? `В кузне уже ${MAX_WORKERS} кузнеца: больше места нет.`
-                        : `${APPRENTICE.desc}${hirePoor ? ` Не хватает ${APPRENTICE.cost - s.coins} мон.` : ''}`,
-                    })
+                  onMouseEnter={(ev) =>
+                    setHover(
+                      tipAt(ev.currentTarget, {
+                        title: 'Подмастерье',
+                        text: hireFull
+                          ? `В кузне уже ${MAX_WORKERS} кузнеца: больше места нет.`
+                          : `${APPRENTICE.desc}${hirePoor ? ` Не хватает ${APPRENTICE.cost - s.coins} мон.` : ''}`,
+                        price: hireFull ? undefined : APPRENTICE.cost,
+                      }),
+                    )
                   }
                   onMouseLeave={() => setHover(null)}
                   onClick={() => !hireFull && !hirePoor && act((g) => buyUpgrade(g, 'apprentice'))}
