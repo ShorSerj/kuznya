@@ -6,7 +6,7 @@ import { AIR_COOL, ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId
 import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, count, invKey, log, parseKey, takeAny } from './inventory';
-import { standSpot } from './layout';
+import { isStore, standSpot } from './layout';
 import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext } from './rules';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 
@@ -24,7 +24,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
     if (!job) {
       w.jobId = null;
       w.state = 'idle';
-      const home = nearest(w, s.stations.filter((x) => x.kind === 'storage'));
+      const home = nearest(w, s.stations.filter(isStore));
       const spot = idleSpot(s, w, home);
       if (spot) walkTo(s, w, spot, dt);
       return;
@@ -48,7 +48,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
       job.stationUid = null;
       w.state = 'waiting';
       // wait off the tiles in front of equipment, out of everyone's way
-      const spot = idleSpot(s, w, nearest(w, s.stations.filter((x) => x.kind === 'storage')), true);
+      const spot = idleSpot(s, w, nearest(w, s.stations.filter(isStore)), true);
       if (spot) walkTo(s, w, spot, dt);
       return;
     }

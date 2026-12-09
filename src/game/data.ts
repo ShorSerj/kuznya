@@ -279,11 +279,18 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   bin: {
     kind: 'bin',
     name: 'Склад под ресурс',
-    desc: 'Хранит один материал.',
+    desc: 'Хранит один материал: слитки на поддоне, дрова на железной стойке.',
     w: 1,
     cost: 40,
   },
 };
+
+/**
+ * The general storage (all materials in one) is switched off: each material has its own
+ * storage instead. Set true to bring it back: it can be built again, new games start with it
+ * and old saves keep theirs.
+ */
+export const GENERAL_STORAGE = false;
 
 /** Materials that have storage limits and can get their own storage. */
 export const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot'];
@@ -294,12 +301,17 @@ export const BIN_CAP = 30;
 /** Share of the price returned when equipment is taken down. */
 export const REFUND = 0.5;
 
+/** Materials a new smithy has a storage for: what it starts buying and forging. */
+export const STARTING_BINS: ItemId[] = ['copper_ingot', 'bronze_ingot', 'wood'];
+
 /** Starting layout: top-left tile of each station (14 x 9 grid). */
-export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number }[] = [
+export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: ItemId }[] = [
   { kind: 'forge', x: 2, y: 2 },
   { kind: 'anvil', x: 6, y: 3 },
   { kind: 'workbench', x: 10, y: 2 },
-  { kind: 'storage', x: 10, y: 6 },
+  ...(GENERAL_STORAGE
+    ? [{ kind: 'storage' as const, x: 10, y: 6 }]
+    : STARTING_BINS.map((item, i) => ({ kind: 'bin' as const, x: 10 + i, y: 6, item }))),
   { kind: 'drafting', x: 6, y: 7 },
 ];
 

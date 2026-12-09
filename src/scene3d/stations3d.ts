@@ -2,8 +2,11 @@
 // and keeping the models and lights in step with the game state.
 
 import * as THREE from 'three';
-import type { ItemId, StationKind } from '../game/data';
-import { count, footprint, storageCap, type GameState, type Rot, type Station } from '../game/state';
+import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { BIN_CAP, type ItemId, type StationKind } from '../game/data';
+import { binStock, count, footprint, type GameState, type Rot, type Station } from '../game/state';
+import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
+import { palletModel, rackModel } from './storeModels';
 import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 
@@ -13,6 +16,8 @@ export interface View {
   coals?: THREE.Mesh;
   light?: THREE.PointLight;
   piece?: THREE.Mesh;
+  /** Count tag over a resource storage: icon and how much it holds. */
+  tag?: CSS2DObject;
   smokeT: number;
 }
 
@@ -41,8 +46,15 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       return [`storage:${JSON.stringify(stock)}`, () => ({ group: storageModel(stock) })];
     }
     case 'bin': {
+      // ingots and logs are shown piece by piece, other materials as a heap in a crate
       const item = st.item as ItemId;
-      const fill = Math.round((count(s, item) / Math.max(1, storageCap(s, item))) * 10) / 10;
+      const n = binStock(s, st);
+      if (item.endsWith('_ingot')) return [`pallet:${item}:${Math.min(n, 30)}`, () => ({ group: palletModel(item, n) })];
+      if (item === 'wood') {
+        const logs = Math.ceil(Math.min(n, BIN_CAP) / 2);
+        return [`rack:${logs}`, () => ({ group: rackModel(logs) })];
+      }
+      const fill = Math.round(Math.min(1, n / BIN_CAP) * 10) / 10;
       return [`bin:${item}:${fill}`, () => ({ group: binModel(item, fill) })];
     }
   }
@@ -80,6 +92,14 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
         v.light = new THREE.PointLight('#ff8a3d', 0, 2.5, 2);
         scene.add(v.light);
       }
+      if (st.kind === 'bin' && st.item) {
+        // the only label over equipment: storages show what they hold
+        const el = document.createElement('div');
+        el.className = 'tag3d';
+        el.innerHTML = `${iconSvg(MATERIAL_ICONS[st.item])}<b></b>`;
+        v.tag = new CSS2DObject(el);
+        scene.add(v.tag);
+      }
       views.set(st.uid, v);
     }
     const pickedNow = st.uid === picked;
@@ -100,6 +120,13 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     place(v.group, st.kind, st.x, st.y, st.rot);
     const c = stationCentre(st);
     if (v.light) v.light.position.set(c.x, st.kind === 'forge' ? 1.3 : 1.1, c.z);
+    if (v.tag) {
+      v.tag.position.set(c.x + 0.25, 0.95, c.z - 0.2);
+      const b = v.tag.element.querySelector('b')!;
+      const n = String(binStock(s, st));
+      if (b.textContent !== n) b.textContent = n;
+      v.tag.element.style.opacity = pickedNow ? '0.35' : '1';
+    }
   }
   for (const [uid, v] of views) {
     if (s.stations.some((st) => st.uid === uid)) continue;
@@ -107,6 +134,10 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     v.group.removeFromParent();
     v.light?.removeFromParent();
     v.light?.dispose();
+    if (v.tag) {
+      v.tag.element.remove();
+      v.tag.removeFromParent();
+    }
     views.delete(uid);
   }
 }

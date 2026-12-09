@@ -1,4 +1,4 @@
-// Pixel icons of the top toolbar (resource icons are in ResourceBar.tsx).
+// Pixel icons of the top toolbar (material icons are in materialIcons.ts).
 
 import type { Icon } from './PixelIcon';
 
