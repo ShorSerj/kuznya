@@ -10,5 +10,5 @@ export { newGame } from './newgame';
 export * from './actions';
 export * from './orders';
 export { tick } from './sim';
-export { carrying, activity } from './jobs';
+export { carrying, activity, ideasWord } from './jobs';
 export * from './save';

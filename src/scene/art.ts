@@ -246,6 +246,31 @@ export function workbenchArt() {
   return p.texture();
 }
 
+/** Drafting table: a slanted board with a pinned sheet, ruler and candle, 40 x 22. */
+export function draftingArt() {
+  const p = new Painter(40, 22);
+  for (const x of [3, 33]) p.box(x, 12, 4, 10, PAL.woodDark);
+  p.box(0, 3, 40, 11, PAL.woodLight);
+  p.rect(1, 12, 38, 1, PAL.woodDark); // board ledge
+  // the sheet with a sketched part
+  p.box(6, 4, 20, 8, '#e8dcc8');
+  p.rect(9, 6, 8, 1, '#6b5a48');
+  p.rect(9, 6, 1, 4, '#6b5a48');
+  p.rect(13, 8, 9, 1, '#9c4a24');
+  p.rect(19, 5, 1, 5, '#6b5a48');
+  for (const [x, y] of [[7, 5], [24, 5], [7, 10], [24, 10]]) p.px(x, y, PAL.metalDark); // pins
+  // ruler and dividers
+  p.rect(28, 5, 9, 1, PAL.metal);
+  for (let x = 28; x < 37; x += 2) p.px(x, 6, PAL.metalMid);
+  p.rect(30, 8, 1, 4, PAL.metalDark);
+  p.rect(33, 8, 1, 4, PAL.metalDark);
+  p.rect(31, 7, 2, 1, PAL.metalDark);
+  // candle
+  p.box(2, 0, 3, 5, '#e8dcc8');
+  p.px(3, 0, PAL.emberHot);
+  return p.texture();
+}
+
 export interface StockView {
   ore: number;
   coal: number;

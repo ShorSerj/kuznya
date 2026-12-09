@@ -154,7 +154,7 @@ function giveUp(s: GameState, w: Worker, job: Job, r: RecipeDef) {
 
 /** Carry the finished piece to the nearest storage that takes it. */
 function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
-  const st = nearest(w, storesFor(s, r.output));
+  const st = r.output === null ? undefined : nearest(w, storesFor(s, r.output));
   if (st && !walkTo(s, w, standSpot(st), dt)) {
     w.state = 'walking';
     return;
@@ -173,6 +173,12 @@ export function advanceStep(s: GameState, w: Worker, job: Job) {
   }
   // every step done: from now on he carries the piece to the store
   w.state = 'walking';
+  if (r.output === null) {
+    // a blueprint: nothing to carry, the ideas come right away
+    emit({ type: 'jobDone', station: r.steps[r.steps.length - 1].station, spoiled: false });
+    finishJob(s, w, job, r);
+    return;
+  }
   emit({ type: 'jobDone', station: r.steps[r.steps.length - 1].station, spoiled: job.spoiled });
   if (job.spoiled) {
     // scrap stays at the station, nothing to carry
@@ -189,6 +195,13 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
   s.jobs = s.jobs.filter((j) => j !== job);
   w.jobId = null;
   w.state = 'idle';
+  if (r.output === null) {
+    const n = r.ideas ?? 0;
+    s.knowledge += n;
+    log(s, `${w.name}: готов ${r.name.toLowerCase()}, +${n} ${ideasWord(n)}.`);
+    gainXp(s, w, 5);
+    return;
+  }
   const q = job.quality ?? 1;
   add(s, invKey(r.output, q), r.qty);
   const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
@@ -197,9 +210,19 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
   if (!s.crafted.includes(r.output)) {
     s.crafted.push(r.output);
     s.knowledge += 2;
-    log(s, `Первое изделие «${r.name}»: +2 знания.`);
+    log(s, `Первое изделие «${r.name}»: +2 идеи.`);
   }
   gainXp(s, w, 5 + 10 * r.level);
+}
+
+/** «идея», «идеи», «идей» for a count. */
+export function ideasWord(n: number) {
+  const a = Math.abs(n) % 100;
+  const b = a % 10;
+  if (a > 10 && a < 20) return 'идей';
+  if (b === 1) return 'идея';
+  if (b >= 2 && b <= 4) return 'идеи';
+  return 'идей';
 }
 
 function gainXp(s: GameState, w: Worker, xp: number) {
@@ -217,8 +240,8 @@ export function carrying(s: GameState, w: Worker): { item: ItemId; n: number }[]
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (!job) return [];
   const r = RECIPE_BY_ID[job.recipeId];
-  if (job.phase === 'deliver') return [{ item: r.output, n: r.qty }];
-  if (job.phase === 'work' && w.state === 'walking' && job.stepIndex > 0) return [{ item: r.output, n: 0 }];
+  if (r.output !== null && job.phase === 'deliver') return [{ item: r.output, n: r.qty }];
+  if (r.output !== null && job.phase === 'work' && w.state === 'walking' && job.stepIndex > 0) return [{ item: r.output, n: 0 }];
   const out: { item: ItemId; n: number }[] = [];
   for (const [k, n] of Object.entries(job.carried)) {
     const it = parseKey(k).item;

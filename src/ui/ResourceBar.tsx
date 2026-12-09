@@ -1,14 +1,16 @@
-// Strategy-game style resource strip across the top: a pixel icon and a
-// count per resource, with a short +/- flash when a number changes.
+// Resource counters of the top toolbar: a pixel icon and a count per
+// resource, with a short +/- flash when a number changes.
 
 import { useEffect, useRef, useState } from 'react';
-import { DAY_SECONDS, ITEMS, MATERIALS } from '../game/data';
+import { ITEMS, MATERIALS } from '../game/data';
 import { count, knownMaterial, storageCap, type GameState } from '../game/state';
 import { PixelIcon, type Icon } from './PixelIcon';
+import { TOP_ICONS } from './topIcons';
 
 const OUT = '#1a1410';
 
 const ICONS: Record<string, Icon> = {
+  idea: TOP_ICONS.idea,
   coins: {
     pal: { o: OUT, y: '#e0b04a', h: '#f6d98a', d: '#a87a2a' },
     rows: [
@@ -21,21 +23,6 @@ const ICONS: Record<string, Icon> = {
       '.oyyyydyo.',
       '..oyyddo..',
       '...oooo...',
-      '..........',
-    ],
-  },
-  knowledge: {
-    pal: { o: OUT, p: '#e8dcc8', s: '#bfae92', r: '#9c4a24', l: '#6b5a48' },
-    rows: [
-      '..........',
-      '.oooooooo.',
-      '.orppppro.',
-      '.orpllpro.',
-      '.orppppro.',
-      '.orpllpro.',
-      '.orppppro.',
-      '.orssssro.',
-      '.oooooooo.',
       '..........',
     ],
   },
@@ -131,7 +118,8 @@ const ICONS: Record<string, Icon> = {
   },
 };
 
-function Resource({ id, label, value, cap }: { id: string; label: string; value: number; cap?: number }) {
+/** big: a wide plate with the number first and the icon after it (coins, ideas). */
+export function Resource({ id, label, value, cap, big }: { id: string; label: string; value: number; cap?: number; big?: boolean }) {
   const prev = useRef(value);
   const [delta, setDelta] = useState<{ n: number; key: number } | null>(null);
   useEffect(() => {
@@ -143,9 +131,10 @@ function Resource({ id, label, value, cap }: { id: string; label: string; value:
     return () => clearTimeout(t);
   }, [value]);
   return (
-    <div className={`res ${value < 0 ? 'res-neg' : ''}`} data-tip={label} aria-label={label}>
-      <PixelIcon icon={ICONS[id]} />
+    <div className={`res ${big ? 'res-big' : ''} ${value < 0 ? 'res-neg' : ''}`} data-tip={label} aria-label={label}>
+      {!big && <PixelIcon icon={ICONS[id]} />}
       <b>{value}</b>
+      {big && <PixelIcon icon={ICONS[id]} />}
       {cap !== undefined && <small className={value >= cap ? 'res-full' : ''}>/{cap}</small>}
       {delta && (
         <span key={delta.key} className={`res-delta ${delta.n > 0 ? 'up' : 'down'}`}>
@@ -157,12 +146,10 @@ function Resource({ id, label, value, cap }: { id: string; label: string; value:
 }
 
 
-export function ResourceBar({ s, paused, onPause }: { s: GameState; paused: boolean; onPause: () => void }) {
+/** Materials the smithy knows of, with their storage room. */
+export function Materials({ s }: { s: GameState }) {
   return (
-    <div className="resbar">
-      <Resource id="coins" label="Монеты" value={s.coins} />
-      <Resource id="knowledge" label="Знания" value={s.knowledge} />
-      <span className="res-sep" />
+    <div className="tb-mats">
       {MATERIALS.filter((id) => knownMaterial(s, id)).map((id) => (
         <Resource
           key={id}
@@ -172,29 +159,6 @@ export function ResourceBar({ s, paused, onPause }: { s: GameState; paused: bool
           cap={storageCap(s, id)}
         />
       ))}
-      <span className="res-sep" />
-      <div className="res res-day" data-tip="Текущий день">
-        День <b>{Math.floor(s.time / DAY_SECONDS) + 1}</b>
-      </div>
-      <button
-        className={`res-pause ${paused ? 'on' : ''}`}
-        onClick={onPause}
-        title={paused ? 'Продолжить (P)' : 'Пауза (P)'}
-        aria-label={paused ? 'Продолжить' : 'Пауза'}
-        aria-pressed={paused}
-      >
-        <svg viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden>
-          {paused ? (
-            <path d="M3 2h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1z" fill="currentColor" />
-          ) : (
-            <>
-              <rect x={2} y={2} width={2} height={6} fill="currentColor" />
-              <rect x={6} y={2} width={2} height={6} fill="currentColor" />
-            </>
-          )}
-        </svg>
-        {paused ? 'Продолжить' : 'Пауза'}
-      </button>
     </div>
   );
 }

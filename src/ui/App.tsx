@@ -1,17 +1,14 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { isMuted, onMuteChange, setMuted } from '../audio/sound';
-import { newGame, resetSave } from '../game/state';
-import { getMode, getView, isPaused, replaceState, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
+import { useEffect, useRef, useState } from 'react';
+import { getMode, getView, isPaused, rotateMode, setMode, setView, togglePause, useGame } from '../game/store';
 import { STATION_DEFS } from '../game/data';
 import { createScene } from '../scene/Scene';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
-import { ResourceBar } from './ResourceBar';
+import { TopBar } from './TopBar';
 
 export function App() {
   const s = useGame();
   const host = useRef<HTMLDivElement>(null);
-  const muted = useSyncExternalStore(onMuteChange, isMuted);
   const view = getView();
   const [no3d, setNo3d] = useState(false);
   const [section, setSection] = useState<Section | null>(null);
@@ -76,35 +73,10 @@ export function App() {
   const smith = s.workers.find((w) => w.isPlayer && w.state === 'minigame');
   const job = smith && s.jobs.find((j) => j.id === smith.jobId);
 
-  const restart = () => {
-    if (!window.confirm('Начать заново? Прогресс будет удалён.')) return;
-    resetSave();
-    replaceState(newGame());
-  };
 
   return (
     <div className="app">
-      <header className="top">
-        <h1>Кузня</h1>
-        <ResourceBar s={s} paused={paused} onPause={togglePause} />
-        <div className="top-btns">
-          <button
-            className="small ghost"
-            onClick={() => setView(view === '3d' ? '2d' : '3d')}
-            title="Пробный 3D-вид мастерской"
-          >
-            {view === '3d' ? 'Вид: 3D' : 'Вид: 2D'}
-          </button>
-          <button
-            className="small ghost"
-            onClick={() => setMuted(!muted)}
-            title={muted ? 'Включить звук' : 'Выключить звук'}
-          >
-            {muted ? 'Звук: выкл' : 'Звук: вкл'}
-          </button>
-          <button className="small ghost" onClick={restart}>Заново</button>
-        </div>
-      </header>
+      <TopBar s={s} />
       <main className="stage">
         <div ref={host} className="canvas-host" />
         {paused && (

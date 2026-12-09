@@ -43,6 +43,7 @@ export function pendingOutput(s: GameState, item: ItemId) {
 
 /** Is there storage room for this recipe's output, counting jobs already queued? */
 export function hasRoom(s: GameState, r: RecipeDef) {
+  if (r.output === null) return true;
   return count(s, r.output) + pendingOutput(s, r.output) + r.qty <= storageCap(s, r.output);
 }
 
@@ -59,6 +60,11 @@ export function freeStock(s: GameState, item: ItemId) {
   return count(s, item) + pendingOutput(s, item) - reserved;
 }
 
+/** Does the workshop have every kind of station the recipe's steps need? */
+export function hasStations(s: GameState, r: RecipeDef) {
+  return r.steps.every((st) => s.stations.some((x) => x.kind === st.station));
+}
+
 /** Are there materials for one more of this recipe, after what the queue already needs? */
 export function hasMaterials(s: GameState, r: RecipeDef) {
   return (Object.entries(r.inputs) as [ItemId, number][]).every(([item, n]) => freeStock(s, item) >= n);
@@ -72,7 +78,7 @@ export function hasMaterials(s: GameState, r: RecipeDef) {
  */
 export function enqueue(s: GameState, recipeId: string, manual = false, assignee: number | null = null) {
   const r = RECIPE_BY_ID[recipeId];
-  if (!r || !s.unlocked.includes(recipeId) || !hasRoom(s, r) || !hasMaterials(s, r)) return false;
+  if (!r || !s.unlocked.includes(recipeId) || !hasRoom(s, r) || !hasMaterials(s, r) || !hasStations(s, r)) return false;
   if (assignee !== null && !s.workers.some((w) => w.id === assignee)) return false;
   if (manual) assignee = s.workers.find((w) => w.isPlayer)!.id;
   s.jobs.push({

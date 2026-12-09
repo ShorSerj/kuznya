@@ -131,6 +131,28 @@ export function workbenchModel() {
   return g;
 }
 
+/** Drafting table: a slanted board with a pinned sheet, a ruler and a candle. */
+export function draftingModel() {
+  const g = new THREE.Group();
+  const dark = mat(PAL.woodDark);
+  for (const [x, z] of [[-0.8, -0.25], [0.8, -0.25], [-0.8, 0.2], [0.8, 0.2]]) g.add(box(0.09, 0.78, 0.09, dark, x, 0, z));
+  // the board leans back, away from the smith who stands in front
+  const board = new THREE.Group();
+  board.add(box(1.8, 0.06, 0.7, mat(PAL.woodLight)));
+  board.add(box(1.0, 0.01, 0.5, mat('#e8dcc8'), -0.2, 0.06, 0));
+  board.add(box(0.5, 0.012, 0.02, mat('#6b5a48'), -0.25, 0.07, -0.05));
+  board.add(box(0.02, 0.012, 0.3, mat('#9c4a24'), -0.1, 0.07, 0));
+  board.add(box(0.6, 0.02, 0.05, IRON_LIGHT(), 0.55, 0.06, -0.1));
+  board.position.set(0, 0.8, 0);
+  board.rotation.x = -0.35;
+  g.add(board);
+  g.add(box(1.8, 0.05, 0.06, dark, 0, 0.78, 0.33)); // ledge
+  const candle = cyl(0.04, 0.04, 0.16, mat('#e8dcc8'));
+  candle.position.set(0.75, 0.9, 0.3);
+  g.add(candle, box(0.02, 0.04, 0.02, mat(PAL.emberHot, 0.9, 0, PAL.ember), 0.75, 0.98, 0.3));
+  return g;
+}
+
 const MAT_COLOR: Record<string, string> = {
   copper_ore: '#8a5a3c',
   coal: '#2b2522',

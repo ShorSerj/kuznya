@@ -30,10 +30,6 @@ button.ghost { background: transparent; }
 .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 html, body, #root { height: 100%; overflow: hidden; }
 .app { height: 100%; display: flex; flex-direction: column; }
-.top { display: flex; gap: 12px; align-items: center; padding: 6px 10px; background: var(--bg); border-bottom: 1px solid #000; }
-.top h1 { font-size: 18px; }
-.top .resbar { flex: 1; margin: 0; }
-.top-btns { display: flex; gap: 4px; }
 .stats { display: flex; gap: 18px; align-items: center; }
 /* the scene fills everything under the top strip; UI floats over it */
 .stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg); }
@@ -118,22 +114,9 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 .progress span { display: block; height: 100%; background: var(--ember); }
 .clickable { cursor: pointer; }
 .clickable:hover { color: var(--ember); }
-.resbar {
-  display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 5px 8px;
-  background: linear-gradient(#3a2f26, #2a221c); border: 1px solid #5a4936; border-radius: 6px;
-  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-.res {
-  position: relative; display: flex; align-items: center; gap: 6px; min-width: 74px; padding: 3px 10px 3px 6px;
-  background: #1d1814; border: 1px solid #4a3d30; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
-  font-variant-numeric: tabular-nums; cursor: default;
-}
 .res b { font-size: 15px; }
 .res-neg b { color: #d0632b; }
 .res-icon { width: 22px; height: 22px; flex: none; image-rendering: pixelated; }
-.res-sep { width: 1px; align-self: stretch; margin: 2px 6px; background: #5a4936; }
-.res-day { min-width: 0; color: var(--muted); font-size: 13px; }
-.res-day b { color: var(--text); }
 .res[data-tip]::after {
   content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px); z-index: 20;
   transform: translate(-50%, -3px); padding: 3px 8px; white-space: nowrap; pointer-events: none;
@@ -153,13 +136,6 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 }
 .station-list .queue-row button { margin-left: 6px; }
 .warn { color: #d0632b; margin-top: 4px; }
-.res-pause {
-  display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 8px; min-height: 30px;
-  background: #1d1814; border: 1px solid #4a3d30; border-radius: 4px; font-size: 13px; color: var(--muted);
-}
-.res-pause svg { width: 18px; height: 18px; image-rendering: pixelated; }
-.res-pause:hover { color: var(--text); }
-.res-pause.on { color: var(--ember); border-color: var(--ember); }
 .pause-banner {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 8px 22px;
   font-size: 18px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ember);
@@ -180,3 +156,69 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 }
 .row .short { margin: 8px 0 0; }
 .queue-row .row .short { margin: 0; font-size: 12px; }
+
+/* top toolbar: dark carved plates with double rims, like a strategy-game HUD */
+.topbar {
+  position: relative; z-index: 15; display: flex; align-items: stretch; height: 46px;
+  background: linear-gradient(#1b1613, #110e0c); border-bottom: 1px solid #000;
+  box-shadow: inset 0 -1px 0 #3a3029, 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.tb-seg { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+/* carved separators: a double line with a small diamond in the middle */
+.tb-seg + .tb-seg::before {
+  content: ''; position: absolute; left: -3px; top: 0; bottom: 0; width: 5px;
+  border-left: 1px solid #3a3029; border-right: 1px solid #3a3029; background: #0b0908;
+}
+.tb-seg + .tb-seg::after {
+  content: ''; position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; margin-top: -4px;
+  transform: rotate(45deg); background: #2a221c; border: 1px solid #5a4936;
+}
+.tb-left { flex: none; padding-right: 20px; }
+.tb-mid { flex: 1; min-width: 0; padding-left: 18px; }
+.tb-right { flex: none; margin-left: auto; padding-left: 18px; gap: 6px; }
+.tb-speed {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: #6e655c;
+  background: transparent; border: 1px solid transparent; border-radius: 3px;
+}
+.tb-speed svg { width: 26px; height: 22px; }
+.tb-speed:hover:not(:disabled) { color: #b0a594; border-color: transparent; }
+.tb-speed.on { color: var(--text); text-shadow: 0 0 6px rgba(255, 200, 120, 0.4); }
+.tb-speed.on svg { filter: drop-shadow(0 0 3px rgba(255, 170, 90, 0.45)); }
+.tb-mult { width: 22px; margin-left: -6px; font-size: 12px; font-weight: 700; color: var(--ember); }
+.tb-clock, .tb-day { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.tb-clock { min-width: 62px; text-align: center; }
+.tb-day { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tb-icon { width: 22px; height: 22px; image-rendering: pixelated; flex: none; }
+.tb-day .tb-icon { width: 24px; height: 24px; }
+/* framed square buttons with a bevel */
+.tb-btn {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  background: linear-gradient(#2e261f, #1a1512); border: 1px solid #5a4936; border-radius: 2px;
+  box-shadow: inset 0 0 0 1px #0d0b09, inset 0 1px 0 2px rgba(255, 220, 170, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.tb-btn:hover:not(:disabled) { border-color: #8a6f4e; }
+.tb-btn.on { border-color: var(--ember); }
+/* inset plates for coins and ideas */
+.res {
+  position: relative; display: flex; align-items: center; gap: 6px; min-width: 70px; height: 30px; padding: 0 9px 0 6px;
+  background: #0f0c0a; border: 1px solid #3d342c; border-radius: 2px;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 0 1px #0b0908;
+  font-variant-numeric: tabular-nums; cursor: default;
+}
+.res-big { justify-content: center; min-width: 150px; height: 34px; }
+.res-big b { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: 400; }
+.res-big .res-icon { width: 24px; height: 24px; }
+.tb-mats { display: flex; gap: 4px; margin-left: 10px; }
+.tb-mats .res b { font-size: 14px; }
+/* drop-down panels under the toolbar buttons */
+.tb-menu {
+  position: absolute; top: calc(100% + 6px); width: 340px; max-height: 70vh; display: flex; flex-direction: column;
+  background: rgba(42, 35, 29, 0.98); border: 1px solid #5a4936; border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+.tb-menu-stats { left: 240px; }
+.tb-menu-bug, .tb-menu-help, .tb-menu-settings { right: 8px; }
+.tb-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.tb-table td { padding: 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tb-table td:first-child { color: var(--muted); padding-right: 12px; white-space: nowrap; }
+.tb-settings { display: flex; flex-direction: column; gap: 12px; padding-top: 10px; align-items: flex-start; }
+.tb-link { display: inline-block; margin-top: 6px; padding: 6px 12px; color: var(--text); background: var(--rust); border-radius: 6px; text-decoration: none; }

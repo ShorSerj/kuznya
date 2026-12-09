@@ -135,7 +135,7 @@ export function fulfill(s: GameState, orderId: number) {
   s.coins += o.reward;
   s.knowledge += 1;
   s.orders = s.orders.filter((x) => x !== o);
-  log(s, `Заказ выполнен: +${o.reward} монет, +1 знание.`);
+  log(s, `Заказ выполнен: +${o.reward} монет, +1 идея.`);
   emit({ type: 'coins', amount: o.reward });
   return true;
 }
