@@ -56,7 +56,7 @@ src/ui/                   React
   topIcons.ts             pixel icons of the toolbar
   ResourceBar.tsx         resource counters (Resource, Materials) used by the top bar
   PixelIcon.tsx           SVG pixel icons (resource strip, dock)
-  QueuePanel.tsx          per-smith job queues, top of the «Работа» window
+  QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   panels/Dock.tsx         bottom icon dock; each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие)
 src/audio/sound.ts        synthesized sounds, mute flag
@@ -70,9 +70,50 @@ at the drafting table (a recipe with `output: null` and `ideas`), plus first cra
 Quench barrel (`barrel` station): knives and axes have an `optional` quench step after forging, skipped when no barrel stands;
 it raises the forged grade by one, water cracks 1 in ~8 (grade down), the «Масло для закалки» upgrade (`oil`) never cracks.
 
-Where to look by topic: new item/recipe/price -> `data.ts`; what a smith does -> `state/jobs.ts`; how he walks -> `movement.ts`;
-player button -> `state/actions.ts` + the section in `ui/panels/`; equipment placement -> `state/layout.ts` + `Scene.ts` (pointer/ghost);
-save format change -> `state/types.ts` + migration in `state/save.ts`.
+## Where each mechanic lives
+
+| Mechanic | Rules (`src/game`) | UI / scene |
+|---|---|---|
+| Forging mini-game | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene/fx.ts` strikes |
+| Auto crafting, quality, xp, mastery | `rules.ts` stepTime/autoQuality/xpForNext; `jobs.ts` advanceStep/finishJob/gainXp | |
+| Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
+| Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx`, Dock badge |
+| Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (BUILDABLE), `Scene.ts` stationTex + ghost, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
+| Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP; `rules.ts` knownMaterial; `layout.ts` storageCap | `ResourceBar.tsx` (Materials + ICONS), `TopBar.tsx` |
+| Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
+| Quench barrel | `optional` step in knife/axe RECIPES; `rules.ts` skipsStep; quench result in `jobs.ts`; upgrade `oil` | `art.ts` barrelArt, `models.ts`, steam in `Scene.ts`/`Scene3D.ts` |
+| Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `art.ts` draftingArt, `models.ts` draftingModel |
+| Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
+| Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
+| Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `APPRENTICE_WAGE` | `store.ts` advance/speed/pause, `TopBar.tsx` |
+| Walking | `movement.ts` walkTo/giveWay/idleSpot | |
+| Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
+| 2D scene | | `scene/Scene.ts`, `art.ts` (sprites, BIN_COLORS), `pixel.ts` (PAL), `fx.ts` |
+| 3D scene | | `scene3d/*`; material colours `models.ts` MAT_COLOR |
+| Sound | `events.ts` GameEvent + emit() | `audio/sound.ts` playEvent, wired in `main.tsx` |
+| Panels, hotkeys | | `panels/Dock.tsx` Section/ICONS/TITLES, `App.tsx` hotkeys, `TopMenus.tsx` |
+
+## Recipes for common changes
+
+Each also needs a test in `state.test.ts` and, if saved state changes, a migration (last recipe).
+
+- **Add an item / material**: `data.ts` ItemId + ITEMS (+ SHOP, SHOP_AFTER; MATERIALS if it is stored raw). Colours for a raw
+  material: `art.ts` BIN_COLORS, `Scene.ts` LOAD_COLOR, `models.ts` MAT_COLOR; toolbar icon `ResourceBar.tsx` ICONS.
+- **Add a recipe**: one entry in `data.ts` RECIPES (inputs, steps with `forging: true` on the anvil step, level, unlockCost, after/requires,
+  `study`/`desc` for the tree). WorkTab, GrowTab and orders pick it up from RECIPES.
+- **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
+  Anything else (not a recipe) means a new branch in `jobs.ts` stepWorker and `activity()`.
+- **Add a station**: `data.ts` StationId (or StationKind if no recipe uses it) + STATION_DEFS (+ DEFAULT_LAYOUT);
+  `panels/BuildTab.tsx` BUILDABLE; 2D sprite in `art.ts` + case in `Scene.ts` stationTex; 3D model in `models.ts` + case in
+  `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene.ts` and `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
+  A station the smithy can do without: `optional: true` on its step, and `layout.ts` removeBlocker lets the last one go. Old saves: add it to `s.stations` in `load()` only if the game cannot go on without it.
+- **Add a resource counter like coins/ideas**: GameState field in `types.ts` + `newgame.ts` + migration; `<Resource>` in `TopBar.tsx`
+  with an icon in `ResourceBar.tsx` ICONS.
+- **Add a panel**: component in `ui/panels/`, then in `Dock.tsx` the Section type, ICONS, TITLES and an `open === '<id>'` line in the
+  window body. The hotkey comes free (`App.tsx` maps 1-N over SECTIONS); a custom size goes in `styles.css` `.window-<id>`.
+- **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.
+- **Change the save format**: field in `types.ts`, default in `newgame.ts`, `??=` in `save.ts` load() inside `version === 1`
+  (no version bump so far: bump `version` and SAVE_KEY only when a change cannot be migrated in place).
 
 ## Conventions
 
@@ -81,6 +122,8 @@ save format change -> `state/types.ts` + migration in `state/save.ts`.
 - A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
 - Setting: harsh, no magic, real metals only. Sandbox, no ending. Forging is hybrid: mini-game for unmastered recipes, automatic for mastered.
+- Every new feature updates this file in the same PR: the code map, the mechanics table and, if it adds a new kind of change, a recipe.
+  A short note on how the feature works goes under the map (like the quench barrel note).
 - Keep files under ~300 lines: when one grows past that, split it by topic like `state/`.
 
 ## Git and PRs
