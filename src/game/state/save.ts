@@ -57,6 +57,9 @@ export function load(): GameState {
           w.stats ??= { ...(w.isPlayer || !hire ? PLAYER_STATS : hire.stats) };
           w.wage ??= w.isPlayer ? 0 : APPRENTICE_WAGE;
           w.traits ??= [];
+          // saves from before work assignment: everyone takes any work, no preference
+          w.work ??= 'all';
+          w.pick ??= 'none';
         }
         // saves from before choosing whom to hire: three people ask for work
         if (!s.candidates) fillCandidates(s, Math.random);

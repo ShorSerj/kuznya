@@ -7,7 +7,8 @@ import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
   retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes,
-  hireCandidate, hireBlocker, refreshCandidates, TRAITS, orderComing, type GameState,
+  hireCandidate, hireBlocker, refreshCandidates, TRAITS, orderComing, byPreference, takesJob, setWorkMode, setPickOrder, planOrder,
+  type GameState,
 } from './state';
 
 const rng = () => 0.5;
@@ -1117,5 +1118,63 @@ describe('orders complete by themselves', () => {
     expect(s.orders).toContain(o);
     expect(o.delivered).toBe(0);
     expect(stock(s)['horseshoe@1']).toBe(1);
+  });
+});
+
+describe('work assignment', () => {
+  it('a smith for orders only takes order work; for sale only, the rest', () => {
+    const s = newGame();
+    s.inv.copper_ingot = 2;
+    enqueue(s, 'nails');
+    enqueue(s, 'horseshoe');
+    const [sale, forOrder] = s.jobs;
+    forOrder.forOrder = 99;
+    const w = s.workers[0];
+    expect(setWorkMode(s, w.id, 'orders')).toBe(true);
+    expect([takesJob(w, sale), takesJob(w, forOrder)]).toEqual([false, true]);
+    run(s, 0.2);
+    expect(w.jobId).toBe(forOrder.id);
+    w.work = 'stock';
+    expect([takesJob(w, sale), takesJob(w, forOrder)]).toEqual([true, false]);
+    w.work = 'all';
+    expect([takesJob(w, sale), takesJob(w, forOrder)]).toEqual([true, true]);
+  });
+
+  it('an order queues its ingots as order work too', () => {
+    const s = newGame();
+    s.orders.push({ id: 50, item: 'nails', qty: 1, minQuality: 1, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
+    planOrder(s, s.orders[0]);
+    expect(s.jobs.map((j) => j.recipeId)).toEqual(['copper_ingot', 'nails']);
+    expect(s.jobs.every((j) => j.forOrder === 50)).toBe(true);
+  });
+
+  it('«Порядок создания»: urgent orders first, or the dearest piece first', () => {
+    const s = newGame();
+    s.inv.copper_ingot = 3;
+    s.inv.wood = 1;
+    s.unlocked.push('knife');
+    enqueue(s, 'nails');
+    enqueue(s, 'knife');
+    enqueue(s, 'horseshoe');
+    const [nails, knife, shoe] = s.jobs;
+    s.orders.push({ id: 7, item: 'horseshoe', qty: 1, minQuality: 1, reward: 10, urgent: true, accepted: true, expiresAt: 999, delivered: 0 });
+    shoe.forOrder = 7;
+    const w = s.workers[0];
+    expect(byPreference(s, w, s.jobs)).toEqual([nails, knife, shoe]);
+    setPickOrder(s, w.id, 'urgent');
+    expect(byPreference(s, w, s.jobs)[0]).toBe(shoe);
+    setPickOrder(s, w.id, 'pricey');
+    expect(byPreference(s, w, s.jobs)[0]).toBe(knife);
+  });
+
+  it('old saves: everyone takes any work', () => {
+    const old = newGame();
+    delete (old.workers[0] as Partial<typeof old.workers[0]>).work;
+    delete (old.workers[0] as Partial<typeof old.workers[0]>).pick;
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    expect([s.workers[0].work, s.workers[0].pick]).toEqual(['all', 'none']);
   });
 });

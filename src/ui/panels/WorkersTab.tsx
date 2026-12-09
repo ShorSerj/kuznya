@@ -1,12 +1,12 @@
 // «Работники»: every smith as a card (or a row in list view), in columns by the kind of work he
 // takes; a click opens «Информация о работнике» (WorkerInfo.tsx). Only the shared queue exists so
-// far, so the other columns stand greyed until work can be assigned. Footer: the day's wages for
+// a card can be dragged to another column to change the work he takes; «Торговые маршруты» is for later. Footer: the day's wages for
 // everyone, and «Нанять» with its list of specialties, which opens the hiring window (HireWindow.tsx).
 // Sizes are fixed so nothing moves when you click.
 
 import { useState } from 'react';
-import { activity, totalWage, type GameState, type Worker } from '../../game/state';
-import { getSelected, select } from '../../game/store';
+import { activity, setWorkMode, totalWage, type GameState, type WorkMode, type Worker } from '../../game/state';
+import { act, getSelected, select } from '../../game/store';
 import { shirtOf } from '../../scene3d/palette';
 import { HireWindow } from '../HireWindow';
 import { WorkerInfo } from '../WorkerInfo';
@@ -26,10 +26,11 @@ const HIRE_MENU: { name: string; spec?: Specialty }[] = [
 
 type View = 'grid' | 'list';
 
-/** Columns by the work a smith takes; only the first one holds anyone yet. */
-const COLUMNS: { id: string; name: string; soon?: string }[] = [
-  { id: 'all', name: 'Все задачи: заказы и на продажу' },
-  { id: 'orders', name: 'Только заказы торговцев', soon: 'Скоро: работник будет брать только задачи по заказам.' },
+/** Columns by the shared work a smith takes (Worker.work); drag a card to another column to change it. */
+const COLUMNS: { id: WorkMode | 'routes'; name: string; soon?: string }[] = [
+  { id: 'all', name: 'Все задачи' },
+  { id: 'orders', name: 'Изготовление для торговцев' },
+  { id: 'stock', name: 'Изготовление на продажу' },
   { id: 'routes', name: 'Торговые маршруты', soon: 'Скоро: работник будет возить товар торговцам.' },
 ];
 
@@ -37,7 +38,7 @@ const COLUMNS: { id: string; name: string; soon?: string }[] = [
 let lastView: View = 'grid';
 
 function tipOf(s: GameState, w: Worker) {
-  return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее.`;
+  return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее, перетащите в другую колонку — сменить работу.`;
 }
 
 function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
@@ -76,6 +77,8 @@ export function WorkersTab({ s }: { s: GameState }) {
   };
   const shown = info === null ? undefined : s.workers.find((w) => w.id === info);
   const [menu, setMenu] = useState(false);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<string | null>(null);
   const [hiring, setHiring] = useState(false);
   return (
     <div className="workers">
@@ -95,14 +98,51 @@ export function WorkersTab({ s }: { s: GameState }) {
 
       <div className="workers-cols">
         {COLUMNS.map((c) => {
-          const list = c.soon ? [] : s.workers;
+          const list = c.soon ? [] : s.workers.filter((w) => (w.work ?? 'all') === c.id);
+          const mode = c.soon ? null : (c.id as WorkMode);
           return (
-            <section key={c.id} className={`wcol${c.soon ? ' soon' : ''}`} title={c.soon}>
+            <section
+              key={c.id}
+              className={`wcol${c.soon ? ' soon' : ''}${dragOver === c.id ? ' drop' : ''}`}
+              title={c.soon}
+              onDragOver={(e) => {
+                if (!mode || dragging === null) return;
+                e.preventDefault();
+                setDragOver(c.id);
+              }}
+              onDragLeave={() => setDragOver(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (mode && dragging !== null) act((g) => setWorkMode(g, dragging, mode));
+                setDragging(null);
+                setDragOver(null);
+              }}
+            >
               <h4>
                 {c.name} <span className="muted">({list.length})</span>
               </h4>
               <div className={`wcol-body ${view}`}>
-                {list.map((w) => (view === 'grid' ? <WorkerCard key={w.id} p={w} title={tipOf(s, w)} selected={getSelected() === w.id} onClick={() => open(w.id)} /> : <Row key={w.id} s={s} w={w} onOpen={() => open(w.id)} />))}
+                {list.map((w) => (
+                  <div
+                    key={w.id}
+                    className="wdrag"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      setDragging(w.id);
+                    }}
+                    onDragEnd={() => {
+                      setDragging(null);
+                      setDragOver(null);
+                    }}
+                  >
+                    {view === 'grid' ? (
+                      <WorkerCard p={w} title={tipOf(s, w)} selected={getSelected() === w.id} onClick={() => open(w.id)} />
+                    ) : (
+                      <Row s={s} w={w} onOpen={() => open(w.id)} />
+                    )}
+                  </div>
+                ))}
                 {c.soon && <p className="wcol-soon">скоро</p>}
               </div>
             </section>

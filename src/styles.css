@@ -401,7 +401,7 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 /* «Работники»: a centred window of fixed size; columns by the work taken, cards or rows in them */
 .stage .window-workers {
   left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, calc(-50% - 30px));
-  width: min(920px, calc(100% - 24px)); height: min(600px, calc(100% - 110px)); max-height: none;
+  width: min(1040px, calc(100% - 24px)); height: min(600px, calc(100% - 110px)); max-height: none;
 }
 .window-workers .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; color: var(--text); }
 .window-workers .window-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
@@ -418,7 +418,7 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
   linear-gradient(transparent 3px, #1d1814 3px, #1d1814 5px, transparent 5px, transparent 8px, #1d1814 8px, #1d1814 10px, transparent 10px),
   var(--text); }
 .vt-list { background: repeating-linear-gradient(transparent 0 2px, var(--text) 2px 4px, transparent 4px 5px); }
-.workers-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 6px 14px 10px; }
+.workers-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 6px 14px 10px; }
 .wcol { min-height: 0; display: flex; flex-direction: column; }
 .wcol h4 {
   flex: none; height: 40px; margin: 0 0 6px; display: flex; align-items: center; gap: 4px;
@@ -560,7 +560,7 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-job-what button { margin-top: 6px; }
 .wi-job-icon { width: 40px; height: 40px; flex: none; }
 .wi-order { display: flex; flex-direction: column; gap: 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; }
-.wi-order select { min-width: 200px; padding: 5px; font: inherit; color: var(--muted); background: #1a1511; border: 1px solid #4a3d30; }
+.wi-order select { min-width: 220px; padding: 5px; font: inherit; color: var(--text); background: #1a1511; border: 1px solid #4a3d30; }
 
 /* «Нанять»: the list of specialties pops up above the button */
 .hire-wrap { position: relative; }
@@ -625,3 +625,15 @@ input.wi-name { outline: 2px solid var(--ember); }
   font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--text);
   background: rgba(22, 17, 13, 0.97); border: 1px solid #5a4936; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
 }
+
+/* work assignment: drag a card to a column; «Изменить» on the info card opens the choices above it */
+.wdrag { cursor: grab; }
+.wcol-body.list .wdrag { width: 100%; }
+.wcol.drop .wcol-body { border-color: var(--ember); background: rgba(60, 36, 20, 0.5); }
+.wi-job-text { position: relative; }
+.wi-work-menu {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 6; width: 340px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+  background: #1d1814; border: 2px solid #5a4936; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+}
+.wi-work-menu button { text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; background: #2a221b; border-radius: 2px; }
+.wi-work-menu button.active { border-color: var(--ember); color: #f0c860; }
