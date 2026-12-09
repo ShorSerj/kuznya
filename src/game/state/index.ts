@@ -3,7 +3,7 @@
 // Import from '../game/state'; each file below holds one part of the rules.
 
 export * from './types';
-export { invKey, parseKey, count } from './inventory';
+export { invKey, parseKey, count, stock, chestCount, isGood } from './inventory';
 export * from './rules';
 export * from './layout';
 export { newGame } from './newgame';

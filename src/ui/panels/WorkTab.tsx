@@ -1,7 +1,7 @@
 // «Работа»: recipes to queue for the selected smith.
 
 import { ITEMS, RECIPES, MASTERY_CRAFTS, STATION_DEFS, type ItemId } from '../../game/data';
-import { count, enqueue, freeStock, hasMaterials, hasRoom, hasStations, ideasWord, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
+import { count, enqueue, freeStock, hasMaterials, hasRoom, hasStations, ideasWord, isGood, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
 import { act, getSelected, isAssigning } from '../../game/store';
 import { inputsText } from './common';
 import { ProcessButton } from '../ProcessCard';
@@ -81,7 +81,12 @@ export function WorkTab({ s }: { s: GameState }) {
                 Нужен {STATION_DEFS[lacking.station].name.toLowerCase()}: постройте его во вкладке «Мастерская».
               </div>
             )}
-            {!room && r.output !== null && (
+            {!room && r.output !== null && isGood(r.output) && (
+              <div className="muted warn">
+                Сундуки полны (с учётом очереди): продайте изделия или поставьте ещё сундук во вкладке «Мастерская».
+              </div>
+            )}
+            {!room && r.output !== null && !isGood(r.output) && (
               <div className="muted warn">
                 Нет места на складе: {ITEMS[r.output].name.toLowerCase()} {count(s, r.output)}
                 {pending > 0 && ` + ${pending} в очереди`} из {storageCap(s, r.output)}. Постройте склад под этот

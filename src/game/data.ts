@@ -239,8 +239,8 @@ export const UPGRADES: UpgradeDef[] = [
   },
 ];
 
-/** What can be built in the workshop. 'bin' is a storage for one resource. */
-export type StationKind = StationId | 'bin';
+/** What can be built in the workshop. 'bin' is a storage for one resource, 'chest' holds finished goods. */
+export type StationKind = StationId | 'bin' | 'chest';
 
 export interface StationDef {
   kind: StationKind;
@@ -283,6 +283,13 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
     w: 1,
     cost: 40,
   },
+  chest: {
+    kind: 'chest',
+    name: 'Сундук',
+    desc: 'Кузнецы кладут сюда готовые изделия, отсюда их продают и отдают по заказам. Клик по сундуку покажет, что в нём.',
+    w: 1,
+    cost: 30,
+  },
 };
 
 /**
@@ -298,6 +305,8 @@ export const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper
 export const STORAGE_CAP = 20;
 /** How much one resource storage adds for its material. */
 export const BIN_CAP = 30;
+/** How many finished pieces (any kind, any quality) one chest holds. */
+export const CHEST_CAP = 20;
 /** Share of the price returned when equipment is taken down. */
 export const REFUND = 0.5;
 
@@ -313,6 +322,8 @@ export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: I
     ? [{ kind: 'storage' as const, x: 10, y: 6 }]
     : STARTING_BINS.map((item, i) => ({ kind: 'bin' as const, x: 10 + i, y: 6, item }))),
   { kind: 'drafting', x: 6, y: 7 },
+  // finished goods go here, next to the material storages
+  { kind: 'chest', x: 13, y: 6 },
 ];
 
 export const GRID_W = 14;

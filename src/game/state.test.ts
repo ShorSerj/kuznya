@@ -4,7 +4,7 @@ import { PROCESS } from './process';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
-  newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial,
+  newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
   type GameState,
 } from './state';
 
@@ -129,9 +129,9 @@ describe('crafting', () => {
     const smith = s.workers[0];
     expect(runUntil(s, () => smith.state === 'minigame', 20)).toBe(true);
     finishMinigame(s, smith.id, 0.8);
-    expect(s.inv['horseshoe@3']).toBeUndefined(); // still in his hands
+    expect(stock(s)['horseshoe@3']).toBeUndefined(); // still in his hands
     run(s, 10);
-    expect(s.inv['horseshoe@3']).toBe(1);
+    expect(stock(s)['horseshoe@3']).toBe(1);
   });
 
   it('heats the blank in the forge before the anvil', () => {
@@ -154,7 +154,7 @@ describe('crafting', () => {
     enqueue(s, 'horseshoe');
     run(s, 35);
     expect(s.workers[0].state).not.toBe('minigame');
-    expect(Object.keys(s.inv).some((k) => k.startsWith('horseshoe@'))).toBe(true);
+    expect(Object.keys(stock(s)).some((k) => k.startsWith('horseshoe@'))).toBe(true);
   });
 
   it('masters a recipe once skill is 2 above its level', () => {
@@ -362,7 +362,7 @@ describe('workshop layout and bookings', () => {
     const anvils = new Set(s.jobs.map((j) => j.stationUid).filter((u) => u !== null));
     expect(anvils.size).toBe(1);
     run(s, 30);
-    expect(s.inv['nails@1'] ?? 0).toBeGreaterThan(0);
+    expect(stock(s)['nails@1'] ?? 0).toBeGreaterThan(0);
     expect(s.jobs.length).toBe(0);
   });
 
@@ -487,7 +487,7 @@ describe('storages for single materials', () => {
       ['copper_ingot', 12, 6],
     ]);
     expect(bins.map((b) => b.item).sort()).toEqual(['coal', 'copper_ingot', 'copper_ore', 'tin']);
-    expect(s.inv).toEqual(old.inv);
+    expect(stock(s)).toEqual(old.inv);
     for (const m of ['copper_ore', 'coal', 'tin', 'copper_ingot'] as const) expect(storageCap(s, m)).toBe(30);
   });
 });
@@ -506,9 +506,14 @@ describe('storage room for queued work', () => {
     expect(enqueue(s, 'copper_ingot')).toBe(true);
   });
 
-  it('finished goods have no limit', () => {
+  it('finished goods are limited by room in the chests, counting the queue', () => {
     const s = newGame();
-    s.inv = { copper_ingot: 5, 'nails@1': 500 };
+    s.inv = { copper_ingot: 5 };
+    s.stations.find((x) => x.kind === 'chest')!.goods = { 'nails@1': 18, 'knife@2': 1 };
+    expect(enqueue(s, 'nails')).toBe(true);
+    expect(enqueue(s, 'nails')).toBe(false); // 19 held + 1 queued: the chest is full
+    s.coins = 1000;
+    expect(build(s, 'chest', 1, 6)).toBe(true);
     expect(enqueue(s, 'nails')).toBe(true);
   });
 });
@@ -689,8 +694,8 @@ describe('cooling and the cold-hammered edge', () => {
   }
 
   it('cold hammering hardens the edge a grade, with or without a barrel', () => {
-    expect(forgeKnife(false).inv['knife@3']).toBe(1);
-    expect(forgeKnife(true).inv['knife@3']).toBe(1);
+    expect(stock(forgeKnife(false))['knife@3']).toBe(1);
+    expect(stock(forgeKnife(true))['knife@3']).toBe(1);
   });
 
   it('the water barrel saves the wait for the blank to cool on air', () => {
@@ -704,7 +709,7 @@ describe('cooling and the cold-hammered edge', () => {
 
   it('an overworked edge sometimes cracks', () => {
     const s = forgeKnife(true, 0.05);
-    expect(s.inv['knife@1']).toBe(1);
+    expect(stock(s)['knife@1']).toBe(1);
     expect(s.log.some((l) => l.includes('трещину'))).toBe(true);
   });
 
@@ -728,5 +733,96 @@ describe('cooling and the cold-hammered edge', () => {
   it('every step says what it is, and every product has a real-life process card', () => {
     for (const r of RECIPES) for (const st of r.steps) expect(st.label.length).toBeGreaterThan(0);
     for (const r of RECIPES.filter((x) => x.output !== null)) expect(PROCESS[r.id]?.steps.length).toBeGreaterThan(2);
+  });
+});
+
+describe('chests for finished goods', () => {
+  const chestsOf = (s: GameState) => s.stations.filter((x) => x.kind === 'chest');
+
+  it('a new smithy has one chest; the smith carries a finished piece into it', () => {
+    const s = newGame();
+    expect(chestsOf(s).length).toBe(1);
+    const chest = chestsOf(s)[0];
+    s.mastery.horseshoe = 5;
+    s.inv.copper_ingot = 1;
+    enqueue(s, 'horseshoe');
+    const smith = s.workers[0];
+    expect(runUntil(s, () => s.jobs.length === 0, 60)).toBe(true);
+    expect(Object.keys(chest.goods!).some((k) => k.startsWith('horseshoe@'))).toBe(true);
+    expect(Object.keys(s.inv).some((k) => k.startsWith('horseshoe@'))).toBe(false);
+    expect([smith.x, smith.y]).toEqual([standSpot(chest).x, standSpot(chest).y]);
+    expect(s.log.some((l) => l.includes('положил в сундук'))).toBe(true);
+  });
+
+  it('a full chest is passed by: the piece goes to one with room', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const [full] = chestsOf(s);
+    full.goods = { 'knife@1': 20 };
+    expect(build(s, 'chest', 1, 6)).toBe(true);
+    const spare = chestsOf(s)[1];
+    s.mastery.horseshoe = 5;
+    s.inv.copper_ingot = 1;
+    // the full chest stood in the way of queueing: the new one makes room
+    expect(enqueue(s, 'horseshoe')).toBe(true);
+    expect(runUntil(s, () => s.jobs.length === 0, 60)).toBe(true);
+    expect(full.goods).toEqual({ 'knife@1': 20 });
+    expect(Object.keys(spare.goods!).some((k) => k.startsWith('horseshoe@'))).toBe(true);
+  });
+
+  it('goods are taken out of the chests: from one chest in its window, from any for selling and orders', () => {
+    const s = newGame();
+    s.coins = 1000;
+    build(s, 'chest', 1, 6);
+    const [a, b] = chestsOf(s);
+    a.goods = { 'nails@1': 2 };
+    b.goods = { 'nails@3': 3, 'knife@2': 1 };
+    expect(sellFromChest(s, a.uid, 'nails@3')).toBe(false); // not in this chest
+    const coins = s.coins;
+    expect(sellFromChest(s, b.uid, 'knife@2')).toBe(true);
+    expect(s.coins).toBe(coins + 33);
+    expect(b.goods).toEqual({ 'nails@3': 3 });
+    expect(sell(s, 'nails@1')).toBe(true);
+    expect(a.goods).toEqual({ 'nails@1': 1 });
+    s.orders.push({ id: 99, item: 'nails', qty: 3, minQuality: 2, reward: 30, urgent: false, accepted: true, expiresAt: null });
+    expect(fulfill(s, 99)).toBe(true);
+    expect(b.goods).toEqual({});
+    expect(stock(s)['nails@1']).toBe(1);
+  });
+
+  it('a chest moves with its goods; the last chest or one with goods cannot be taken down', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const [a] = chestsOf(s);
+    expect(removeBlocker(s, a.uid)).toBe('последний такой');
+    a.goods = { 'axe@2': 1 };
+    build(s, 'chest', 1, 6);
+    expect(removeBlocker(s, a.uid)).toContain('есть изделия');
+    const b = chestsOf(s)[1];
+    expect(removeStation(s, b.uid)).toBe(true);
+    build(s, 'chest', 1, 6);
+    const spot = [...Array(14 * 9).keys()].map((i) => ({ x: i % 14, y: Math.floor(i / 14) })).find((p) => canPlace(s, 'chest', p.x, p.y, a.uid, 1))!;
+    expect(moveStation(s, a.uid, spot.x, spot.y, 1)).toBe(true);
+    expect(a.goods).toEqual({ 'axe@2': 1 });
+    a.goods = {};
+    expect(removeStation(s, a.uid)).toBe(true);
+  });
+
+  it('an old save gets a chest by the storages, and its finished goods go into it', () => {
+    const old = freshGame();
+    old.stations = old.stations.filter((x) => x.kind !== 'chest');
+    old.inv = { copper_ingot: 3, 'nails@2': 4, 'knife@3': 1 };
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    const box = chestsOf(s);
+    expect(box.length).toBe(1);
+    expect(box[0].goods).toEqual({ 'nails@2': 4, 'knife@3': 1 });
+    expect(s.inv).toEqual({ copper_ingot: 3 });
+    expect(stock(s)).toEqual(old.inv);
+    // near the storages, on free floor
+    const bin = s.stations.find((x) => x.kind === 'bin')!;
+    expect(Math.hypot(box[0].x - bin.x, box[0].y - bin.y)).toBeLessThan(4);
   });
 });

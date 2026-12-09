@@ -2,10 +2,10 @@
 // the stores, work the steps at booked stations, carry the result back.
 // Walking itself is in ../movement.ts.
 
-import { AIR_COOL, ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
+import { AIR_COOL, CHEST_CAP, ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
 import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
-import { add, count, invKey, log, parseKey, takeAny } from './inventory';
+import { add, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
 import { isStore, standSpot } from './layout';
 import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime, xpForNext } from './rules';
 import type { GameState, Job, Rng, Station, Worker } from './types';
@@ -117,9 +117,17 @@ function nearest(w: Worker, list: Station[]) {
   return best;
 }
 
-/** Stores a smith can take this item from or put it into: its own resource storage or a general one. */
+/** Stores a smith can take this item from: its own resource storage or a general one; for goods, chests holding it. */
 function storesFor(s: GameState, item: ItemId) {
+  if (isGood(item)) return chests(s).filter((st) => Object.keys(st.goods ?? {}).some((k) => parseKey(k).item === item));
   return s.stations.filter((st) => st.kind === 'storage' || (st.kind === 'bin' && st.item === item));
+}
+
+/** Where a finished piece goes: the nearest chest with room (the nearest one at all when every chest is full); materials to their storage. */
+function dropFor(s: GameState, w: Worker, item: ItemId, n: number) {
+  if (!isGood(item)) return nearest(w, storesFor(s, item));
+  const box = chests(s);
+  return nearest(w, box.filter((st) => chestCount(st) + n <= CHEST_CAP)) ?? nearest(w, box);
 }
 
 /** Input items the smith still has to pick up for a job. */
@@ -170,14 +178,14 @@ function giveUp(s: GameState, w: Worker, job: Job, r: RecipeDef) {
   log(s, `${w.name}: не хватило материалов на «${r.name}», задача ждёт в очереди.`);
 }
 
-/** Carry the finished piece to the nearest storage that takes it. */
+/** Carry the finished piece to the nearest storage or chest that takes it. */
 function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
-  const st = r.output === null ? undefined : nearest(w, storesFor(s, r.output));
+  const st = r.output === null ? undefined : dropFor(s, w, r.output, r.qty);
   if (st && !walkTo(s, w, standSpot(st), dt)) {
     w.state = 'walking';
     return;
   }
-  finishJob(s, w, job, r);
+  finishJob(s, w, job, r, st);
 }
 
 export function advanceStep(s: GameState, w: Worker, job: Job) {
@@ -209,7 +217,7 @@ export function advanceStep(s: GameState, w: Worker, job: Job) {
   job.phase = 'deliver';
 }
 
-function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
+function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station) {
   s.jobs = s.jobs.filter((j) => j !== job);
   w.jobId = null;
   w.state = 'idle';
@@ -221,9 +229,11 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef) {
     return;
   }
   const q = job.quality ?? 1;
-  add(s, invKey(r.output, q), r.qty);
+  // into the chest he walked to; without one (cannot happen in play) wherever add() puts it
+  if (at?.kind === 'chest') putInChest(at, invKey(r.output, q), r.qty);
+  else add(s, invKey(r.output, q), r.qty);
   const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
-  log(s, `${w.name}: готово — ${r.name}${qText}, отнёс на склад.`);
+  log(s, `${w.name}: готово — ${r.name}${qText}, ${isGood(r.output) ? 'положил в сундук' : 'отнёс на склад'}.`);
   if (r.level > 0 && q >= 1) s.mastery[r.id] = (s.mastery[r.id] ?? 0) + 1;
   if (!s.crafted.includes(r.output)) {
     s.crafted.push(r.output);
@@ -276,10 +286,11 @@ export function activity(s: GameState, w: Worker): string {
   if (w.state === 'minigame') return 'ждёт вас';
   if (w.state === 'waiting') return 'ждёт свободное место';
   if (!job) return 'без дела';
+  const r = RECIPE_BY_ID[job.recipeId];
   const held = carrying(s, w);
   const list = held.map((x) => (x.n > 0 ? `${ITEMS[x.item].name.toLowerCase()} ×${x.n}` : 'заготовку')).join(', ');
   if (job.phase === 'fetch') return held.length ? `несёт ${list}` : 'идёт на склад за материалами';
-  if (job.phase === 'deliver') return `несёт на склад: ${list}`;
+  if (job.phase === 'deliver') return `несёт ${r.output && isGood(r.output) ? 'в сундук' : 'на склад'}: ${list}`;
   if (w.state === 'walking') return held.length ? `несёт ${list}` : 'идёт к станку';
   if (coolingOnAir(s, w)) return 'ждёт, пока остынет заготовка';
   return 'работает';

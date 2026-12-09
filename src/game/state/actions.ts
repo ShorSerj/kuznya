@@ -6,7 +6,7 @@ import {
 } from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
-import { add, count, log, parseKey } from './inventory';
+import { add, chestCount, count, isGood, log, parseKey, putInChest, stock } from './inventory';
 import { advanceStep, missingInputs } from './jobs';
 import { storageCap } from './layout';
 import { makeWorker } from './newgame';
@@ -22,15 +22,33 @@ export function buy(s: GameState, item: ItemId, n: number) {
   return true;
 }
 
-export function sell(s: GameState, key: string, n = 1) {
-  if ((s.inv[key] ?? 0) < n) return false;
+/** What the merchant pays for one piece. */
+export function sellPrice(key: string) {
   const { item, quality } = parseKey(key);
   const mult = quality === undefined ? 1 : QUALITY_PRICE[quality];
-  const gain = Math.max(1, Math.round(ITEMS[item].price * mult)) * n;
+  return Math.max(1, Math.round(ITEMS[item].price * mult));
+}
+
+/** Sell from the stock: goods come out of whichever chest holds them. */
+export function sell(s: GameState, key: string, n = 1) {
+  if ((stock(s)[key] ?? 0) < n) return false;
   add(s, key, -n);
+  earn(s, sellPrice(key) * n);
+  return true;
+}
+
+/** Take goods out of one particular chest and sell them (the chest window). */
+export function sellFromChest(s: GameState, uid: number, key: string, n = 1) {
+  const st = s.stations.find((x) => x.uid === uid && x.kind === 'chest');
+  if (!st || (st.goods?.[key] ?? 0) < n) return false;
+  putInChest(st, key, -n);
+  earn(s, sellPrice(key) * n);
+  return true;
+}
+
+function earn(s: GameState, gain: number) {
   s.coins += gain;
   emit({ type: 'coins', amount: gain });
-  return true;
 }
 
 /** Units of an item that queued and running jobs will still put in the store. */
@@ -41,10 +59,25 @@ export function pendingOutput(s: GameState, item: ItemId) {
   }, 0);
 }
 
-/** Is there storage room for this recipe's output, counting jobs already queued? */
+/** Is there storage room for this recipe's output, counting jobs already queued? Goods share the chests. */
 export function hasRoom(s: GameState, r: RecipeDef) {
   if (r.output === null) return true;
+  if (isGood(r.output)) return goodsHeld(s) + pendingGoods(s) + r.qty <= storageCap(s, r.output);
   return count(s, r.output) + pendingOutput(s, r.output) + r.qty <= storageCap(s, r.output);
+}
+
+/** Finished pieces in all chests (and any an old save still keeps loose). */
+function goodsHeld(s: GameState) {
+  const loose = Object.entries(s.inv).filter(([k]) => isGood(parseKey(k).item)).reduce((a, [, n]) => a + n, 0);
+  return s.stations.reduce((a, st) => a + (st.kind === 'chest' ? chestCount(st) : 0), loose);
+}
+
+/** Finished pieces that queued and running jobs will still put in the chests. */
+function pendingGoods(s: GameState) {
+  return s.jobs.reduce((a, j) => {
+    const r = RECIPE_BY_ID[j.recipeId];
+    return r.output !== null && isGood(r.output) ? a + r.qty : a;
+  }, 0);
 }
 
 /**

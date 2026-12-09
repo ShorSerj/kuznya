@@ -4,17 +4,18 @@
 import { ITEMS, MAX_TAKEN_ORDERS, RECIPES, URGENT_TTL, type ItemId } from '../data';
 import { emit } from '../events';
 import { enqueue, freeStock, pendingOutput } from './actions';
-import { add, log, parseKey } from './inventory';
+import { add, log, parseKey, stock } from './inventory';
 import type { GameState, Order } from './types';
 
 /** Items in the store good enough for this order. */
 export function orderStock(s: GameState, o: Order) {
-  return Object.keys(s.inv)
+  const all = stock(s);
+  return Object.keys(all)
     .filter((k) => {
       const p = parseKey(k);
       return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
     })
-    .reduce((a, k) => a + s.inv[k], 0);
+    .reduce((a, k) => a + all[k], 0);
 }
 
 export interface OrderPlan {
@@ -88,7 +89,7 @@ export function startOrder(s: GameState, orderId: number) {
   const plan = planOrder(s, o);
   const short = Object.entries(plan.missing) as [ItemId, number][];
   if (short.length > 0) log(s, `Для заказа не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}.`);
-  else if (plan.noRoom) log(s, 'Для заказа не хватает места на складе.');
+  else if (plan.noRoom) log(s, 'Для заказа не хватает места: постройте ещё склад или сундук.');
   else if (plan.queued > 0) log(s, `В работу: ${plan.queued} изд. для заказа «${ITEMS[o.item].name}».`);
   return plan;
 }
@@ -118,8 +119,9 @@ export function fulfill(s: GameState, orderId: number) {
   const o = s.orders.find((x) => x.id === orderId);
   if (!o || !o.accepted) return false;
   if (orderStock(s, o) < o.qty) return false;
-  // hand over the worst items that still pass
-  const keys = Object.keys(s.inv)
+  // hand over the worst items that still pass, taken out of the chests
+  const all = stock(s);
+  const keys = Object.keys(all)
     .filter((k) => {
       const p = parseKey(k);
       return p.item === o.item && (p.quality ?? 1) >= o.minQuality;
@@ -127,7 +129,7 @@ export function fulfill(s: GameState, orderId: number) {
     .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
   let need = o.qty;
   for (const k of keys) {
-    const t = Math.min(need, s.inv[k]);
+    const t = Math.min(need, all[k]);
     add(s, k, -t);
     need -= t;
     if (need === 0) break;

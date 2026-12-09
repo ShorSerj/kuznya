@@ -11,11 +11,12 @@ import {
   type FederatedPointerEvent,
   type Texture,
 } from 'pixi.js';
-import { BIN_CAP, GRID_H, GRID_W, RECIPE_BY_ID, STATION_DEFS, type ItemId, type StationKind } from '../game/data';
+import { BIN_CAP, CHEST_CAP, GRID_H, GRID_W, RECIPE_BY_ID, STATION_DEFS, type ItemId, type StationKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
 import {
   binStock,
   build,
+  chestCount,
   canPlace,
   carrying,
   coolingOnAir,
@@ -31,7 +32,7 @@ import {
   type Station,
   type Worker,
 } from '../game/state';
-import { act, advance, getMode, getSelected, getState, isPaused, select, setMode } from '../game/store';
+import { act, advance, getMode, getSelected, getState, isPaused, openChest, select, setMode } from '../game/store';
 import {
   anvilArt,
   binArt,
@@ -47,7 +48,7 @@ import {
 } from './art';
 import { Particles, onStrike } from './fx';
 import { PX, lightTexture } from './pixel';
-import { countTag, ingotPalletArt, woodRackArt } from './storeArt';
+import { chestArt, countTag, ingotPalletArt, woodRackArt } from './storeArt';
 
 export const TILE = 16 * PX;
 
@@ -70,6 +71,12 @@ function baseAt(kind: StationKind, x: number, y: number, rot: Rot = 0) {
   return { x: (x + 1) * TILE, y: (y + half) * TILE };
 }
 const stationBase = (st: Station) => baseAt(st.kind, st.x, st.y, st.rot);
+
+/** Chest picture: 0 empty (lid shut), 1 holds goods (lid ajar), 2 full. */
+const chestFill = (st: Station): 0 | 1 | 2 => {
+  const n = chestCount(st);
+  return n === 0 ? 0 : n >= CHEST_CAP ? 2 : 1;
+};
 
 /** An offset drawn for an unturned station (y up = towards its back), turned with it. */
 function turn(rot: Rot = 0, dx: number, dy: number) {
@@ -231,6 +238,10 @@ export async function createScene(host: HTMLElement) {
         const fill = Math.round(Math.min(1, n / BIN_CAP) * 10) / 10;
         return [`bin:${item}:${fill}`, () => binArt(item, fill)];
       }
+      case 'chest': {
+        const f = chestFill(st);
+        return [`chest:${f}`, () => chestArt(f)];
+      }
     }
   };
 
@@ -248,8 +259,8 @@ export async function createScene(host: HTMLElement) {
         stations.addChild(sprite);
         // no name labels: the art says what each station is; only storages carry a count tag
         v = { sprite, texKey: key, smokeT: 0 };
-        if (st.kind === 'bin' && st.item) {
-          v.tag = countTag(st.item);
+        if ((st.kind === 'bin' && st.item) || st.kind === 'chest') {
+          v.tag = countTag(st.kind === 'chest' ? 'chest' : st.item!);
           tags.addChild(v.tag.box);
         }
         if (st.kind === 'forge') {
@@ -274,7 +285,7 @@ export async function createScene(host: HTMLElement) {
       if (v.tag) {
         // over the storage, clear of its picture; neighbours' tags do not overlap
         v.tag.box.position.set((st.x + f.w / 2) * TILE, st.y * TILE - 2 * PX);
-        v.tag.text.text = String(binStock(s, st));
+        v.tag.text.text = String(st.kind === 'chest' ? chestCount(st) : binStock(s, st));
         v.tag.box.alpha = st.uid === picked ? 0.35 : 1;
       }
       if (st.kind === 'forge') {
@@ -322,10 +333,15 @@ export async function createScene(host: HTMLElement) {
   app.stage.on('pointertap', (e: FederatedPointerEvent) => {
     if (e.button !== 0) return;
     const m = getMode();
-    if (!m) return;
     const p = root.toLocal(e.global);
     const hx = Math.floor(p.x / TILE);
     const hy = Math.floor(p.y / TILE);
+    if (!m) {
+      // a click on a chest shows what is in it
+      const st = stationAt(getState(), hx, hy);
+      if (st?.kind === 'chest') openChest(st.uid);
+      return;
+    }
     if (m.type === 'build') {
       const a = anchorTile(m.kind, hx, hy, m.rot);
       if (act((g) => build(g, m.kind, a.x, a.y, m.item, m.rot))) setMode(null);
@@ -348,7 +364,8 @@ export async function createScene(host: HTMLElement) {
     ghostGrid.clear();
     ghostSprite.visible = false;
     actors.interactiveChildren = m === null;
-    app.stage.cursor = m ? 'crosshair' : 'default';
+    // chests open on a click: show it with the cursor
+    app.stage.cursor = m ? 'crosshair' : hover && stationAt(s, hover.x, hover.y)?.kind === 'chest' ? 'pointer' : 'default';
     if (!m) return;
     // faint grid so tiles are easy to aim at
     for (let x = 1; x < GRID_W; x++) ghostGrid.moveTo(x * TILE, TILE).lineTo(x * TILE, GRID_H * TILE);

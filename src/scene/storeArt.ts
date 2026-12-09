@@ -1,5 +1,6 @@
 // Storages for one material that show their stock piece by piece: ingots on a low
-// wooden pallet, logs on an iron rack. Plus pixel icons for the count tags over them.
+// wooden pallet, logs on an iron rack; the chest for finished goods.
+// Plus pixel icons for the count tags over them.
 
 import { Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
 import type { Icon } from '../ui/PixelIcon';
@@ -89,6 +90,46 @@ export function woodRackArt(n: number) {
   // front feet of the frame over the bottom row
   p.rect(0, 17, 2, 4, iron);
   p.rect(18, 17, 2, 4, iron);
+  return p.texture();
+}
+
+/**
+ * Wooden chest with iron bands and a brass lock, 18 x 18, lid closed. When it holds goods
+ * the lid sits a little ajar with a glint of metal under it; a full chest bulges more.
+ */
+export function chestArt(fill: 0 | 1 | 2) {
+  const p = new Painter(18, 18);
+  const iron = PAL.metalDark;
+  const brass = '#c9a24a';
+  const gap = fill === 2 ? 2 : fill;
+  // lid: top face and its front lip, lifted by the gap
+  const ly = 2 - gap;
+  p.box(1, ly, 16, 7, PAL.wood);
+  p.rect(2, ly + 1, 14, 1, PAL.woodLight);
+  p.rect(2, ly + 4, 14, 1, PAL.woodDark);
+  // something inside shows through the open gap
+  if (gap > 0) {
+    p.rect(1, ly + 7, 16, gap, '#120d0a');
+    p.rect(4, ly + 7, 3, 1, PAL.metal);
+    p.rect(10, ly + 7, 4, 1, PAL.copper);
+    if (gap > 1) p.rect(7, ly + 8, 3, 1, PAL.bronze);
+  }
+  // body
+  p.box(0, 9, 18, 9, PAL.wood);
+  p.rect(1, 10, 16, 1, PAL.woodLight);
+  p.rect(1, 13, 16, 1, PAL.woodDark);
+  p.rect(1, 16, 16, 1, shade(PAL.woodDark, -0.04));
+  // iron bands over lid and body, with rivets
+  for (const x of [3, 13]) {
+    p.rect(x, ly + 1, 2, 6, iron);
+    p.rect(x, 10, 2, 7, iron);
+    p.px(x, 11, PAL.metal);
+    p.px(x + 1, 15, PAL.metal);
+  }
+  // lock plate on the front, keyhole
+  p.box(7, 8, 4, 5, brass);
+  p.px(8, 10, '#3a2a14');
+  p.px(8, 11, '#3a2a14');
   return p.texture();
 }
 

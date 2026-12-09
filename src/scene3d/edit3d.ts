@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GRID_H, GRID_W, type ItemId, type StationKind } from '../game/data';
 import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type GameState, type Rot } from '../game/state';
-import { act, getMode, getState, select, setMode } from '../game/store';
+import { act, getMode, getState, openChest, select, setMode } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
 
 /** Top-left tile for a station held centred under the cursor tile (same as in 2D). */
@@ -31,10 +31,22 @@ const tileUnder = () => {
   if (!p || p.x < 0 || p.z < 0 || p.x >= GRID_W || p.z >= GRID_H) return null;
   return { x: Math.floor(p.x), y: Math.floor(p.z) };
 };
+/** A chest under the pointer: its lid is about 0.4 above the floor, so aim at that height first. */
+const lidPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.4);
+const chestUnder = (s: GameState) => {
+  for (const pl of [lidPlane, floor]) {
+    const p = ray.ray.intersectPlane(pl, new THREE.Vector3());
+    const st = p && stationAt(s, Math.floor(p.x), Math.floor(p.z));
+    if (st?.kind === 'chest') return st;
+  }
+  return undefined;
+};
+let overChest = false;
 let down: { x: number; y: number } | null = null;
 el.addEventListener('pointermove', (e) => {
   aim(e);
   hover = tileUnder();
+  overChest = !getMode() && !!chestUnder(getState());
 });
 el.addEventListener('pointerleave', () => (hover = null));
 el.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
@@ -54,6 +66,11 @@ el.addEventListener('pointerup', (e) => {
     let o: THREE.Object3D | null = hit?.object ?? null;
     while (o && o.userData.smithId === undefined) o = o.parent;
     if (o) select(o.userData.smithId as number);
+    else {
+      // a click on a chest shows what is in it
+      const st = chestUnder(getState());
+      if (st) openChest(st.uid);
+    }
     return;
   }
   const t = tileUnder();
@@ -94,7 +111,7 @@ const drawGhost = (s: GameState) => {
   const m = getMode();
   grid.visible = !!m;
   ghost.visible = false;
-  el.style.cursor = m ? 'crosshair' : 'default';
+  el.style.cursor = m ? 'crosshair' : overChest ? 'pointer' : 'default';
   if (!m || !hover) return;
   let kind: StationKind | null = null;
   let item: ItemId | undefined;

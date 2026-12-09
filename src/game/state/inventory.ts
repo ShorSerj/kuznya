@@ -1,7 +1,8 @@
-// Stock in the stores (inventory keys with quality) and the event log.
+// Stock: materials in the storages (s.inv), finished goods in the chests
+// (Station.goods); inventory keys carry quality. Plus the event log.
 
-import { ITEMS, type ItemId, type Quality } from '../data';
-import type { GameState } from './types';
+import { CHEST_CAP, ITEMS, MATERIALS, type ItemId, type Quality } from '../data';
+import type { GameState, Station } from './types';
 
 export function invKey(item: ItemId, q?: Quality) {
   return ITEMS[item].hasQuality ? `${item}@${q ?? 1}` : item;
@@ -12,25 +13,75 @@ export function parseKey(key: string): { item: ItemId; quality?: Quality } {
   return { item: item as ItemId, quality: q === undefined ? undefined : (Number(q) as Quality) };
 }
 
+/** Finished goods (anything that is not a material) are kept in chests. */
+export const isGood = (item: ItemId) => !MATERIALS.includes(item);
+
+export const chests = (s: GameState) => s.stations.filter((st) => st.kind === 'chest');
+
+/** Pieces lying in one chest. */
+export function chestCount(st: Station) {
+  return Object.values(st.goods ?? {}).reduce((a, n) => a + n, 0);
+}
+
+/** Everything the smithy holds: storages and chests together, by inventory key. */
+export function stock(s: GameState): Record<string, number> {
+  const all = { ...s.inv };
+  for (const st of chests(s)) for (const [k, n] of Object.entries(st.goods ?? {})) all[k] = (all[k] ?? 0) + n;
+  return all;
+}
+
 export function count(s: GameState, item: ItemId) {
-  return Object.entries(s.inv)
+  return Object.entries(stock(s))
     .filter(([k]) => parseKey(k).item === item)
     .reduce((a, [, n]) => a + n, 0);
 }
 
+function bump(rec: Record<string, number>, key: string, n: number) {
+  rec[key] = (rec[key] ?? 0) + n;
+  if (rec[key] <= 0) delete rec[key];
+}
+
+/** Put goods into one chest (it may go over its size: nothing is ever lost). */
+export function putInChest(st: Station, key: string, n: number) {
+  st.goods ??= {};
+  bump(st.goods, key, n);
+}
+
+/**
+ * Add (n > 0) or remove (n < 0) stock. Goods go into the first chest with room and are
+ * taken from the last chests first, so the first ones stay full; materials go to the storages.
+ */
 export function add(s: GameState, key: string, n: number) {
-  s.inv[key] = (s.inv[key] ?? 0) + n;
-  if (s.inv[key] <= 0) delete s.inv[key];
+  const box = chests(s);
+  if (!isGood(parseKey(key).item) || box.length === 0) return bump(s.inv, key, n);
+  if (n > 0) {
+    const st = box.find((c) => chestCount(c) + n <= CHEST_CAP) ?? box[box.length - 1];
+    return putInChest(st, key, n);
+  }
+  let left = -n;
+  // goods from an old save that are not in a chest yet go first
+  const loose = Math.min(left, s.inv[key] ?? 0);
+  if (loose > 0) {
+    bump(s.inv, key, -loose);
+    left -= loose;
+  }
+  for (const st of [...box].reverse()) {
+    if (left === 0) break;
+    const t = Math.min(left, st.goods?.[key] ?? 0);
+    if (t > 0) putInChest(st, key, -t);
+    left -= t;
+  }
 }
 
 /** Remove n of an item, lowest quality first. Returns the keys taken. */
 export function takeAny(s: GameState, item: ItemId, n: number) {
   const took: Record<string, number> = {};
-  const keys = Object.keys(s.inv)
+  const all = stock(s);
+  const keys = Object.keys(all)
     .filter((k) => parseKey(k).item === item)
     .sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
   for (const k of keys) {
-    const t = Math.min(n, s.inv[k]);
+    const t = Math.min(n, all[k]);
     add(s, k, -t);
     took[k] = (took[k] ?? 0) + t;
     n -= t;

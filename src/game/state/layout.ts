@@ -1,8 +1,8 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, type ItemId, type StationKind } from '../data';
-import { count, log } from './inventory';
+import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, type ItemId, type StationKind } from '../data';
+import { chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 
 /** Width and height in tiles of a station turned this way. */
@@ -85,6 +85,7 @@ export function build(s: GameState, kind: StationKind, x: number, y: number, ite
   s.coins -= def.cost;
   const st: Station = { uid: s.nextId++, kind, x, y };
   if (kind === 'bin') st.item = item;
+  if (kind === 'chest') st.goods = {};
   if (rot) st.rot = rot;
   s.stations.push(st);
   log(s, `Построено: ${stationName(st)}.`);
@@ -108,6 +109,7 @@ export function removeBlocker(s: GameState, uid: number): string | null {
   const st = s.stations.find((x) => x.uid === uid);
   if (!st) return 'нет такого';
   if (stationBusy(s, uid)) return 'занято кузнецом';
+  if (st.kind === 'chest' && chestCount(st) > 0) return 'в сундуке есть изделия: сначала продайте или отдайте их';
   // the barrel is optional: the smithy can work without one
   if (st.kind !== 'bin' && st.kind !== 'barrel' && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
   return null;
@@ -124,9 +126,9 @@ export function removeStation(s: GameState, uid: number) {
   return true;
 }
 
-/** How much of a material the workshop can hold; Infinity for finished goods. */
+/** How much of a material the workshop can hold; for finished goods, how many pieces of all kinds the chests hold. */
 export function storageCap(s: GameState, item: ItemId) {
-  if (!MATERIALS.includes(item)) return Infinity;
+  if (isGood(item)) return chests(s).length * CHEST_CAP;
   return s.stations.reduce(
     (a, st) => a + (st.kind === 'storage' ? STORAGE_CAP : st.kind === 'bin' && st.item === item ? BIN_CAP : 0),
     0,
@@ -182,14 +184,37 @@ export function replaceGeneralStorage(s: GameState) {
   }
 }
 
-/** Nearest tile where an unturned resource storage fits. */
-function nearestFree(s: GameState, x0: number, y0: number) {
+/**
+ * Old saves from before chests: they get one next to the storages, and the finished goods
+ * that lay in the store go into the chests. Does nothing for a save that has them already.
+ */
+export function giveChest(s: GameState) {
+  if (chests(s).length === 0) {
+    // where a new game keeps it, if that is free; else as close to the storages as fits
+    const home = DEFAULT_LAYOUT.find((p) => p.kind === 'chest')!;
+    const store = s.stations.filter(isStore).at(-1);
+    const spot = canPlace(s, 'chest', home.x, home.y)
+      ? home
+      : nearestFree(s, store ? store.x + 1 : home.x, store?.y ?? home.y, 'chest');
+    if (spot) s.stations.push({ uid: s.nextId++, kind: 'chest', x: spot.x, y: spot.y, goods: {} });
+  }
+  const first = chests(s)[0];
+  if (!first) return;
+  for (const [k, n] of Object.entries(s.inv)) {
+    if (!isGood(parseKey(k).item)) continue;
+    delete s.inv[k];
+    putInChest(first, k, n);
+  }
+}
+
+/** Nearest tile where an unturned one-tile station fits. */
+function nearestFree(s: GameState, x0: number, y0: number, kind: StationKind = 'bin') {
   let best: { x: number; y: number } | null = null;
   let bestD = Infinity;
   for (let y = 1; y < GRID_H; y++)
     for (let x = 0; x < GRID_W; x++) {
       const d = Math.hypot(x - x0, y - y0);
-      if (d < bestD && canPlace(s, 'bin', x, y)) {
+      if (d < bestD && canPlace(s, kind, x, y)) {
         best = { x, y };
         bestD = d;
       }
