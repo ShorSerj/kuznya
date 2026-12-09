@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
 import {
-  acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planOrder, type GameState, type Order,
+  acceptOrder, declineOrder, fulfill, orderStock, pendingOutput, planBuying, type GameState, type Order,
 } from '../../game/state';
 import { act } from '../../game/store';
 import { useEsc } from '../escape';
@@ -94,7 +94,7 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
   const coming = pendingOutput(s, o.item);
   const ready = have >= o.qty;
   // the clock queues taken orders by itself; when it cannot, ask why on a copy so the game is untouched
-  const plan = !ready && have + coming < o.qty ? planOrder(structuredClone(s), o) : null;
+  const plan = !ready && have + coming < o.qty ? planBuying(structuredClone(s), o) : null;
   const short = plan ? (Object.entries(plan.missing) as [ItemId, number][]) : [];
   return (
     <div className="order-slot order-row">
@@ -111,7 +111,7 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
           {ready || !plan ? (
             ready ? null : <span className="muted" title="Кузнецы уже делают нужное">в работе</span>
           ) : short.length > 0 ? (
-            <span className="short" title={`Не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}. Купите, и заказ встанет в очередь сам.`}>
+            <span className="short" title={`Не хватает: ${short.map(([it, n]) => `${ITEMS[it].name} ×${n}`).join(', ')}. Не хватает монет, чтобы докупить: заказ встанет в очередь сам, когда будет на что.`}>
               ждёт сырья
             </span>
           ) : plan.noRoom ? (

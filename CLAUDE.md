@@ -115,7 +115,7 @@ point the way the smith faces the station (`edit3d.ts`).
 
 «Заказы торговцев» (`panels/OrdersTab.tsx`) shows `MAX_TAKEN_ORDERS` slots of one fixed height. A taken order is a row:
 '!' for urgent (with its seconds left), customer portrait, parchment speech bubble, item tile with ready/needed count and one
-status line under it (в работе / ждёт сырья / нет места; no button: `orders.ts` keepOrdersGoing, called by `sim.ts` tick once a second, queues every taken order the queue and chests do not cover as soon as it can), an arrow that becomes «Отдать» when enough is in the chests, reward
+status line under it (в работе / ждёт сырья / нет места; no button: `orders.ts` keepOrdersGoing, called by `sim.ts` tick once a second, queues every taken order the queue and chests do not cover as soon as it can; `planBuying` first buys the raw materials it lacks from the merchant when there is money and room), an arrow that becomes «Отдать» when enough is in the chests, reward
 (coins + 1 idea), red × to give it up. An empty slot says «Эта ячейка заказа пуста» with «Выбрать (N)», which opens the
 Picker over the screen: the offers waiting for an answer, «Взять» or ×. Customer and words are derived from the order id
 (`orderArt.ts` customerOf), so nothing new is saved. Hovering an item tile shows name, quality and inputs; clicking it opens
@@ -129,7 +129,7 @@ its own recipe; ⚒ opens the process card).
 | Forging mini-game | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene3d/strike.ts` strikes |
 | Auto crafting, quality, xp, mastery | `rules.ts` stepTime/autoQuality/xpForNext; `jobs.ts` advanceStep/finishJob/gainXp | |
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
-| Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/keepOrdersGoing/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx` (slots, Picker), `ItemInfo.tsx`, `orderArt.ts`, Dock badge |
+| Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/planBuying/keepOrdersGoing/fulfill; numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx` (slots, Picker), `ItemInfo.tsx`, `orderArt.ts`, Dock badge |
 | Stations, workshop | `data.ts` STATION_DEFS, DEFAULT_LAYOUT; `layout.ts` build/move/remove/canPlace/storageCap | `panels/BuildTab.tsx` (TABS, GROUPS), `ui/stationThumbs.ts`, `scene3d/stations3d.ts` stationModel, `edit3d.ts` |
 | Chests (finished goods) | `data.ts` CHEST_CAP, STATION_DEFS.chest; `inventory.ts` stock/isGood/putInChest; `layout.ts` storageCap/removeBlocker/giveChest; `jobs.ts` dropFor; `actions.ts` hasRoom/sellFromChest | `ChestWindow.tsx`, `store.ts` openStore; `storeModels.ts` chestModel |
 | Storage window (type, restock) | `state/bins.ts` BIN_KINDS/retypeBin/retypeBlocker/binRoom/restockBin/restockBlocker | `ui/BinWindow.tsx`, `store.ts` openStore/opensWindow |

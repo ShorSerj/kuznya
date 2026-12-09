@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIR_COOL, RECIPES, RECIPE_BY_ID } from './data';
+import { AIR_COOL, RECIPES, RECIPE_BY_ID, SHOP } from './data';
 import { PROCESS } from './process';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import { ITEM_ICONS, customerOf } from '../ui/orderArt';
@@ -55,6 +55,7 @@ describe('progression', () => {
 
   it('without smelting a taken order asks for ingots, not ore', () => {
     const s = freshGame(); // 4 ingots
+    s.coins = 0; // with money the missing ingots would just be bought
     s.orders.push({ id: 52, item: 'nails', qty: 6, minQuality: 1, reward: 60, urgent: false, accepted: false, expiresAt: 99 });
     acceptOrder(s, 52);
     expect(s.jobs).toHaveLength(0);
@@ -246,6 +247,7 @@ describe('economy', () => {
 
   it('a taken order short of raw materials queues nothing and says what is missing', () => {
     const s = newGame(); // 6 ore, 4 coal: three ingots at most
+    s.coins = 0;
     s.orders.push({ id: 51, item: 'nails', qty: 4, minQuality: 1, reward: 40, urgent: false, accepted: false, expiresAt: 99 });
     acceptOrder(s, 51);
     expect(s.jobs).toHaveLength(0);
@@ -255,8 +257,19 @@ describe('economy', () => {
     expect(startOrder(s, 51)!.queued).toBe(8);
   });
 
+  it('a taken order buys the raw materials it lacks when there is money, and goes to work at once', () => {
+    const s = freshGame(); // 4 ingots, no smelting yet
+    s.coins = 100;
+    s.orders.push({ id: 54, item: 'nails', qty: 6, minQuality: 1, reward: 60, urgent: false, accepted: false, expiresAt: 99 });
+    acceptOrder(s, 54);
+    expect(s.jobs.filter((j) => j.recipeId === 'nails')).toHaveLength(6);
+    expect(s.coins).toBe(100 - 2 * SHOP.copper_ingot!);
+    expect(s.log.some((l) => l.includes('куплено'))).toBe(true);
+  });
+
   it('a taken order starts by itself once the raw materials are there', () => {
     const s = newGame();
+    s.coins = 0;
     s.orders.push({ id: 53, item: 'nails', qty: 4, minQuality: 1, reward: 40, urgent: false, accepted: false, expiresAt: 99 });
     acceptOrder(s, 53);
     expect(s.jobs).toHaveLength(0);
