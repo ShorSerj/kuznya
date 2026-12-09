@@ -1,7 +1,7 @@
 // Pure rule checks and formulas: mastery, quality, step times, unlocking.
 
 import {
-  AIR_COOL, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
+  AIR_COOL, MATERIALS, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPES, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
@@ -79,4 +79,27 @@ export function autoQuality(w: Worker, r: RecipeDef, rng: Rng): Quality {
 /** Seconds a smith spends on one piece at the stations that use this stat (forge and anvil, or the workbench); 0 when none do. */
 export function statTime(s: GameState, w: Worker, r: RecipeDef, stat: StatId) {
   return r.steps.reduce((a, st, i) => (statFor(st.station) === stat && !skipsStep(s, st) ? a + stepTime(s, r, i, w) : a), 0);
+}
+
+/**
+ * A stat's work by material, for the worker card: each material the known products are made of
+ * (ingots for smithing, wood for carpentry), his average seconds per piece, and each product's time.
+ * Smelting is left out: it makes the ingots rather than works them.
+ */
+export function materialTimes(s: GameState, w: Worker, stat: StatId) {
+  const out: { item: ItemId; avg: number; list: { r: RecipeDef; t: number }[] }[] = [];
+  for (const r of RECIPES) {
+    if (r.output === null || r.level === 0 || !s.unlocked.includes(r.id)) continue;
+    const t = statTime(s, w, r, stat);
+    if (t <= 0) continue;
+    const item = (Object.keys(r.inputs) as ItemId[]).find(
+      (it) => MATERIALS.includes(it) && (stat === 'carpentry' ? it === 'wood' : it.endsWith('_ingot')),
+    );
+    if (!item) continue;
+    let e = out.find((x) => x.item === item);
+    if (!e) out.push((e = { item, avg: 0, list: [] }));
+    e.list.push({ r, t });
+  }
+  for (const e of out) e.avg = e.list.reduce((a, x) => a + x.t, 0) / e.list.length;
+  return out;
 }

@@ -65,7 +65,7 @@ src/ui/                   React
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
-  WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per product, «Уволить»
+  WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
@@ -132,8 +132,9 @@ A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIA
 scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
 A click selects the smith in the scene and opens «Информация о работнике» (`WorkerInfo.tsx`, portalled into `.stage`,
 centred over the window, Esc closes only it): full-height portrait (`smithFull`), name with a pencil to rename
-(`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows list every known
-product with his seconds per piece at those stations (`rules.ts` statTime), hover for the full line. «Особенности» (traits)
+(`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows show one value per material
+(copper, bronze ingots; wood): his average seconds per piece made of it (`rules.ts` materialTimes over statTime, smelting
+left out), hover: «Кузнец придаёт форму слитку за N с.» (Ser's sample; many recipes must not crowd the row). «Особенности» (traits)
 and the work box («Изменить», «Порядок создания») are placeholders for stages 3–4. «Уволить» asks once more, then
 `actions.ts` fireWorker: his job goes back to the shared queue from the start, inputs back to the stores (a finished piece
 he carried goes to the chests), his personal queue becomes everyone's; the player cannot be fired. Stats change the rules (`state/workers.ts`): stat 2 (`STAT_BASE`) is the baseline;
@@ -162,7 +163,7 @@ choosing among candidates, work assignment columns + creation order, level-up st
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Workers: stats, wages, hiring | `state/workers.ts` HIRES/walkFactor/workFactor/totalWage; `rules.ts` statTime; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE; `actions.ts` buyUpgrade/fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
+| Workers: stats, wages, hiring | `state/workers.ts` HIRES/walkFactor/workFactor/totalWage; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE; `actions.ts` buyUpgrade/fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerInfo.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
