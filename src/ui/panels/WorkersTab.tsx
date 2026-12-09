@@ -5,14 +5,15 @@
 // Sizes are fixed so nothing moves when you click.
 
 import { useState } from 'react';
-import { activity, setWorkMode, totalWage, type GameState, type WorkMode, type Worker } from '../../game/state';
+import { MOOD_MAX, activity, moodLevel, setWorkMode, teamMood, totalWage, type GameState, type WorkMode, type Worker } from '../../game/state';
 import { act, getSelected, select } from '../../game/store';
 import { shirtOf } from '../../scene3d/palette';
 import { HireWindow } from '../HireWindow';
 import { WorkerInfo } from '../WorkerInfo';
 import { STATS, StatPips, WorkerCard } from '../WorkerCard';
 import { smithPortrait } from '../stationThumbs';
-import type { Specialty } from '../workerIcons';
+import { MOOD_ICONS, MOOD_TEXT, type Specialty } from '../workerIcons';
+import { PixelIcon } from '../PixelIcon';
 
 /** «Нанять» opens this list of specialties; only the smith can be hired so far. */
 const HIRE_MENU: { name: string; spec?: Specialty }[] = [
@@ -62,6 +63,18 @@ function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) 
         <span className="wrow-act">{activity(s, w)}</span>
       </span>
     </button>
+  );
+}
+
+/** The hired smiths' average «Удовлетворённость» as a face (Ser's sample: beside the total wage). */
+function TeamMood({ s }: { s: GameState }) {
+  const m = teamMood(s);
+  if (m === null) return <span className="workers-mood muted">Удовлетворённость: нанятых нет</span>;
+  const lv = moodLevel(m);
+  return (
+    <span className="workers-mood has-tip" data-tip={`В среднем ${Math.round(m)} из ${MOOD_MAX}: ${MOOD_TEXT[lv]}. Подробнее — в карточке работника.`}>
+      Удовлетворённость: <PixelIcon icon={MOOD_ICONS[lv]} className="mood-icon" />
+    </span>
   );
 }
 
@@ -154,6 +167,7 @@ export function WorkersTab({ s }: { s: GameState }) {
       <div className="workers-foot">
         <span className="workers-wage" title="Сколько кузня платит всем работникам в день">
           Плата (всего): <span className="coin-num">{totalWage(s.workers)}</span> в день
+          <TeamMood s={s} />
         </span>
         <span className="workers-btns">
           <button disabled className="has-tip" data-tip="Скоро: общие настройки работников">

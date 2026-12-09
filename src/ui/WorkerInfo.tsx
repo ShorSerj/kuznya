@@ -5,108 +5,31 @@
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ITEMS, STAT_MAX } from '../game/data';
-import { WALK_SPEED } from '../game/movement';
 import {
-  LEVEL_UPS, LEVEL_UP_TEXT, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, materialTimes, renameWorker, statOf, walkFactor, xpForNext, type GameState, type StatId, type Worker,
+  LEVEL_UPS, LEVEL_UP_TEXT, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtOf } from '../scene3d/palette';
 import { useEsc } from './escape';
 import { TraitTile } from './HireWindow';
-import { ITEM_ICONS } from './orderArt';
 import { PixelIcon } from './PixelIcon';
 import { smithFull } from './stationThumbs';
 import { Dropdown } from './Dropdown';
 import { TaskTypeWindow } from './TaskTypeWindow';
-import { PICK_ICONS, SPECIALTIES, STAT_ICONS, STAT_NAMES, WORK_ICONS } from './workerIcons';
+import { MOOD_ICONS, MOOD_TEXT, PICK_ICONS, SPECIALTIES, WORK_ICONS } from './workerIcons';
+import { NO_DRAFT, STAT_ROWS, StatRow, type Draft } from './WorkerStatRow';
 
-const sec = (x: number) => x.toFixed(1).replace('.', ',');
-
-/** The tooltip line over a material's time, as in Ser's sample: «Кузнец придаёт форму слитку за 22 с.» */
-const VERB: Record<Exclude<StatId, 'speed'>, string> = {
-  smithing: 'Кузнец придаёт форму слитку за',
-  carpentry: 'Столяр обрабатывает дерево за',
-};
-
-function Pips({ n, add = 0 }: { n: number; add?: number }) {
+/** «Удовлетворённость»: face and word; the tip says why and what to do about it. */
+function Mood({ w }: { w: Worker }) {
+  if (w.isPlayer) return <div className="wi-mood muted">Удовлетворённость: вы хозяин кузни</div>;
+  const m = moodOf(w);
+  const lv = moodLevel(m);
+  const fair = fairWage(w);
+  const effect = lv === 'happy' ? 'Работает на 10% быстрее.' : lv === 'sad' ? 'Работает на 15% медленнее; при нуле потребует расчёт и уйдёт.' : 'Работает как обычно.';
+  const tip = `${Math.round(m)} из ${MOOD_MAX}. ${effect} Справедливая плата для него — ${fair} мон. в день: меньше — недоволен, больше — доволен. Долг кузни злит всех.`;
   return (
-    <span className="pips">
-      {Array.from({ length: STAT_MAX }, (_, i) => (
-        <i key={i} className={i < n ? 'on' : i < n + add ? 'add' : ''} />
-      ))}
-    </span>
-  );
-}
-
-type Draft = Record<StatId, number>;
-const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0 };
-const STAT_ROWS: StatId[] = ['speed', 'smithing', 'carpentry'];
-
-/** «−2,0 с.» in green beside a value the planned points change. */
-function Delta({ d, unit }: { d: number; unit: string }) {
-  if (Math.abs(d) < 0.05) return null;
-  return <em className="wi-delta">{`${d > 0 ? '+' : '−'}${sec(Math.abs(d))} ${unit}`}</em>;
-}
-
-/** One stat: «−»/«+» for free points (Ser's sample), icon and pips, then his times; `plan` is him with the points put in. */
-function StatRow({ s, w, plan, st, left, onAdd }: { s: GameState; w: Worker; plan: Worker; st: StatId; left: number; onAdd: (d: number) => void }) {
-  const n = statOf(w, st);
-  const add = statOf(plan, st) - n;
-  const head = (
-    <>
-      <span className="wi-pm">
-        <button className="wi-plus" disabled={add <= 0} onClick={() => onAdd(-1)} aria-label="Убрать очко">
-          −
-        </button>
-        <button className="wi-plus" disabled={left <= 0 || n + add >= STAT_MAX} onClick={() => onAdd(1)} aria-label="Добавить очко">
-          +
-        </button>
-      </span>
-      <span className="wi-stat-head has-tip" data-tip={`${STAT_NAMES[st]}: ${n} из ${STAT_MAX}`}>
-        <PixelIcon icon={STAT_ICONS[st]} className="wi-stat-icon" />
-        <Pips n={n} add={add} />
-      </span>
-    </>
-  );
-  if (st === 'speed') {
-    const v = WALK_SPEED * walkFactor(plan);
-    return (
-      <div className="wi-stat">
-        {head}
-        <span className="wi-val">
-          {sec(v)} кл./с
-          <Delta d={v - WALK_SPEED * walkFactor(w)} unit="кл./с" />
-          <span className="wi-tip">
-            <strong>Скорость ходьбы</strong>
-            Проходит {sec(v)} клетки в секунду: быстрее носит материалы и изделия.
-          </span>
-        </span>
-      </div>
-    );
-  }
-  // one entry per material (copper, bronze, wood): his average seconds per piece made of it
-  const list = materialTimes(s, plan, st);
-  const now = materialTimes(s, w, st);
-  return (
-    <div className="wi-stat">
-      {head}
-      {list.length === 0 && <span className="muted">пока нечего делать</span>}
-      {list.map(({ item, avg }) => {
-        const icon = ITEM_ICONS[item];
-        const was = now.find((x) => x.item === item)?.avg ?? avg;
-        return (
-          <span key={item} className="wi-val">
-            {icon && <PixelIcon icon={icon} className="wi-item" />}
-            {sec(avg)} с
-            <Delta d={avg - was} unit="с." />
-            <span className="wi-tip">
-              <strong>{ITEMS[item].name}</strong>
-              {VERB[st]} <b>{`${sec(avg)} с.`}</b>
-            </span>
-          </span>
-        );
-      })}
+    <div className="wi-mood has-tip" data-tip={tip}>
+      Удовлетворённость: <PixelIcon icon={MOOD_ICONS[lv]} className="mood-icon" /> {MOOD_TEXT[lv]}
     </div>
   );
 }
@@ -202,12 +125,23 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                   опыт {w.xp} / {xpForNext(w.level)}
                 </em>
               </div>
-              <div className="wi-mood has-tip" data-tip="Скоро: довольный работник трудится лучше и не просит расчёта">
-                Удовлетворённость: <span className="muted">скоро</span>
-              </div>
+              <Mood w={w} />
             </div>
             <div className="wi-wage">
-              Плата: {w.isPlayer ? <span className="muted">нет</span> : <span className="coin-num">{w.wage}</span>}
+              Плата:{' '}
+              {w.isPlayer ? (
+                <span className="muted">нет</span>
+              ) : (
+                <>
+                  <button className="wi-plus" disabled={w.wage <= WAGE_MIN} onClick={() => act((g) => setWage(g, w.id, w.wage - 1))} aria-label="Меньше платы">
+                    −
+                  </button>
+                  <span className="coin-num">{w.wage}</span>
+                  <button className="wi-plus" disabled={w.wage >= WAGE_MAX} onClick={() => act((g) => setWage(g, w.id, w.wage + 1))} aria-label="Больше платы">
+                    +
+                  </button>
+                </>
+              )}
               <small>в день</small>
             </div>
           </div>

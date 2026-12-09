@@ -65,6 +65,8 @@ export function load(): GameState {
           // saves from before stat points: new levels wait for the player
           w.levelUp ??= 'manual';
           w.points ??= 0;
+          // saves from before «Удовлетворённость»: everyone starts content enough
+          w.mood ??= 70;
         }
         // saves from before choosing whom to hire: three people ask for work
         if (!s.candidates) fillCandidates(s, Math.random);

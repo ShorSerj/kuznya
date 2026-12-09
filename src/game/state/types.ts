@@ -60,6 +60,8 @@ export interface Worker {
   levelUp: LevelUpPlan;
   /** Stat points earned on new levels and not spent yet. */
   points: number;
+  /** «Удовлетворённость» 0..MOOD_MAX (mood.ts); the player's is not used. */
+  mood: number;
   x: number;
   y: number;
   state: WorkerState;
