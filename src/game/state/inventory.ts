@@ -18,6 +18,9 @@ export const isGood = (item: ItemId) => !MATERIALS.includes(item);
 
 export const chests = (s: GameState) => s.stations.filter((st) => st.kind === 'chest');
 
+/** Stations (not chests) where a smith left finished pieces for a helper to carry off (helpers.ts). */
+export const trays = (s: GameState) => s.stations.filter((st) => st.kind !== 'chest' && chestCount(st) > 0);
+
 /** Pieces lying in one chest. */
 export function chestCount(st: Station) {
   return Object.values(st.goods ?? {}).reduce((a, n) => a + n, 0);
@@ -26,7 +29,8 @@ export function chestCount(st: Station) {
 /** Everything the smithy holds: storages and chests together, by inventory key. */
 export function stock(s: GameState): Record<string, number> {
   const all = { ...s.inv };
-  for (const st of chests(s)) for (const [k, n] of Object.entries(st.goods ?? {})) all[k] = (all[k] ?? 0) + n;
+  // pieces left at a station for a helper count as well: they can be sold or handed over right there
+  for (const st of s.stations) for (const [k, n] of Object.entries(st.goods ?? {})) all[k] = (all[k] ?? 0) + n;
   return all;
 }
 
@@ -65,7 +69,8 @@ export function add(s: GameState, key: string, n: number) {
     bump(s.inv, key, -loose);
     left -= loose;
   }
-  for (const st of [...box].reverse()) {
+  // pieces waiting at the stations go before those in the chests
+  for (const st of [...trays(s), ...[...box].reverse()]) {
     if (left === 0) break;
     const t = Math.min(left, st.goods?.[key] ?? 0);
     if (t > 0) putInChest(st, key, -t);

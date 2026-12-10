@@ -422,3 +422,31 @@ export function freeTile(s: GameState, near: P): P {
   }
   return start;
 }
+
+/**
+ * A free floor tile beside `p` (eight neighbours), the nearest to `w`: where a helper stands to
+ * hand a smith his materials, or to reach a station or chest someone else stands at.
+ */
+export function besideSpot(s: GameState, w: Worker, p: P): P | null {
+  const bodies = bodyTiles(s);
+  const taken = new Set(s.workers.filter((o) => o !== w).flatMap((o) => touched(o)));
+  const c = { x: Math.floor(p.x + EPS), y: Math.floor(p.y + EPS) };
+  let best: P | null = null;
+  let bestD = Infinity;
+  for (const d of DIRS) {
+    const n = { x: c.x + d.x, y: c.y + d.y };
+    if (!floor(n.x, n.y, bodies) || taken.has(key(n.x, n.y))) continue;
+    const dist = Math.hypot(n.x - w.x, n.y - w.y);
+    if (dist < bestD) {
+      bestD = dist;
+      best = n;
+    }
+  }
+  return best;
+}
+
+/** Is someone other than `w` standing on (or stepping onto) the tile of `p`? */
+export function tileTaken(s: GameState, w: Worker, p: P) {
+  const k = key(Math.floor(p.x + EPS), Math.floor(p.y + EPS));
+  return s.workers.some((o) => o !== w && touched(o).includes(k));
+}

@@ -13,6 +13,7 @@ import {
   stepTime,
   type GameState,
   type Job,
+  smiths,
 } from '../game/state';
 import { act, getSelected, isAssigning, select } from '../game/store';
 
@@ -25,7 +26,7 @@ export function SmithChips({ s }: { s: GameState }) {
   const sel = getSelected();
   return (
     <div className="chips">
-      {s.workers.map((x) => {
+      {smiths(s.workers).map((x) => {
         const n = queueOf(s, x.id).length + (x.jobId !== null ? 1 : 0);
         return (
           <button
@@ -51,7 +52,9 @@ export function SmithChips({ s }: { s: GameState }) {
 
 export function QueuePanel({ s }: { s: GameState }) {
   const assigning = isAssigning();
-  const sel = assigning ? getSelected() : null;
+  // helpers have no queue of their own: with one selected, work goes to anyone
+  const picked = assigning ? getSelected() : null;
+  const sel = s.workers.some((x) => x.id === picked && x.role !== 'helper') ? picked : null;
   const w = sel === null ? undefined : s.workers.find((x) => x.id === sel);
   // shared mode lists every waiting job, so ones assigned earlier are not lost from view
   const queue = assigning ? queueOf(s, sel) : s.jobs.filter((j) => j.workerId === null);
@@ -114,7 +117,7 @@ export function QueuePanel({ s }: { s: GameState }) {
                   <option value="" disabled>
                     Передать…
                   </option>
-                  {s.workers
+                  {smiths(s.workers)
                     .filter((x) => x.id !== sel)
                     .map((x) => (
                       <option key={x.id} value={x.id}>

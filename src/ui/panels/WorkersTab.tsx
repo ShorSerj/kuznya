@@ -1,24 +1,23 @@
-// «Работники»: every smith as a card (or a row in list view), in columns by the kind of work he
-// takes; a click opens «Информация о работнике» (WorkerInfo.tsx). Only the shared queue exists so
+// «Работники»: tabs «Кузнец» and «Помощник» (once learned); every worker as a card (or a row in
+// list view), in columns by the kind of work he takes (a helper: by his chores, in every column of
+// a chore he does, or «Все задачи» when he does all of them); a click opens «Информация о работнике» (WorkerInfo.tsx). Only the shared queue exists so
 // a card can be dragged to another column to change the work he takes; «Торговые маршруты» is for later. Footer: the day's wages for
 // everyone, and «Нанять» with its list of specialties, which opens the hiring window (HireWindow.tsx).
 // Sizes are fixed so nothing moves when you click.
 
 import { useState } from 'react';
-import { MOOD_MAX, activity, moodLevel, setWorkMode, teamMood, totalWage, type GameState, type WorkMode, type Worker } from '../../game/state';
+import { CHORES, CHORE_NAMES, MOOD_MAX, activity, helpers, isHelper, moodLevel, setChores, setWorkMode, smiths, teamMood, totalWage, type Chore, type GameState, type Role, type WorkMode, type Worker } from '../../game/state';
 import { act, getSelected, select } from '../../game/store';
-import { shirtOf } from '../../scene3d/palette';
 import { HireWindow } from '../HireWindow';
 import { WorkerInfo } from '../WorkerInfo';
-import { STATS, StatPips, WorkerCard } from '../WorkerCard';
-import { smithPortrait } from '../stationThumbs';
+import { StatPips, WorkerCard, portraitOf, statsOf } from '../WorkerCard';
 import { MOOD_ICONS, MOOD_TEXT, type Specialty } from '../workerIcons';
 import { PixelIcon } from '../PixelIcon';
 
-/** «Нанять» opens this list of specialties; only the smith can be hired so far. */
+/** «Нанять» opens this list of specialties; the smith, and the helper once learned. */
 const HIRE_MENU: { name: string; spec?: Specialty }[] = [
   { name: 'Кузнец', spec: 'smith' },
-  { name: 'Помощник' },
+  { name: 'Помощник', spec: 'helper' },
   { name: 'Учёный' },
   { name: 'Кассир' },
   { name: 'Шахтёр' },
@@ -36,18 +35,36 @@ const COLUMNS: { id: WorkMode | 'routes'; name: string; soon?: string }[] = [
   { id: 'routes', name: 'Торговые маршруты', soon: 'Скоро: работник будет возить товар торговцам.' },
 ];
 
-// the view outlives the window
+type ChoreCol = Chore | 'all' | 'none';
+/** A helper's columns: all chores, each chore, none. */
+const HELPER_COLUMNS: { id: ChoreCol; name: string }[] = [
+  { id: 'all', name: 'Все задачи' },
+  ...CHORES.map((c) => ({ id: c as ChoreCol, name: CHORE_NAMES[c] })),
+  { id: 'none', name: 'Без задач' },
+];
+
+/** Is the helper shown in this column? */
+function inChoreCol(w: Worker, id: ChoreCol) {
+  const n = (w.chores ?? CHORES).length;
+  if (id === 'all') return n === CHORES.length;
+  if (id === 'none') return n === 0;
+  return n < CHORES.length && (w.chores ?? CHORES).includes(id);
+}
+
+// the view and the tab outlive the window
 let lastView: View = 'grid';
+let lastTab: Role = 'smith';
 
 function tipOf(s: GameState, w: Worker) {
-  return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее, перетащите в другую колонку — сменить работу.`;
+  const drag = isHelper(w) ? 'перетащите в колонку задачи — поручить только её' : 'перетащите в другую колонку — сменить работу';
+  return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее, ${drag}.`;
 }
 
 function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) {
   return (
     <button className={`wrow has-tip${getSelected() === w.id ? ' selected' : ''}`} data-tip={tipOf(s, w)} onClick={onOpen}>
       <span className="wrow-pic">
-        <img src={smithPortrait(shirtOf(w.isPlayer))} alt="" draggable={false} />
+        <img src={portraitOf(w)} alt="" draggable={false} />
         <span className="wcard-lvl">{w.level}</span>
       </span>
       <span className="wrow-main">
@@ -56,7 +73,7 @@ function Row({ s, w, onOpen }: { s: GameState; w: Worker; onOpen: () => void }) 
           <span className="wrow-wage">{w.isPlayer ? 'вы' : <span className="coin-num">{w.wage}</span>}</span>
         </span>
         <span className="wrow-stats">
-          {STATS.map((st) => (
+          {statsOf(w).map((st) => (
             <StatPips key={st} p={w} st={st} />
           ))}
         </span>
@@ -93,12 +110,45 @@ export function WorkersTab({ s }: { s: GameState }) {
   const [menu, setMenu] = useState(false);
   const [dragging, setDragging] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<string | null>(null);
-  const [hiring, setHiring] = useState(false);
+  const [hiring, setHiring] = useState<Role | null>(null);
+  const learned = s.upgrades.includes('helpers');
+  const [tab, setTabState] = useState<Role>(learned ? lastTab : 'smith');
+  const setTab = (t: Role) => {
+    lastTab = t;
+    setTabState(t);
+  };
+  // one list of columns for either tab: who is in it, and what dropping a card there does
+  const cols =
+    tab === 'helper'
+      ? HELPER_COLUMNS.map((c) => ({
+          id: c.id as string,
+          name: c.name,
+          soon: undefined as string | undefined,
+          list: helpers(s.workers).filter((w) => inChoreCol(w, c.id)),
+          drop: (g: GameState, id: number) => setChores(g, id, c.id === 'all' ? CHORES : c.id === 'none' ? [] : [c.id]),
+        }))
+      : COLUMNS.map((c) => ({
+          id: c.id as string,
+          name: c.name,
+          soon: c.soon,
+          list: c.soon ? [] : smiths(s.workers).filter((w) => (w.work ?? 'all') === c.id),
+          drop: (g: GameState, id: number) => setWorkMode(g, id, c.id as WorkMode),
+        }));
   return (
     <div className="workers">
       <div className="workers-top">
         <div className="shop-tabs workers-tabs">
-          <button className="shop-tab active">Кузнец</button>
+          <button className={`shop-tab${tab === 'smith' ? ' active' : ''}`} onClick={() => setTab('smith')}>
+            Кузнец
+          </button>
+          <button
+            className={`shop-tab${learned ? '' : ' has-tip'}${tab === 'helper' ? ' active' : ''}`}
+            disabled={!learned}
+            data-tip={learned ? undefined : 'Изучите «Помощники» в «Дереве мастерства»'}
+            onClick={() => setTab('helper')}
+          >
+            Помощник
+          </button>
         </div>
         <div className="view-toggle" role="group" aria-label="Вид">
           <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} title="Карточки" aria-pressed={view === 'grid'}>
@@ -111,9 +161,9 @@ export function WorkersTab({ s }: { s: GameState }) {
       </div>
 
       <div className="workers-cols">
-        {COLUMNS.map((c) => {
-          const list = c.soon ? [] : s.workers.filter((w) => (w.work ?? 'all') === c.id);
-          const mode = c.soon ? null : (c.id as WorkMode);
+        {cols.map((c) => {
+          const list = c.list;
+          const mode = !c.soon;
           return (
             <section
               key={c.id}
@@ -127,7 +177,7 @@ export function WorkersTab({ s }: { s: GameState }) {
               onDragLeave={() => setDragOver(null)}
               onDrop={(e) => {
                 e.preventDefault();
-                if (mode && dragging !== null) act((g) => setWorkMode(g, dragging, mode));
+                if (mode && dragging !== null) act((g) => c.drop(g, dragging));
                 setDragging(null);
                 setDragOver(null);
               }}
@@ -180,15 +230,16 @@ export function WorkersTab({ s }: { s: GameState }) {
                   <button
                     key={m.name}
                     role="menuitem"
-                    disabled={!m.spec}
-                    title={m.spec ? undefined : 'Скоро'}
+                    disabled={!m.spec || (m.spec === 'helper' && !learned)}
+                    title={!m.spec ? 'Скоро' : m.spec === 'helper' && !learned ? 'Сначала изучите «Помощники» в «Дереве мастерства»' : undefined}
                     onClick={() => {
                       setMenu(false);
-                      setHiring(true);
+                      setHiring(m.spec!);
+                      setTab(m.spec!);
                     }}
                   >
                     {m.name}
-                    {m.spec && <span className="hire-count"> ({s.workers.length})</span>}
+                    {m.spec && <span className="hire-count"> ({(m.spec === 'helper' ? helpers : smiths)(s.workers).length})</span>}
                   </button>
                 ))}
               </div>
@@ -199,7 +250,7 @@ export function WorkersTab({ s }: { s: GameState }) {
           </span>
         </span>
       </div>
-      {hiring && <HireWindow s={s} onClose={() => setHiring(false)} />}
+      {hiring && <HireWindow s={s} role={hiring} onClose={() => setHiring(null)} />}
       {shown && <WorkerInfo key={shown.id} s={s} w={shown} onClose={() => setInfo(null)} />}
     </div>
   );

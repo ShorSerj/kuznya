@@ -115,11 +115,11 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
 
 
 /** A smith from head to boots, facing us, for the worker info card. */
-export function smithFull(shirt: string) {
+export function smithFull(shirt: string, helper = false) {
   return render(
-    `full:${shirt}`,
+    `full:${shirt}:${helper}`,
     () => {
-      const rig = smithModel(shirt);
+      const rig = smithModel(shirt, helper);
       rig.ring.visible = false;
       rig.hammer.visible = false;
       return rig.root;
@@ -129,11 +129,11 @@ export function smithFull(shirt: string) {
 }
 
 /** Head and shoulders of a smith in his shirt, for the worker cards. */
-export function smithPortrait(shirt: string) {
+export function smithPortrait(shirt: string, helper = false) {
   return render(
-    `portrait:${shirt}`,
+    `portrait:${shirt}:${helper}`,
     () => {
-      const rig = smithModel(shirt);
+      const rig = smithModel(shirt, helper);
       rig.ring.visible = false;
       // arms down at his sides, hammer out of the picture
       rig.hammer.visible = false;

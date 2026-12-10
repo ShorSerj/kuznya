@@ -44,3 +44,7 @@ export function seeded(seed: number) {
 export const SHIRT_PLAYER = '#9c4a24';
 export const SHIRT_HIRED = '#5f6b3a';
 export const shirtOf = (isPlayer: boolean) => (isPlayer ? SHIRT_PLAYER : SHIRT_HIRED);
+/** Helpers wear an ochre shirt (no apron, a sack on the back: room.ts smithModel). */
+export const SHIRT_HELPER = '#7a6a3e';
+/** Shirt of a worker or a candidate, by who he is. */
+export const shirtFor = (p: { isPlayer?: boolean; role?: string }) => (p.role === 'helper' ? SHIRT_HELPER : shirtOf(!!p.isPlayer));

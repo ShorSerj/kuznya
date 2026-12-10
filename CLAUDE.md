@@ -30,6 +30,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     workers.ts            worker stats (speed, smithing, carpentry 1..STAT_MAX), walkFactor/workFactor, wages (totalWage), HIRES
     traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
     hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
+    helpers.ts            «Помощники»: chores (items/restock/smelt), callPorter (Job.porter), helperTrip (bring inputs to a smith, carry pieces left at stations to chests), setChore(s), loadOf
     work.ts               what shared work a smith takes (Worker.work: all/orders/stock/research, takesJob) and which first (Worker.pick, byPreference)
     mood.ts               «Удовлетворённость»: fairWage (hiring asks the same), daily mood toward moodTarget, moodFactor on work time, leaving at 0, setWage
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
@@ -39,7 +40,8 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     orders.ts             orders: accept/decline; planOrder queues a taken order's crafts (tagged orderId) and intermediates; deliverPiece, self-completion
     sim.ts                tick(): clock (stops at 19:00: endDay), wages, orders, runs each smith; startNextDay («Начать следующий день»)
     workday.ts            working day and rest: seats (seatSpot, seatCount), rest() walks to a seat, jobStarted/putJobBack at 19:00, offDuty, nextDayBlocker, comfort (restComfort, restMood)
-    jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver; carrying/activity text
+    jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver
+    activity.ts           carrying() and activity() text of a worker, coolingOnAir
     tree.ts               tree rules: isLearned/nodeState/nodeBlocker/learnNode/learnableCount; goal progress goalPiece/goalOrder
     save.ts               localStorage save/load + migrations of old saves
   movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
@@ -76,6 +78,7 @@ src/ui/                   React
   DayEndBanner.tsx        «День закончился» band with «Начать следующий день» (grey + «Часть работников ещё занята делом» while someone works)
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
+  HelperChores.tsx        a helper's chores in that card (switch per chore), in place of the smith's work box
   WorkerStatRow.tsx       stat rows of that card: «−»/«+» for free points, pips, speed or seconds per material, planned change in green
   Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line; opens down, up only without room); use it instead of <select>
   TaskTypeWindow.tsx      «Изменить тип задачи», word for word as Ser's sample: 4 cards (для торговцев, для стоек, Разработка, Торговые маршруты greyed)
@@ -86,6 +89,7 @@ src/ui/                   React
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
   treeArt.ts              «Дерево мастерства» pictures: nodeArt (small, on the node), nodeShot (big, info card; stationShot/smithFull renders or pixel icons)
+  helperIcons.ts          pixel icons of a helper's chores (CHORE_ICONS)
   workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty), WORK_ICONS (work kinds), PICK_ICONS («Порядок создания»)
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
@@ -104,8 +108,8 @@ passive tree): the wheel zooms toward the cursor (native non-passive wheel liste
 (`ZOOM_MIN`..`ZOOM_MAX`); a sizer div takes the scaled size, the canvas inside is CSS-scaled. Our own nodes (Ser asked to copy
 another game's tree; we keep our own). Node kinds: `base` (what the smithy has from the start:
 forge, barrel, forging, drafting, orders, storages, chests, smiths, rest; always learned, shown so the player can read what
-it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows),
-`soon` (planned: iron, steel, oil, casting, whetstone, hiring II, helpers, scientist, cashier, routes, storages II, second floor, miners, lumberjacks; greyed «скоро»).
+it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows, helpers),
+`soon` (planned: iron, steel, oil, casting, whetstone, hiring II, scientist, cashier, routes, storages II, second floor, miners, lumberjacks; greyed «скоро»).
 A node needs all its `after` nodes learned (a test checks the recipes' own after/requires lie on that path). Learned nodes and
 lines between learned nodes are green with a ✓; roman numerals = `tier`. Hover: «НАЗВАНИЕ – описание» + price/blocker. Click
 opens the info card (title, `info` text, big picture from `treeArt.ts`, «Изучить» or «Изучено», ⚒ for recipes). The banner on
@@ -222,6 +226,19 @@ onto the seat). Hiring needs a free seat (`hiring.ts` noSeatForHire, Ser: «Ку
 cannot be taken down. Comfort (`restComfort`: best seat + food, up to `COMFORT_MAX`) adds `MOOD_PER_COMFORT` per point to
 `moodTarget`; fewer seats than workers costs `MOOD_NO_SEAT`. New games have one bench (`DEFAULT_LAYOUT`, left wall);
 `load()` gives old saves benches with a seat for everyone (`giveBench`).
+Helpers («Помощники», `state/helpers.ts`, Ser's sample text): the tree node is the upgrade `helpers` (coins); then «Нанять» →
+«Помощник» opens `HireWindow` with `role="helper"` (`GameState.helperCandidates`, `candidatesOf`; `MAX_HELPERS` apart from the
+`MAX_WORKERS` smiths, both need seats). `Worker.role` 'helper' (missing = smith), stats speed + `bag` («Размер сумки», units a trip,
+`bagSize`; `ROLE_STATS` per role drives cards, info rows, level-ups, `fairWage` via `statValue` from `HELPER_WAGE`), helper traits only
+(`HELPER_TRAITS`). Chores (`Worker.chores`, any mix, switches in `HelperChores.tsx`, or drag the card to a column of the
+«Помощник» tab: «Все задачи», one chore, «Без задач»): `restock` — when a smith takes a job, `callPorter` sends the nearest free
+helper (`Job.porter`, `Worker.task`, bag in `Worker.load`); the smith walks straight to the first station and waits (`awaitPorter`),
+the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — a finished piece not for an
+order is left on its last station (`Station.goods` on a non-chest = tray, counted by `stock()`, taken first by `add(-n)`, a tag over it
+in `stations3d.ts` syncTray) and a helper carries trays to chests; `smelt` — helpers take smelting jobs (`isSmelting`) and smiths
+leave those to them. XP: `XP_PER_UNIT` per unit carried. No trips after 19:00; a trip whose job went back drops the bag back
+(`dropTask`, also on firing). Ser's «Переноска слитков между хранилищами» is not needed: stock is pooled per material. Model: `room.ts`
+smithModel(shirt, helper) — no apron or beard, felt cap, sack on the back, ochre `SHIRT_HELPER` (`palette.ts` shirtFor).
 Planned next (Ser, 2026-12-10): settings, «Взять управление на себя», trade routes.
 
 ## Where each mechanic lives
@@ -243,6 +260,7 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree («Дерево мастерства»), milestones | `tree.ts` TREE/goalAt; `state/tree.ts`; `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade; goal hooks in `jobs.ts` finishJob, `orders.ts` completeOrder | `panels/GrowTab.tsx`, `treeArt.ts`, `stationThumbs.ts` stationShot |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
+| Helpers: chores, hauling, smelting | `state/helpers.ts`; `jobs.ts` stepWorker (helperTrip, callPorter/awaitPorter, tray in advanceStep); `inventory.ts` trays; `hiring.ts` role; `data.ts` MAX_HELPERS/HELPER_WAGE, UPGRADES helpers | `HelperChores.tsx`, `panels/WorkersTab.tsx` (tab «Помощник»), `HireWindow.tsx` role, `helperIcons.ts` CHORE_ICONS, `workerIcons.ts` SPECIALTIES.helper, `room.ts` smithModel helper, `stations3d.ts` syncTray |
 | Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Working day, rest, seats, comfort | `state/workday.ts`; `sim.ts` endDay/startNextDay; `jobs.ts` stepWorker (rest, putJobBack); `data.ts` seats/comfort, WORK_*_HOUR; `hiring.ts` noSeatForHire; `mood.ts` moodTarget(w, rest) | `DayEndBanner.tsx`, `BuildTab.tsx` REST_GROUPS, `restModels.ts`, `smith3d.ts` sitting, `edit3d.ts` seat strip |
@@ -275,6 +293,8 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   window body. The hotkey comes free (`App.tsx` maps 1-N over SECTIONS); a custom size goes in `styles.css` `.window-<id>`.
 - **Add a worker trait**: `state/traits.ts` TraitId + TRAITS (text, good, `not` for its opposite) and a multiplier read where
   the rule is; an icon in `ui/traitIcons.ts` TRAIT_ICONS. Candidates roll it on their own.
+- **Add a helper chore**: `types.ts` Chore + `helpers.ts` CHORES/CHORE_NAMES/CHORE_TEXT and its trip in helperTrip
+  (a `HelperTask` kind); an icon in `helperIcons.ts` CHORE_ICONS. The tab column and the info-card switch come by themselves.
 - **Add a seat or rest furniture**: `data.ts` RestKind + STATION_DEFS (`seats` ≤ w, `comfort`) + SEAT_KINDS/FOOD_KINDS;
   model in `restModels.ts` restModel (seat at SEAT_Y, back half, facing +z). Thumbs, shop tile and placement come by themselves.
 - **Add a skill to «Дерево мастерства»**: an entry in `tree.ts` TREE (a free x/y in its branch's direction, `after`, `desc` for the tooltip, `info` for the card;

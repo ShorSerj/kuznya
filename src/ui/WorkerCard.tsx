@@ -2,13 +2,12 @@
 // specialty badge top right, portrait, name ribbon, stat pips on parchment.
 
 import { STAT_MAX } from '../game/data';
-import { statOf, type StatId, type WorkerStats } from '../game/state';
-import { shirtOf } from '../scene3d/palette';
+import { ROLE_STATS, roleOf, statOf, type Role, type StatId, type WorkerStats } from '../game/state';
+import { shirtFor } from '../scene3d/palette';
 import { PixelIcon } from './PixelIcon';
 import { smithPortrait } from './stationThumbs';
 import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
 
-export const STATS: StatId[] = ['speed', 'smithing', 'carpentry'];
 
 /** What a card shows: a smith at work here or someone asking for work. */
 export interface Person {
@@ -16,7 +15,14 @@ export interface Person {
   level: number;
   stats: WorkerStats;
   isPlayer?: boolean;
+  role?: Role;
 }
+
+/** The pips a card shows: a smith's three stats, a helper's two. */
+export const statsOf = (p: Person) => ROLE_STATS[roleOf(p)];
+
+/** Head and shoulders, in his shirt (a helper in his cap). */
+export const portraitOf = (p: Person) => smithPortrait(shirtFor(p), roleOf(p) === 'helper');
 
 export function StatPips({ p, st }: { p: Person; st: StatId }) {
   const n = statOf(p, st);
@@ -33,12 +39,11 @@ export function StatPips({ p, st }: { p: Person; st: StatId }) {
 }
 
 export function WorkerCard({ p, title, selected, onClick }: { p: Person; title?: string; selected?: boolean; onClick?: () => void }) {
-  // every worker is a smith so far
-  const spec = SPECIALTIES.smith;
+  const spec = SPECIALTIES[roleOf(p)];
   const body = (
     <>
       <span className="wcard-pic">
-        <img src={smithPortrait(shirtOf(!!p.isPlayer))} alt="" draggable={false} />
+        <img src={portraitOf(p)} alt="" draggable={false} />
       </span>
       <span className="wcard-lvl has-tip" data-tip={`Уровень ${p.level}`}>
         {p.level}
@@ -48,7 +53,7 @@ export function WorkerCard({ p, title, selected, onClick }: { p: Person; title?:
       </span>
       <span className="wcard-name">{p.name}</span>
       <span className="wcard-stats">
-        {STATS.map((st) => (
+        {statsOf(p).map((st) => (
           <StatPips key={st} p={p} st={st} />
         ))}
       </span>
