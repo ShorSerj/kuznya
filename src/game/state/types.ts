@@ -2,6 +2,7 @@
 
 import type { ItemId, Quality, StationKind, UpgradeId, WallKind, FloorKind } from '../data';
 import type { TraitId } from './traits';
+import type { ForestItem } from '../forestMap';
 
 export type Rng = () => number;
 
@@ -94,6 +95,8 @@ export interface Lumber {
   energy?: number;
   /** Missing: all three. */
   tasks?: LumberTask[];
+  /** The piece of the clearing he walks to or works at (ForestItem uid). */
+  at?: number;
 }
 
 /** Felled trees and the cart (forest.ts). */
@@ -102,6 +105,8 @@ export interface Forest {
   cart: number;
   /** Tree id -> the day it was felled; it grows back FOREST.regrowDays later. */
   felled: Record<number, number>;
+  /** What stands on the clearing (forestMap.ts); missing in old saves: the starting four. */
+  items?: ForestItem[];
   /** Felled logs lying by the sawhorse, waiting to be sawn. */
   logs?: number;
   /** Sawn billets by the block, waiting to be split. */

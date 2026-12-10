@@ -7,9 +7,16 @@ import { anvilModel, barrelModel, draftingModel, forgeModel, grindstoneModel, sm
 import { smithModel } from '../scene3d/room';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
+import type { ForestKind } from '../game/forestMap';
+import { forestPiece } from '../scene3d/forestModels';
 import { lightModel } from '../scene3d/lightModels';
 import { wallPiece } from '../scene3d/walls3d';
 import { floorPatch } from '../scene3d/floorModels';
+
+/** A piece for the forest's shop tiles. */
+export function forestThumb(kind: ForestKind) {
+  return render(`forest:${kind}`, () => forestPiece(kind).group);
+}
 
 /** A «скоро» piece of the rest corner, for its greyed shop tile. */
 export function soonThumb(kind: SoonRest) {

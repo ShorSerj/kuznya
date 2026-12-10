@@ -5,7 +5,7 @@
 
 import { DAY_SECONDS, FOREST, STAT_BASE } from '../data';
 import { WALK_SPEED } from '../movement';
-import { CUT_TREES, FOREST_SPOTS, TREE_BY_ID, standAt, standByTree, type Spot } from '../forestMap';
+import { CUT_TREES, TREE_BY_ID, defaultForestItems, standByTree, standOf, type ForestItem, type ForestKind, type Spot } from '../forestMap';
 import { add, count, log } from './inventory';
 import { gainXp } from './jobs';
 import { storageCap } from './layout';
@@ -51,7 +51,43 @@ const standing = (s: GameState, id: number) => s.forest.felled[id] === undefined
 
 /** Old saves and fresh hires: a woodcutter with no place in the forest yet starts at the bedroll. */
 export function lumberOf(w: Worker): Lumber {
-  return (w.lj ??= { ...FOREST_SPOTS.bedroll, phase: null, t: 0, tree: null, carry: null, slot: 0 });
+  return (w.lj ??= { ...standOf(defaultForestItems()[1]), phase: null, t: 0, tree: null, carry: null, slot: 0 });
+}
+
+/** What stands on the clearing (old saves: the starting four). */
+export const itemsOf = (s: GameState) => (s.forest.items ??= defaultForestItems());
+
+/** The nearest piece of a kind to a point, or undefined (the last of the working kinds cannot be taken down, forestBuild.ts). */
+export function nearestItem(s: GameState, kind: ForestKind, from: Spot): ForestItem | undefined {
+  let best: ForestItem | undefined;
+  let bestD = Infinity;
+  for (const it of itemsOf(s)) {
+    if (it.kind !== kind) continue;
+    const p = standOf(it);
+    const d = Math.hypot(p.x - from.x, p.y - from.y);
+    if (d < bestD) {
+      bestD = d;
+      best = it;
+    }
+  }
+  return best;
+}
+
+/** His bedroll: the first for the first woodcutter, the second for the second; with too few they share. */
+export function bedOf(s: GameState, w: Worker) {
+  const beds = itemsOf(s).filter((i) => i.kind === 'bedroll').sort((a, b) => b.uid - a.uid);
+  return beds[Math.max(0, lumberjacks(s.workers).indexOf(w)) % Math.max(1, beds.length)];
+}
+
+/** Walk to the piece he works at (the nearest of its kind, kept while he stays on that task); true on arrival. */
+function walkItem(s: GameState, w: Worker, kind: ForestKind, dt: number) {
+  const l = lumberOf(w);
+  let it = itemsOf(s).find((i) => i.uid === l.at && i.kind === kind);
+  if (!it) {
+    it = nearestItem(s, kind, l);
+    l.at = it?.uid;
+  }
+  return it ? walk(w, standOf(it, l.slot), dt) : true;
 }
 
 /** Walk to p at his pace; true on arrival. */
@@ -182,7 +218,7 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'toSaw': {
       w.state = 'walking';
-      if (walk(w, standAt('sawhorse', l.slot), dt)) Object.assign(l, { phase: 'saw', t: 0 });
+      if (walkItem(s, w, 'sawhorse', dt)) Object.assign(l, { phase: 'saw', t: 0 });
       return;
     }
     case 'saw': {
@@ -197,7 +233,7 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'toBlock': {
       w.state = 'walking';
-      if (walk(w, standAt('block', l.slot), dt)) Object.assign(l, { phase: 'split', t: 0 });
+      if (walkItem(s, w, 'block', dt)) Object.assign(l, { phase: 'split', t: 0 });
       return;
     }
     case 'split': {
@@ -208,7 +244,7 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'toCart': {
       w.state = 'walking';
-      if (!walk(w, standAt('cart', l.slot), dt)) return;
+      if (!walkItem(s, w, 'cart', dt)) return;
       f.cart += FOREST.yield;
       l.carry = null;
       l.phase = null;
@@ -217,7 +253,7 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'toBed': {
       w.jobId = null;
-      if (!walk(w, standAt('bedroll', l.slot), dt)) {
+      if (!walk(w, standOf(bedOf(s, w)!), dt)) {
         w.state = 'walking';
         return;
       }

@@ -10,8 +10,10 @@ mining is not built yet, the same pattern (own location, own role, a cart or cra
 camera, orbit controls and labels layer) instead of the forge while in the forest; `edit3d.ts` ignores the pointer there. In the forest a left button
 «← В кузню» and a card with the cart's count and what each woodcutter does. The light follows the hour (dusk after 17:00, night when the day is over).
 
-**Layout.** `forestMap.ts`: spots of the cart, bedroll, chopping block (колода) and sawhorse (козлы), where a woodcutter stands at each, 22 trees that can be
-felled (`CUT_TREES`) and 70 background trees. The tree positions are seeded, so they are the same on every load.
+**Layout.** `forestMap.ts`: the 22 trees that can be felled (`CUT_TREES`), 70 background trees and the clearing (`CLEARING`, an ellipse of tiles). The pieces on the clearing
+are `GameState.forest.items` (`ForestItem`: kind, top-left tile, rot; defaults `defaultForestItems`, old saves get them in `save.ts`): cart 2×2, bedroll 1×2, block 1×1, sawhorse 2×1,
+torch and campfire 1×1 (`FOREST_DEFS`: price, size, where a woodcutter stands). A woodcutter works at the nearest piece of the kind (`forest.ts` nearestItem, kept in `lj.at`) and
+sleeps on his own bedroll (`bedOf`: first bedroll for the first woodcutter, and so on). The tree positions are seeded, so they are the same on every load.
 
 **Woodcutter** (`Worker.role` 'lumberjack', `Worker.lj` = place, round, `energy`, `tasks`; `MAX_LUMBERJACKS` 2, wage `LUMBERJACK_WAGE`, helper traits plus `axeman` /
 `frail`). Four stats after Ser's sample card: `speed`, `chop` «Рубка» (blows per tree `treeHits` / per log `logHits`: 12 / 8 minus 2 per point, `axeman` −2),
@@ -30,3 +32,9 @@ Felled trees (`GameState.forest.felled`: id → day) grow back after `FOREST.reg
 storages stays in the cart, with a log line). Wood is what the recipes already use (`wood` material).
 
 Save: `forest` and `lumberCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/forest.test.ts`.
+
+**Building in the forest.** «Мастерская» shows `panels/ForestShop.tsx` («Мастерская леса») instead of the forge's tabs and walls (Ser: nothing of the forge is built in the forest): tiles for
+bedroll 500, sawhorse 300, block 150, torch 150, campfire 100 (greyed «скоро»: wood crate, field kitchen), «Переставить», «Разобрать» (half the price back). Rules in `state/forestBuild.ts`
+(`buildForest`, `moveForest`, `removeForest`, `forestPlaceBlocker`: only on the clearing, no overlap; `mustKeep`: the cart, a block and a sawhorse stay, and a bedroll for every woodcutter).
+UI mode `EditMode` `{ type: 'forest' }` (`store.ts`; Q/E turn); pointer, tile grid and the green/red ghost in `scene3d/forestEdit3d.ts`; models of the pieces in `scene3d/forestModels.ts`
+(also the shop pictures via `stationThumbs.ts` forestThumb); torch and campfire have a real PointLight.

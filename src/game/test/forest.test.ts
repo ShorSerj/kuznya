@@ -6,6 +6,8 @@ import {
   activity, candidatesOf, count, fireWorker, hireBlocker, hireCandidate, learnNode, load, nodeBlocker, tick, save,
 } from '../state';
 import { NODE_BY_ID } from '../tree';
+import { buildForest, forestPlaceBlocker, forestRemoveBlocker, itemsOf, moveForest, removeForest } from '../state';
+import { standOf } from '../forestMap';
 import { newGame, passDay, run, runUntil } from './setup';
 
 /** A smithy that learned «Лесорубы» and hired one woodcutter (stats 2). */
@@ -144,5 +146,47 @@ describe('forest', () => {
     expect(runUntil(s, () => w.state === 'resting' && w.lj!.phase === 'toBed', 100)).toBe(true);
     expect(runUntil(s, () => w.lj!.phase !== 'toBed', 300)).toBe(true);
     expect(w.lj!.energy).toBeGreaterThanOrEqual(maxEnergy(w) - 1);
+  });
+
+  it('building on the clearing: buy, place, no overlap, not off the clearing', () => {
+    const { s } = withLumberjack();
+    const coins = s.coins;
+    expect(forestPlaceBlocker(s, 'torch', 20, 20)).toMatch(/поляна/);
+    // the cart stands at (-1,-4) 2x2
+    expect(forestPlaceBlocker(s, 'torch', -1, -4)).toBe('Место занято.');
+    expect(buildForest(s, 'torch', 0, 0)).toBe(true);
+    expect(s.coins).toBe(coins - 150);
+    expect(itemsOf(s).some((i) => i.kind === 'torch')).toBe(true);
+    expect(buildForest(s, 'torch', 0, 0)).toBe(false);
+    expect(buildForest(s, 'cart', 4, 4)).toBe(false); // not for sale
+    s.coins = 10;
+    expect(buildForest(s, 'bedroll', 4, -3)).toBe(false);
+  });
+
+  it('moving a sawhorse changes where the woodcutter works; the last working pieces stay', () => {
+    const { s } = withLumberjack();
+    const saw = itemsOf(s).find((i) => i.kind === 'sawhorse')!;
+    const before = standOf(saw);
+    expect(moveForest(s, saw.uid, 0, 2, 1)).toBe(true);
+    expect(standOf(saw)).not.toEqual(before);
+    expect(forestRemoveBlocker(s, saw.uid)).not.toBeNull();
+    expect(removeForest(s, saw.uid)).toBe(false);
+    expect(runUntil(s, () => s.forest.cart >= FOREST.yield, 200)).toBe(true);
+    // a second block can go
+    s.coins = 1000;
+    expect(buildForest(s, 'block', 5, -2)).toBe(true);
+    const extra = itemsOf(s).filter((i) => i.kind === 'block')[1];
+    const coins = s.coins;
+    expect(removeForest(s, extra.uid)).toBe(true);
+    expect(s.coins).toBeGreaterThan(coins);
+  });
+
+  it('a second bedroll is the second woodcutter\'s bed', () => {
+    const { s } = withLumberjack();
+    s.coins = 1000;
+    s.lumberCandidates = [{ name: 'Лука', role: 'lumberjack', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, chop: 2, saw: 2, stamina: 2 }, traits: [], wage: 4, price: 70 }];
+    hireCandidate(s, 0, 'lumberjack');
+    expect(forestRemoveBlocker(s, itemsOf(s).find((i) => i.kind === 'bedroll')!.uid)).not.toBeNull();
+    expect(buildForest(s, 'bedroll', 5, -2)).toBe(true);
   });
 });
