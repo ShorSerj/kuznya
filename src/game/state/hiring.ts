@@ -9,7 +9,7 @@ import { log } from './inventory';
 import { makeWorker } from './newgame';
 import { fairWage, statValue } from './mood';
 import { engineers, helpers, smiths } from './workers';
-import { ENGINEER_TRAITS, HELPER_TRAITS, TRAITS, TRAIT_IDS, type TraitId } from './traits';
+import { TRAITS, rollTraits } from './traits';
 import type { Candidate, GameState, Rng, Role } from './types';
 
 const NAMES = [
@@ -33,13 +33,7 @@ export function rollCandidate(s: GameState, rng: Rng, role: Role = 'smith'): Can
       ? { speed: stat(), smithing: 0, carpentry: 0, research: stat(), coop: stat() }
       : { speed: stat(), smithing: stat(), carpentry: stat() };
   const level = rng() < 0.25 ? 2 : 1;
-  const traits: TraitId[] = [];
-  const n = rng() < 0.5 ? 1 : 2;
-  const pool = helper ? HELPER_TRAITS : engineer ? ENGINEER_TRAITS : TRAIT_IDS;
-  while (traits.length < n) {
-    const free = pool.filter((t) => !traits.includes(t) && !traits.some((x) => TRAITS[x].not === t));
-    traits.push(pick(free, rng));
-  }
+  const traits = rollTraits(role, rng);
   // better stats and a higher level ask for more; traits move the price a little
   const value = statValue({ stats, role }) + (level - 1) * 2;
   const wage = fairWage({ stats, level, traits, role });

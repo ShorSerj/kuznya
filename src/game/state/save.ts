@@ -7,6 +7,7 @@ import { fitCrates, giveBench, giveChest, giveShowcase, giveSmelter, replaceGene
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
 import { giveWalls } from './walls';
+import { rollTraits } from './traits';
 import { HIRES, PLAYER_STATS } from './workers';
 
 const SAVE_KEY = 'kuznya-save-v1';
@@ -78,6 +79,8 @@ export function load(): GameState {
           w.mood ??= 70;
           // saves from before helpers: everyone is a smith
           w.role ??= 'smith';
+          // saves from before «two traits each»: everyone but the player is topped up to two
+          if (!w.isPlayer && w.traits.length < 2) w.traits = rollTraits(w.role, Math.random, w.traits);
         }
         s.helperCandidates ??= [];
         s.engineerCandidates ??= [];
