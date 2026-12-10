@@ -11,12 +11,37 @@ import { stepWorker } from './jobs';
 import type { GameState, Rng } from './types';
 import { fillCandidates } from './hiring';
 import { totalWage } from './workers';
+import { logDayEnd, nextDayBlocker } from './workday';
 
 export function tick(s: GameState, dt: number, rng: Rng = Math.random) {
-  s.time += dt;
-  payWages(s, rng);
-  updateOrders(s, rng);
+  // after 19:00 the clock stands (orders and their deadlines wait too); the smiths still
+  // finish what is in the fire and go to sit down
+  if (!s.dayOver) {
+    const end = (Math.floor(s.time / DAY_SECONDS) + 1) * DAY_SECONDS;
+    if (s.time + dt >= end) endDay(s, end);
+    else s.time += dt;
+    payWages(s, rng);
+    updateOrders(s, rng);
+  }
   for (const w of s.workers) stepWorker(s, w, dt, rng);
+}
+
+/** 19:00: the clock stops a hair before the next day, so the day number stays. */
+function endDay(s: GameState, end: number) {
+  s.time = end - 1e-6;
+  s.dayOver = true;
+  logDayEnd(s);
+  emit({ type: 'dayEnd' });
+}
+
+/** «Начать следующий день»: once everyone sits, the clock jumps to 09:00 and the new day's wages are paid. */
+export function startNextDay(s: GameState, rng: Rng = Math.random) {
+  if (nextDayBlocker(s) !== null) return false;
+  s.time = (Math.floor(s.time / DAY_SECONDS) + 1) * DAY_SECONDS;
+  s.dayOver = false;
+  log(s, `Начался день ${Math.floor(s.time / DAY_SECONDS) + 1}.`);
+  payWages(s, rng);
+  return true;
 }
 
 function payWages(s: GameState, rng: Rng) {

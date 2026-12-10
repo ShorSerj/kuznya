@@ -13,27 +13,32 @@ import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece } from './orders';
 import { byPreference, takesJob } from './work';
+import { jobStarted, putJobBack, rest } from './workday';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (w.state === 'minigame') return;
   if (giveWay(s, w, dt)) return;
   let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
+  // 19:00: work not begun yet waits for tomorrow; a piece already in the fire is finished
+  if (job && s.dayOver && !jobStarted(job)) {
+    putJobBack(s, w, job);
+    job = undefined;
+  }
   if (!job) {
     // own queue first, then the shared one: only the kind of work he takes, in the order he prefers
     // a job whose materials are not in the store yet is skipped for now
     const ready = (j: Job) => j.workerId === null && hasInputs(s, RECIPE_BY_ID[j.recipeId]);
-    job =
-      s.jobs.find((j) => ready(j) && j.assignee === w.id) ??
-      byPreference(s, w, s.jobs.filter((j) => ready(j) && j.assignee === null && (w.isPlayer || !j.manual) && takesJob(w, j)))[0];
+    job = s.dayOver
+      ? undefined
+      : (s.jobs.find((j) => ready(j) && j.assignee === w.id) ??
+        byPreference(s, w, s.jobs.filter((j) => ready(j) && j.assignee === null && (w.isPlayer || !j.manual) && takesJob(w, j)))[0]);
     if (!job) {
-      w.jobId = null;
-      w.state = 'idle';
-      const home = nearest(w, s.stations.filter(isStore));
-      const spot = idleSpot(s, w, home);
-      if (spot) walkTo(s, w, spot, dt);
+      // nothing to do, or the day is over: sit down on a bench
+      rest(s, w, dt);
       return;
     }
     w.idleAt = null;
+    w.seat = null;
     job.workerId = w.id;
     job.phase = 'fetch';
     job.carried = {};
@@ -290,7 +295,7 @@ export function activity(s: GameState, w: Worker): string {
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (w.state === 'minigame') return 'ждёт вас';
   if (w.state === 'waiting') return 'ждёт свободное место';
-  if (!job) return 'без дела';
+  if (!job) return w.state === 'resting' ? (w.seat ? 'отдыхает на скамье' : 'отдыхает стоя: не хватило места') : 'идёт отдыхать';
   const r = RECIPE_BY_ID[job.recipeId];
   const held = carrying(s, w);
   const list = held.map((x) => (x.n > 0 ? `${ITEMS[x.item].name.toLowerCase()} ×${x.n}` : 'заготовку')).join(', ');

@@ -6,6 +6,12 @@ import type { ItemId, StationKind } from '../game/data';
 import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
 import { chestModel, palletModel, rackModel } from '../scene3d/storeModels';
+import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
+
+/** A «скоро» piece of the rest corner, for its greyed shop tile. */
+export function soonThumb(kind: SoonRest) {
+  return url(`soon:${kind}`, () => soonModel(kind));
+}
 
 const SIZE = 160;
 const cache = new Map<string, string>();
@@ -91,6 +97,8 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false) 
       if (it === 'wood') return url('rack', () => rackModel(10));
       return url(`bin:${it}`, () => binModel(it, 0.6));
     }
+    default:
+      return url(kind, () => restModel(kind));
   }
 }
 

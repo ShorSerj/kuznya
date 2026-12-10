@@ -5,12 +5,26 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { BIN_CAP, CHEST_CAP, GENERAL_STORAGE, ITEMS, MATERIALS, REFUND, STATION_DEFS } from '../../game/data';
+import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, MATERIALS, REFUND, SEAT_KINDS, STATION_DEFS, isRestKind } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
 import { knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
 import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
-import { stationThumb } from '../stationThumbs';
+import { soonThumb, stationThumb } from '../stationThumbs';
+import type { SoonRest } from '../../scene3d/restModels';
+
+/** Tab «Работники»: where workers rest and what they eat; the greyed ones come later. */
+const REST_GROUPS: { name: string; kinds: Entry['kind'][]; soon: { id: SoonRest; name: string }[] }[] = [
+  {
+    name: 'Места',
+    kinds: SEAT_KINDS,
+    soon: [
+      { id: 'pouf', name: 'Мягкий пуф' },
+      { id: 'sofa', name: 'Диван' },
+    ],
+  },
+  { name: 'Еда и напитки', kinds: FOOD_KINDS, soon: [{ id: 'banquet', name: 'Пиршественный стол' }] },
+];
 
 type Tab = 'tools' | 'shop' | 'decor' | 'light' | 'stairs' | 'workers';
 
@@ -56,12 +70,15 @@ function entryDesc(e: Entry) {
   const d = STATION_DEFS[e.kind];
   if (e.kind === 'bin') return `Хранит ещё ${BIN_CAP} шт. этого материала.`;
   if (e.kind === 'chest') return `${d.desc} Вмещает ${CHEST_CAP} изделий.`;
+  if (d.seats) return `${d.desc} Мест: ${d.seats}.`;
   return d.desc;
 }
 
 /** Tooltip beside a tile, to the left of the panel like in a shop. */
 interface Tip {
   title: string;
+  /** «(Уровень комфорта: N)» under the title, for the rest corner. */
+  sub?: string;
   text: string;
   price?: number;
   /** screen top of the tile and left edge of the panel */
@@ -99,6 +116,7 @@ export function BuildTab({ s }: { s: GameState }) {
       ? { title: entryName(e), text: 'Этот материал кузне пока неизвестен.' }
       : {
           title: entryName(e),
+          sub: isRestKind(e.kind) ? `(Уровень комфорта: ${d.comfort ?? 0})` : undefined,
           text: `${entryDesc(e)} Есть: ${have}.${poor ? ` Не хватает ${d.cost - s.coins} мон.` : ''}`,
           price: d.cost,
         };
@@ -119,10 +137,24 @@ export function BuildTab({ s }: { s: GameState }) {
         }}
       >
         <img src={stationThumb(e.kind, e.item, bellows)} alt="" draggable={false} />
+        {d.seats && <span className="shop-seats">+{d.seats}<SeatIcon /></span>}
         {!locked && <span className="shop-price">{d.cost}</span>}
       </button>
     );
   };
+
+  const soonTile = (x: { id: SoonRest; name: string }) => (
+    <button
+      key={x.id}
+      className="shop-tile locked soon"
+      aria-disabled
+      aria-label={`${x.name}, скоро`}
+      onMouseEnter={(ev) => setHover(tipAt(ev.currentTarget, { title: x.name, text: 'Скоро.' }))}
+      onMouseLeave={() => setHover(null)}
+    >
+      <img src={soonThumb(x.id)} alt="" draggable={false} />
+    </button>
+  );
 
 
   // the chosen item while it is being placed, as a card in the hint box
@@ -171,6 +203,7 @@ export function BuildTab({ s }: { s: GameState }) {
             <strong>{hover.title}</strong>
             {hover.price !== undefined && <span className="shop-tip-price">{hover.price}</span>}
           </div>
+          {hover.sub && <div>{hover.sub}</div>}
           <div>{hover.text}</div>
         </div>
       )}
@@ -185,7 +218,7 @@ export function BuildTab({ s }: { s: GameState }) {
             </section>
           ))}
 
-        {tab === 'tools' && removing && (
+        {(tab === 'tools' || tab === 'workers') && removing && (
           <section>
             <h4>Разобрать оборудование</h4>
             {s.stations.map((st) => {
@@ -210,22 +243,17 @@ export function BuildTab({ s }: { s: GameState }) {
           </section>
         )}
 
-        {tab === 'workers' && (
-          <>
-            <section>
-              <h4>Наём</h4>
-              <p className="shop-empty">Работников нанимают в разделе «Работники» (клавиша 6): там можно выбрать из трёх кандидатов.</p>
+        {tab === 'workers' &&
+          !removing &&
+          REST_GROUPS.map((g) => (
+            <section key={g.name}>
+              <h4>{g.name}</h4>
+              <div className="shop-grid">
+                {g.kinds.map((kind) => tile({ kind }))}
+                {g.soon.map(soonTile)}
+              </div>
             </section>
-            <section>
-              <h4>В кузне</h4>
-              {s.workers.map((w) => (
-                <div key={w.id} className="queue-row">
-                  <span>{w.name}</span>
-                </div>
-              ))}
-            </section>
-          </>
-        )}
+          ))}
 
         {cur.soon && <p className="shop-empty">Скоро</p>}
       </div>
@@ -242,7 +270,7 @@ export function BuildTab({ s }: { s: GameState }) {
         <button
           className={removing ? 'primary' : ''}
           onClick={() => {
-            if (tab !== 'tools') setTab('tools');
+            if (tab !== 'tools' && tab !== 'workers') setTab('tools');
             setRemoving(!removing);
           }}
         >
@@ -250,5 +278,16 @@ export function BuildTab({ s }: { s: GameState }) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** A little person, beside «+N» on seat tiles: how many sit there. */
+function SeatIcon() {
+  return (
+    <svg className="seat-icon" viewBox="0 0 8 8" aria-hidden>
+      <rect x="3" y="0" width="2" height="2" />
+      <rect x="2" y="3" width="4" height="2" />
+      <rect x="1" y="5" width="6" height="3" />
+    </svg>
   );
 }

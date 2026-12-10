@@ -1,9 +1,10 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, type ItemId, type StationKind } from '../data';
+import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
+import { seatCount } from './workday';
 
 /** Width and height in tiles of a station turned this way. */
 export function footprint(kind: StationKind, rot: Rot = 0) {
@@ -33,7 +34,9 @@ export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
   const body: [number, number][] = [];
   const front: [number, number][] = [];
   for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) body.push([x + i, y + j]);
-  for (let i = 0; i < STATION_DEFS[kind].w; i++) {
+  // rest furniture has no work line: a bench fills the back half of its tiles, the front half is
+  // the gap a worker steps into to sit (seatSpot), so it stands one tile deep in all (Ser's sample)
+  for (let i = 0; i < (isRestKind(kind) ? 0 : STATION_DEFS[kind].w); i++) {
     if (rot === 0) front.push([x + i, y + 1]);
     else if (rot === 2) front.push([x + i, y - 1]);
     else if (rot === 1) front.push([x - 1, y + i]);
@@ -110,8 +113,9 @@ export function removeBlocker(s: GameState, uid: number): string | null {
   if (!st) return 'нет такого';
   if (stationBusy(s, uid)) return 'занято кузнецом';
   if (st.kind === 'chest' && chestCount(st) > 0) return 'в сундуке есть изделия: сначала продайте или отдайте их';
-  // the barrel is optional: the smithy can work without one
-  if (st.kind !== 'bin' && st.kind !== 'barrel' && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
+  // the barrel and the rest corner are optional: the smithy can work without them
+  if (isRestKind(st.kind) && isSeat(st.kind) && seatCount(s) - (STATION_DEFS[st.kind].seats ?? 0) < s.workers.length) return 'работникам не хватит мест на скамьях';
+  if (st.kind !== 'bin' && st.kind !== 'barrel' && !isRestKind(st.kind) && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
   return null;
 }
 
@@ -205,6 +209,20 @@ export function giveChest(s: GameState) {
     delete s.inv[k];
     putInChest(first, k, n);
   }
+}
+
+/** Old saves from before rest: benches where a new game has one (or as near as fits), a seat for every worker. */
+export function giveBench(s: GameState) {
+  if (s.stations.some((st) => isSeat(st.kind))) return;
+  const home = DEFAULT_LAYOUT.find((p) => p.kind === 'bench')!;
+  do {
+    const rot = home.rot ?? 0;
+    const spot = canPlace(s, 'bench', home.x, home.y, undefined, rot) ? { ...home, rot } : nearestFree(s, home.x, home.y, 'bench');
+    if (!spot) return;
+    const st: Station = { uid: s.nextId++, kind: 'bench', x: spot.x, y: spot.y };
+    if ('rot' in spot && spot.rot) st.rot = spot.rot as Rot;
+    s.stations.push(st);
+  } while (seatCount(s) < s.workers.length);
 }
 
 /** Nearest tile where an unturned one-tile station fits. */

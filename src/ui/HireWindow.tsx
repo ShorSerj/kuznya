@@ -2,9 +2,10 @@
 // strength, red a weakness, hover for the line), his wage and a button with his price. A hired
 // slot stands empty until the next day or «Обновить». Under the window a legend of the stats.
 
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HIRE_REFRESH_COST, MAX_WORKERS } from '../game/data';
-import { TRAITS, hireBlocker, hireCandidate, refreshCandidates, type GameState, type TraitId } from '../game/state';
+import { NO_SEAT_TEXT, TRAITS, hireBlocker, hireCandidate, noSeatForHire, refreshCandidates, type GameState, type TraitId } from '../game/state';
 import { act } from '../game/store';
 import { useEsc } from './escape';
 import { PixelIcon } from './PixelIcon';
@@ -31,7 +32,9 @@ const LEGEND = [
 ] as const;
 
 export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }) {
-  useEsc(onClose);
+  const [warn, setWarn] = useState(false);
+  // Esc closes the warning first, then the window
+  useEsc(() => (warn ? setWarn(false) : onClose()));
   const host = document.querySelector('.stage');
   const full = s.workers.length >= MAX_WORKERS;
   const win = (
@@ -53,7 +56,9 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
                   </div>
                 );
               }
-              const why = hireBlocker(s, i);
+              // no free seat: the button still answers, with Ser's «Предупреждение» (his sample)
+              const noSeat = !full && noSeatForHire(s);
+              const why = noSeat ? null : hireBlocker(s, i);
               return (
                 <div key={i} className="hire-slot">
                   <WorkerCard p={c} />
@@ -68,8 +73,8 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
                   <button
                     className={`hire-price has-tip${!full && s.coins < c.price ? ' poor' : ''}`}
                     disabled={why !== null}
-                    data-tip={why ?? `Нанять ${c.name} за ${c.price} монет`}
-                    onClick={() => act((g) => hireCandidate(g, i))}
+                    data-tip={noSeat ? NO_SEAT_TEXT : (why ?? `Нанять ${c.name} за ${c.price} монет`)}
+                    onClick={() => (noSeat ? setWarn(true) : act((g) => hireCandidate(g, i)))}
                   >
                     <span className="coin-num">{c.price}</span>
                   </button>
@@ -90,6 +95,19 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
           </div>
         </div>
       </div>
+      {warn && (
+        <div className="warn-layer" onClick={() => setWarn(false)}>
+          <div className="window warn-window" role="alertdialog" aria-label="Предупреждение" onClick={(e) => e.stopPropagation()}>
+            <div className="window-head">
+              <h2>Предупреждение</h2>
+              <button className="small ghost" onClick={() => setWarn(false)} title="Закрыть (Esc)" aria-label="Закрыть">
+                ×
+              </button>
+            </div>
+            <p className="warn-text">{NO_SEAT_TEXT}</p>
+          </div>
+        </div>
+      )}
       <div className="hire-legend">
         {LEGEND.map((l) => (
           <div key={l.st}>

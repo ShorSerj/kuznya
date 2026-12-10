@@ -2,7 +2,7 @@
 // on floor tiles (picked by a ray onto the floor), with a ghost of what is placed.
 
 import * as THREE from 'three';
-import { GRID_H, GRID_W, type ItemId, type StationKind } from '../game/data';
+import { GRID_H, GRID_W, isRestKind, isSeat, type ItemId, type StationKind } from '../game/data';
 import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type GameState, type Rot } from '../game/state';
 import { act, getMode, getState, openStore, opensWindow, select, setMode } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
@@ -155,18 +155,19 @@ const drawGhost = (s: GameState) => {
   ghostMat.color.set(ok ? '#d8cbb4' : '#ff8070');
   pad.scale.set(f.w, 1, f.h);
   pad.position.set(a.x + f.w / 2, 0.02, a.y + f.h / 2);
-  const side = [
-    [0, 1],
-    [-1, 0],
-    [0, -1],
-    [1, 0],
-  ][rot];
-  work.scale.set(f.w, 1, f.h);
-  work.position.set(a.x + f.w / 2 + side[0] * (rot % 2 ? 1 : 0), 0.02, a.y + f.h / 2 + side[1] * (rot % 2 ? 0 : 1));
-  const wx = a.x + (rot === 1 ? -1 : rot === 3 ? f.w : 0);
-  const wy = a.y + (rot === 0 ? f.h : rot === 2 ? -1 : 0);
-  const ww = rot % 2 ? 1 : f.w;
-  const wh = rot % 2 ? f.h : 1;
+  // the work line: a row of tiles on the work side; for a seat, the front half of its own tiles
+  // (the gap a worker steps into to sit); food has none
+  const seat = isSeat(kind);
+  let wx = a.x + (rot === 1 ? -1 : rot === 3 ? f.w : 0);
+  let wy = a.y + (rot === 0 ? f.h : rot === 2 ? -1 : 0);
+  let ww = rot % 2 ? 1 : f.w;
+  let wh = rot % 2 ? f.h : 1;
+  if (seat) {
+    [wx, wy, ww, wh] = [a.x + (rot === 3 ? 0.5 : 0), a.y + (rot === 0 ? 0.5 : 0), rot % 2 ? 0.5 : f.w, rot % 2 ? f.h : 0.5];
+  }
+  work.visible = arrows.visible = seat || !isRestKind(kind);
+  work.scale.set(ww, 1, wh);
+  work.position.set(wx + ww / 2, 0.02, wy + wh / 2);
   const ak = `${wx}:${wy}:${ww}:${wh}:${rot}`;
   if (ak !== arrowsKey) {
     arrowsKey = ak;

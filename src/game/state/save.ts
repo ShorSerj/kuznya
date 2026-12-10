@@ -3,7 +3,7 @@
 import { APPRENTICE_WAGE, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { fillCandidates } from './hiring';
 import { add } from './inventory';
-import { giveChest, replaceGeneralStorage } from './layout';
+import { giveBench, giveChest, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
 import { HIRES, PLAYER_STATS } from './workers';
@@ -72,6 +72,9 @@ export function load(): GameState {
         if (!s.candidates) fillCandidates(s, Math.random);
         // saves from before chests: one chest, and the finished goods go into it
         giveChest(s);
+        // saves from before the working day: the day goes on, and benches with a seat for everyone
+        s.dayOver ??= false;
+        giveBench(s);
         return s;
       }
     }

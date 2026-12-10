@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LEVEL_UPS, LEVEL_UP_TEXT, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
+  LEVEL_UPS, LEVEL_UP_TEXT, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtOf } from '../scene3d/palette';
@@ -20,13 +20,13 @@ import { MOOD_ICONS, MOOD_TEXT, PICK_ICONS, SPECIALTIES, WORK_ICONS } from './wo
 import { NO_DRAFT, STAT_ROWS, StatRow, type Draft } from './WorkerStatRow';
 
 /** «Удовлетворённость»: face and word; the tip says why and what to do about it. */
-function Mood({ w }: { w: Worker }) {
+function Mood({ s, w }: { s: GameState; w: Worker }) {
   if (w.isPlayer) return <div className="wi-mood muted">Удовлетворённость: вы хозяин кузни</div>;
   const m = moodOf(w);
   const lv = moodLevel(m);
   const fair = fairWage(w);
   const effect = lv === 'happy' ? 'Работает на 10% быстрее.' : lv === 'sad' ? 'Работает на 15% медленнее; при нуле потребует расчёт и уйдёт.' : 'Работает как обычно.';
-  const tip = `${Math.round(m)} из ${MOOD_MAX}. ${effect} Справедливая плата для него — ${fair} мон. в день: меньше — недоволен, больше — доволен. Долг кузни злит всех.`;
+  const tip = `${Math.round(m)} из ${MOOD_MAX}. ${effect} Справедливая плата для него — ${fair} мон. в день: меньше — недоволен, больше — доволен. Долг кузни злит всех. Уровень комфорта мест отдыха: ${restComfort(s)}${seatCount(s) < s.workers.length ? ', но мест на скамьях не всем хватает' : ''}.`;
   return (
     <div className="wi-mood has-tip" data-tip={tip}>
       Удовлетворённость: <PixelIcon icon={MOOD_ICONS[lv]} className="mood-icon" /> {MOOD_TEXT[lv]}
@@ -125,7 +125,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                   опыт {w.xp} / {xpForNext(w.level)}
                 </em>
               </div>
-              <Mood w={w} />
+              <Mood s={s} w={w} />
             </div>
             <div className="wi-wage">
               Плата:{' '}

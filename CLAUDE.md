@@ -36,7 +36,8 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
     orders.ts             orders: accept/decline; planOrder queues a taken order's crafts (tagged orderId) and intermediates; deliverPiece, self-completion
-    sim.ts                tick(): clock, wages, orders, runs each smith
+    sim.ts                tick(): clock (stops at 19:00: endDay), wages, orders, runs each smith; startNextDay («Начать следующий день»)
+    workday.ts            working day and rest: seats (seatSpot, seatCount), rest() walks to a seat, jobStarted/putJobBack at 19:00, offDuty, nextDayBlocker, comfort (restComfort, restMood)
     jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver; carrying/activity text
     save.ts               localStorage save/load + migrations of old saves
   movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
@@ -50,6 +51,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths and chests, build/move ghost
   models.ts               low-poly station models from primitives, shared materials
   storeModels.ts          3D ingot pallet and wood rack (stock piece by piece), chest
+  restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
   room.ts                 floor, walls, window; the smith rig (limbs on pivots)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
@@ -69,13 +71,14 @@ src/ui/                   React
   escape.ts               useEsc: Esc closes only the topmost card over the screen (process card, item info, order picker, worker info)
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
+  DayEndBanner.tsx        «День закончился» band with «Начать следующий день» (grey + «Часть работников ещё занята делом» while someone works)
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
   WorkerStatRow.tsx       stat rows of that card: «−»/«+» for free points, pips, speed or seconds per material, planned change in green
   Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line; opens down, up only without room); use it instead of <select>
   TaskTypeWindow.tsx      «Изменить тип задачи», word for word as Ser's sample: 4 cards (для торговцев, для стоек, Разработка, Торговые маршруты greyed)
   WorkerCard.tsx          the worker card (level, specialty badge, portrait, name, stat pips) for workers and candidates
-  HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile
+  HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile; «Предупреждение» when no seat is free
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
@@ -124,7 +127,10 @@ description). A click starts placing it and the panel stays open: while it is op
 Placement mode draws a white grid (solid tile lines, dashed
 half-tile lines), the footprint and work tiles in green (red where it cannot go) and white arrows on the work tiles that
 point the way the smith faces the station (`edit3d.ts`).
-«Работники» only points to the «Работники» section, where hiring is. The footer keeps «Переставить» and
+Tab «Работники» (`BuildTab.tsx` REST_GROUPS) sells the rest corner: «Места» (bench 50 +2 seats, stool 200 +1, bench with a back
+400 +3, armchair 800 +1; pouf and sofa greyed «скоро») and «Еда и напитки» (bread basket 500, feast table 1000; banquet greyed).
+Food is furniture only (Ser OK'd: there is no food resource), it adds comfort. A seat tile shows «+N» and a little person; the
+tooltip adds «(Уровень комфорта: N)». The footer keeps «Переставить» and
 «Разобрать» (the list of equipment replaces the tiles until «Назад к покупке»).
 
 «Заказы торговцев» (`panels/OrdersTab.tsx`) shows `MAX_TAKEN_ORDERS` slots of one fixed height. A taken order is a row:
@@ -181,6 +187,20 @@ on a new day in `sim.ts` payWages, or all three anew by «Обновить» for
 rollCandidate). Traits (`state/traits.ts`): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
 careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. The old
 `buyUpgrade('apprentice')` (fixed `HIRES`) is kept for old saves' lookups and tests but no longer shown.
+Working day (`state/workday.ts`, Ser's sample): a game day is 09:00–19:00 in `DAY_SECONDS` (120 s; `TopBar.tsx` clockText).
+At 19:00 `sim.ts` endDay stops the clock (`s.dayOver`; orders and deadlines wait too). A job not begun (fetching, or materials
+not yet in the fire: `jobStarted`) goes back to its queue with its materials (`putJobBack`); a begun piece is finished and put
+in the chest. No new jobs after 19:00. A smith with no job, at any hour, walks to the nearest free seat and sits (`rest`,
+`Worker.seat`, state `resting`; with no free seat he stands near the seats, also `resting`). `DayEndBanner.tsx` greys
+«Начать следующий день» until everyone is `offDuty`; `startNextDay` jumps to 09:00 of the next day and pays wages (payWages
+→ mood once). Seats (`STATION_DEFS` seats/comfort, `SEAT_KINDS`/`FOOD_KINDS`, `isSeat`/`isRestKind`) are one tile deep:
+the seat fills the back half, the front half is the gap to sit (Ser's sample), so rest furniture has no work line
+(`layout.ts` tilesOf front empty), seat tiles are walkable (`movement.ts` bodyTiles skips them, frontTiles counts them so
+nobody idles there); `edit3d.ts` draws the green strip and arrows on that half; `smith3d.ts` sits him (legs forward, moved
+onto the seat). Hiring needs a free seat (`hiring.ts` noSeatForHire, Ser: «Купите скамьи»); the last seats everyone needs
+cannot be taken down. Comfort (`restComfort`: best seat + food, up to `COMFORT_MAX`) adds `MOOD_PER_COMFORT` per point to
+`moodTarget`; fewer seats than workers costs `MOOD_NO_SEAT`. New games have one bench (`DEFAULT_LAYOUT`, left wall);
+`load()` gives old saves benches with a seat for everyone (`giveBench`).
 Planned next (Ser, 2026-12-10): settings, «Взять управление на себя», trade routes.
 
 ## Where each mechanic lives
@@ -204,6 +224,7 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
 | Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
+| Working day, rest, seats, comfort | `state/workday.ts`; `sim.ts` endDay/startNextDay; `jobs.ts` stepWorker (rest, putJobBack); `data.ts` seats/comfort, WORK_*_HOUR; `hiring.ts` noSeatForHire; `mood.ts` moodTarget(w, rest) | `DayEndBanner.tsx`, `BuildTab.tsx` REST_GROUPS, `restModels.ts`, `smith3d.ts` sitting, `edit3d.ts` seat strip |
 | Walking | `movement.ts` walkTo/giveWay/idleSpot | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
 | Scene (3D) | | `scene3d/*`; material colours `models.ts` MAT_COLOR, palette `palette.ts` |
@@ -233,6 +254,8 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   window body. The hotkey comes free (`App.tsx` maps 1-N over SECTIONS); a custom size goes in `styles.css` `.window-<id>`.
 - **Add a worker trait**: `state/traits.ts` TraitId + TRAITS (text, good, `not` for its opposite) and a multiplier read where
   the rule is; an icon in `ui/traitIcons.ts` TRAIT_ICONS. Candidates roll it on their own.
+- **Add a seat or rest furniture**: `data.ts` RestKind + STATION_DEFS (`seats` ≤ w, `comfort`) + SEAT_KINDS/FOOD_KINDS;
+  model in `restModels.ts` restModel (seat at SEAT_Y, back half, facing +z). Thumbs, shop tile and placement come by themselves.
 - **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.
 - **Change the save format**: field in `types.ts`, default in `newgame.ts`, `??=` in `save.ts` load() inside `version === 1`
   (no version bump so far: bump `version` and SAVE_KEY only when a change cannot be migrated in place).

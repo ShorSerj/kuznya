@@ -5,8 +5,12 @@ import type { TraitId } from './traits';
 
 export type Rng = () => number;
 
-/** 'waiting' = every station the next step needs is taken by other smiths. */
-export type WorkerState = 'idle' | 'walking' | 'waiting' | 'working' | 'minigame';
+/**
+ * 'waiting' = every station the next step needs is taken by other smiths.
+ * 'resting' = no work for him (or the day is over) and he has sat down on a seat,
+ * or stands by the seats when none is free (workday.ts).
+ */
+export type WorkerState = 'idle' | 'walking' | 'waiting' | 'working' | 'minigame' | 'resting';
 
 /** A piece of equipment standing in the workshop. */
 export interface Station {
@@ -78,6 +82,8 @@ export interface Worker {
   idleAt?: { x: number; y: number } | null;
   pauseT?: number;
   detour?: { x: number; y: number }[];
+  /** The seat he rests on or walks to (workday.ts): station and seat number. */
+  seat?: { uid: number; i: number } | null;
 }
 
 export interface Job {
@@ -149,6 +155,8 @@ export interface GameState {
   log: string[];
   nextId: number;
   paidDays: number;
+  /** 19:00 came: the clock stands until the player starts the next day (workday.ts). */
+  dayOver: boolean;
   nextOrderAt: number;
   /** People asking for work: three slots, null where one was hired (refills next day or on «Обновить»). */
   candidates: (Candidate | null)[];

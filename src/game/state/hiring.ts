@@ -2,6 +2,7 @@
 // price to sign on. A slot that was hired from stands empty until the next day or «Обновить»
 // (paid), which brings a new three.
 
+import { seatCount } from './workday';
 import { HIRE_REFRESH_COST, HIRE_SLOTS, MAX_WORKERS } from '../data';
 import { freeTile } from '../movement';
 import { log } from './inventory';
@@ -59,9 +60,14 @@ export function hireBlocker(s: GameState, slot: number) {
   const c = s.candidates[slot];
   if (!c) return 'Здесь никого нет.';
   if (s.workers.length >= MAX_WORKERS) return `В кузне уже ${MAX_WORKERS} работника: больше места нет.`;
+  if (noSeatForHire(s)) return NO_SEAT_TEXT;
   if (s.coins < c.price) return `Не хватает ${c.price - s.coins} мон.`;
   return null;
 }
+
+/** Ser: nobody is hired without a seat waiting for him on the benches. */
+export const NO_SEAT_TEXT = 'У вас нет свободного места для нового работника. Купите скамьи.';
+export const noSeatForHire = (s: GameState) => seatCount(s) <= s.workers.length;
 
 export function hireCandidate(s: GameState, slot: number) {
   const c = s.candidates[slot];

@@ -9,7 +9,8 @@ export type GameEvent =
   | { type: 'levelUp' }
   | { type: 'unlock' }
   | { type: 'order' }
-  | { type: 'orderLost' };
+  | { type: 'orderLost' }
+  | { type: 'dayEnd' };
 
 const listeners = new Set<(e: GameEvent) => void>();
 

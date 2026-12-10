@@ -30,6 +30,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     log: ['Вы открыли кузню. Покупайте слитки у торговца и куйте из них.'],
     nextId: 2,
     paidDays: 0,
+    dayOver: false,
     nextOrderAt: 8,
     candidates: [],
   };
