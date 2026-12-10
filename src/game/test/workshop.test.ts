@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  binStock, build, buy, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, fulfill, moveJob, queueOf, newGame as freshGame, load, reassignJob, sell, stock, sellFromChest, removeBlocker, retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, type GameState,
+  binStock, build, buy, tilesOf, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, fulfill, moveJob, queueOf, newGame as freshGame, load, reassignJob, sell, stock, sellFromChest, removeBlocker, retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, type GameState,
 } from '../state';
 import { newGame, run, runUntil } from './setup';
 
@@ -404,5 +404,23 @@ describe('storage window: type and restocking', () => {
     expect(retypeBlocker(s, crate.uid, 'tin')).not.toBeNull();
     s.unlocked.push('copper_ingot', 'bronze_ingot');
     expect(retypeBin(s, crate.uid, 'tin')).toBe(true);
+  });
+});
+
+describe('light fixtures («Освещение»)', () => {
+  it('a lamp is bought like furniture: one tile, no work line, any number, taken down freely', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const before = s.coins;
+    expect(build(s, 'candelabra', 4, 6)).toBe(true);
+    expect(s.coins).toBe(before - 200);
+    const lamp = s.stations.find((x) => x.kind === 'candelabra')!;
+    // nobody stands in front of it: the tile below stays free to build on
+    expect(canPlace(s, 'anvil', 4, 7)).toBe(true);
+    expect(tilesOf('candelabra', 4, 6).front).toEqual([]);
+    expect(build(s, 'torch', 5, 6)).toBe(true);
+    expect(removeBlocker(s, lamp.uid)).toBeNull();
+    expect(removeStation(s, lamp.uid)).toBe(true);
+    expect(s.stations.some((x) => x.kind === 'candelabra')).toBe(false);
   });
 });

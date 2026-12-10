@@ -5,7 +5,7 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, isRestKind } from '../../game/data';
+import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, LIGHT_KINDS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, isRestKind } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
 import { canBuild, knownMaterial, removeBlocker, removeStation, stationBusy, stationName, stationSize } from '../../game/state';
 import type { GameState } from '../../game/state';
@@ -32,7 +32,7 @@ const TABS: { id: Tab; name: string; soon?: string }[] = [
   { id: 'tools', name: 'Инструменты' },
   { id: 'shop', name: 'Магазин', soon: 'Прилавок и витрины для торговли прямо из кузни появятся позже.' },
   { id: 'decor', name: 'Декор', soon: 'Убранство мастерской появится позже.' },
-  { id: 'light', name: 'Освещение', soon: 'Светильники и факелы появятся позже.' },
+  { id: 'light', name: 'Освещение' },
   { id: 'stairs', name: 'Лестница', soon: 'Второй этаж и лестница появятся позже.' },
   { id: 'workers', name: 'Работники' },
 ];
@@ -122,7 +122,7 @@ export function BuildTab({ s }: { s: GameState }) {
       ? { title: entryName(e), text: 'Этот материал кузне пока неизвестен.' }
       : {
           title: entryName(e),
-          sub: isRestKind(e.kind) ? `(Уровень комфорта: ${d.comfort ?? 0})` : undefined,
+          sub: isRestKind(e.kind) ? `(Уровень комфорта: ${d.comfort ?? 0})` : d.light ? `(Светит на ${d.light} ${cells(d.light)})` : undefined,
           text: `${entryDesc(e)} Есть: ${have}.${poor ? ` Не хватает ${d.cost - s.coins} мон.` : ''}`,
           price: d.cost,
         };
@@ -224,7 +224,7 @@ export function BuildTab({ s }: { s: GameState }) {
             </section>
           ))}
 
-        {(tab === 'tools' || tab === 'workers') && removing && (
+        {(tab === 'tools' || tab === 'workers' || tab === 'light') && removing && (
           <section>
             <h4>Разобрать оборудование</h4>
             {s.stations.filter((st) => !STATION_DEFS[st.kind].fixed).map((st) => {
@@ -246,6 +246,13 @@ export function BuildTab({ s }: { s: GameState }) {
                 </div>
               );
             })}
+          </section>
+        )}
+
+        {tab === 'light' && !removing && (
+          <section>
+            <h4>Светильники</h4>
+            <div className="shop-grid">{LIGHT_KINDS.map((kind) => tile({ kind }))}</div>
           </section>
         )}
 
@@ -276,7 +283,7 @@ export function BuildTab({ s }: { s: GameState }) {
         <button
           className={removing ? 'primary' : ''}
           onClick={() => {
-            if (tab !== 'tools' && tab !== 'workers') setTab('tools');
+            if (tab !== 'tools' && tab !== 'workers' && tab !== 'light') setTab('tools');
             setRemoving(!removing);
           }}
         >
@@ -285,6 +292,15 @@ export function BuildTab({ s }: { s: GameState }) {
       </div>
     </div>
   );
+}
+
+/** «клетку / клетки / клеток» after a number. */
+function cells(n: number) {
+  const m10 = n % 10;
+  const m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) return 'клетку';
+  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'клетки';
+  return 'клеток';
 }
 
 /** A little person, beside «+N» on seat tiles: how many sit there. */

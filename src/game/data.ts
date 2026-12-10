@@ -248,7 +248,9 @@ export const UPGRADES: UpgradeDef[] = [
 /** Where workers rest («Места») and what they eat there («Еда и напитки»): no recipe uses them. */
 export type RestKind = 'bench' | 'stool' | 'backbench' | 'armchair' | 'bread' | 'feast';
 /** What can be built in the workshop. 'bin' is a storage for one resource, 'chest' holds finished goods. */
-export type StationKind = StationId | 'bin' | 'chest' | 'showcase' | RestKind;
+/** Light fixtures («Освещение»): they only light the room, nobody works at them. */
+export type LightKind = 'candle' | 'torch' | 'lantern' | 'lamp' | 'candelabra';
+export type StationKind = StationId | 'bin' | 'chest' | 'showcase' | RestKind | LightKind;
 
 export interface StationDef {
   kind: StationKind;
@@ -263,6 +265,8 @@ export interface StationDef {
   seats?: number;
   /** Rest furniture and food: «Уровень комфорта», lifts the workers' mood (mood.ts). */
   comfort?: number;
+  /** Light fixtures: how far the light reaches, in tiles (the 3D scene's lamp range). */
+  light?: number;
   /** Built into the building (the pickup window): not bought, moved or taken down. */
   fixed?: boolean;
 }
@@ -331,6 +335,11 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   armchair: { kind: 'armchair', name: 'Кресло с подушкой', desc: REST_DESC, w: 1, cost: 800, seats: 1, comfort: 3 },
   bread: { kind: 'bread', name: 'Корзина с хлебом', desc: FOOD_DESC, w: 1, cost: 500, comfort: 2 },
   feast: { kind: 'feast', name: 'Стол с угощением', desc: FOOD_DESC, w: 2, cost: 1000, comfort: 4 },
+  candle: { kind: 'candle', name: 'Свеча на чурбаке', desc: 'Сальная свеча в железной плошке на дубовом чурбаке. Света немного, зато дёшево.', w: 1, cost: 60, light: 3 },
+  torch: { kind: 'torch', name: 'Факел в стойке', desc: 'Смоляной факел в железной стойке: светит ярко, но дрожит и коптит.', w: 1, cost: 100, light: 4 },
+  lantern: { kind: 'lantern', name: 'Фонарь на столбе', desc: 'Масляный фонарь висит на крюке деревянного столба: ровный свет сверху.', w: 1, cost: 120, light: 4 },
+  lamp: { kind: 'lamp', name: 'Масляная лампа на стойке', desc: 'Глиняная лампа в медной чаше на высокой кованой стойке.', w: 1, cost: 180, light: 5 },
+  candelabra: { kind: 'candelabra', name: 'Канделябр', desc: 'Кованый напольный канделябр на пять свечей: светлее всего в кузне, кроме горна.', w: 1, cost: 200, light: 6 },
 };
 
 /** Equipment that can be built only once the smithy knows this recipe. */
@@ -341,6 +350,11 @@ export const SEAT_KINDS: RestKind[] = ['bench', 'stool', 'backbench', 'armchair'
 export const FOOD_KINDS: RestKind[] = ['bread', 'feast'];
 export const isSeat = (k: StationKind) => (STATION_DEFS[k].seats ?? 0) > 0;
 export const isRestKind = (k: StationKind): k is RestKind => STATION_DEFS[k].comfort !== undefined;
+/** Light fixtures in the order the «Освещение» tiles show them. */
+export const LIGHT_KINDS: LightKind[] = ['candle', 'torch', 'lantern', 'lamp', 'candelabra'];
+export const isLightKind = (k: StationKind): k is LightKind => STATION_DEFS[k].light !== undefined;
+/** Furnishing (rest corner, lights): no work line in front, never needed, any number of them. */
+export const isFurnishing = (k: StationKind) => isRestKind(k) || isLightKind(k);
 
 /**
  * The general storage (all materials in one) is switched off: each material has its own

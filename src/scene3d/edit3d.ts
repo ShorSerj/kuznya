@@ -2,7 +2,7 @@
 // on floor tiles (picked by a ray onto the floor), with a ghost of what is placed.
 
 import * as THREE from 'three';
-import { GRID_H, GRID_W, STATION_DEFS, isRestKind, isSeat, type ItemId, type StationKind } from '../game/data';
+import { GRID_H, GRID_W, STATION_DEFS, isFurnishing, isSeat, type ItemId, type StationKind } from '../game/data';
 import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type GameState, type Rot } from '../game/state';
 import { act, getMode, getState, openStore, opensWindow, select, setMode } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
@@ -165,7 +165,7 @@ const drawGhost = (s: GameState) => {
   if (seat) {
     [wx, wy, ww, wh] = [a.x + (rot === 3 ? 0.5 : 0), a.y + (rot === 0 ? 0.5 : 0), rot % 2 ? 0.5 : f.w, rot % 2 ? f.h : 0.5];
   }
-  work.visible = arrows.visible = seat || !isRestKind(kind);
+  work.visible = arrows.visible = seat || !isFurnishing(kind);
   work.scale.set(ww, 1, wh);
   work.position.set(wx + ww / 2, 0.02, wy + wh / 2);
   const ak = `${wx}:${wy}:${ww}:${wh}:${rot}`;

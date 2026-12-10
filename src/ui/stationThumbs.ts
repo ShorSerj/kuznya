@@ -2,11 +2,12 @@
 // off screen from the scene camera's side and kept as a data URL.
 
 import * as THREE from 'three';
-import type { ItemId, StationKind } from '../game/data';
+import { isLightKind, type ItemId, type StationKind } from '../game/data';
 import { anvilModel, barrelModel, draftingModel, forgeModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
+import { lightModel } from '../scene3d/lightModels';
 
 /** A «скоро» piece of the rest corner, for its greyed shop tile. */
 export function soonThumb(kind: SoonRest) {
@@ -113,7 +114,7 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
       return url(`bin:${it}`, () => crateModel(it, 0.6));
     }
     default:
-      return url(kind, () => restModel(kind));
+      return url(kind, () => (isLightKind(kind) ? lightModel(kind) : restModel(kind)));
   }
 }
 

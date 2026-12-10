@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BIN_CAP, CHEST_CAP, type ItemId, type StationKind } from '../game/data';
+import { BIN_CAP, CHEST_CAP, STATION_DEFS, isLightKind, type ItemId, type StationKind } from '../game/data';
 import { binStock, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
@@ -11,6 +11,7 @@ import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '.
 import { anvilModel, barrelModel, box, draftingModel, forgeModel, mat, smelterModel, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 import { restModel } from './restModels';
+import { LIGHT_LOOK, lightModel } from './lightModels';
 
 export interface View {
   group: THREE.Group;
@@ -78,6 +79,7 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
     }
     default: {
       const kind = st.kind;
+      if (isLightKind(kind)) return [kind, () => ({ group: lightModel(kind) })];
       return [kind, () => ({ group: restModel(kind) })];
     }
   }
@@ -117,6 +119,11 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
       } else if (st.kind === 'anvil') {
         v.light = new THREE.PointLight('#ff8a3d', 0, 2.5, 2);
         scene.add(v.light);
+      } else if (isLightKind(st.kind)) {
+        // a lamp lights its reach (STATION_DEFS light, in tiles); no shadows, they cost six renders each
+        const look = LIGHT_LOOK[st.kind];
+        v.light = new THREE.PointLight(look.color, look.power, STATION_DEFS[st.kind].light, 1.3);
+        scene.add(v.light);
       }
       if ((st.kind === 'bin' && st.item) || st.kind === 'chest') {
         // the only label over equipment: storages and chests show what they hold
@@ -145,7 +152,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     }
     place(v.group, st.kind, st.x, st.y, st.rot, st.item);
     const c = stationCentre(st);
-    if (v.light) v.light.position.set(c.x, st.kind === 'forge' ? 1.3 : st.kind === 'smelter' ? 0.5 : 1.1, c.z);
+    if (v.light) v.light.position.set(c.x, lightY(st.kind), c.z);
     if (v.tag) {
       // over a big crate the tag stands above its back wall
       const big = footprint(st.kind, st.rot, st.item).w > 1 && st.kind === 'bin';
@@ -170,6 +177,11 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     }
     views.delete(uid);
   }
+}
+
+function lightY(kind: StationKind) {
+  if (isLightKind(kind)) return LIGHT_LOOK[kind].y + 0.08;
+  return kind === 'forge' ? 1.3 : kind === 'smelter' ? 0.5 : 1.1;
 }
 
 /** Pieces lying on a showcase (no order wants them yet), or on a station in an old save: a small tag while any lie there. */
