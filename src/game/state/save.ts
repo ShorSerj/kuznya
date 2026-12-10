@@ -1,5 +1,6 @@
 // Saving to localStorage and loading old saves (with migrations).
 
+import { defaultForestItems } from '../forestMap';
 import { APPRENTICE_WAGE, BP_POINTS_PER_SKILL, BP_POINTS_START, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { fillCandidates } from './hiring';
 import { add } from './inventory';
@@ -89,6 +90,7 @@ export function load(): GameState {
         // saves from before the forest
         s.lumberCandidates ??= [];
         s.forest ??= { cart: 0, felled: {}, taken: [] };
+        s.forest.items ??= defaultForestItems();
         s.forest.logs ??= 0;
         s.forest.billets ??= 0;
         // engineers hired before «Инженеры» became a tree node keep working

@@ -10,6 +10,7 @@ import { playStrike, setForgeLevel } from '../audio/sound';
 import { enclosedBlocks, hallOf, type Station } from '../game/state';
 import { advance, getLocation, getMode, getSelected, getState, isPaused } from '../game/store';
 import { Forest3D } from './forest3d';
+import { attachForestEditing } from './forestEdit3d';
 import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
 import { Effects3D } from './fx3d';
@@ -76,6 +77,7 @@ export function createScene3D(host: HTMLElement) {
     fog.far = d + 22;
   };
   const forest = new Forest3D(renderer.domElement, W / H);
+  const drawForestGhost = attachForestEditing(renderer.domElement, forest);
   const resize = new ResizeObserver(() => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -154,6 +156,7 @@ export function createScene3D(host: HTMLElement) {
     forestLabels.domElement.style.display = inForest ? '' : 'none';
     if (inForest) {
       forest.sync(s, dt);
+      drawForestGhost(s);
       renderer.render(forest.scene, forest.camera);
       forestLabels.render(forest.scene, forest.camera);
       return;

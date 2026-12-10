@@ -7,7 +7,7 @@ import { CHORES } from './helpers';
 import { defaultWalls } from './walls';
 import type { TraitId } from './traits';
 import type { GameState, Rng, Role, Station, Worker, WorkerStats } from './types';
-import { FOREST_SPOTS } from '../forestMap';
+import { defaultForestItems, standOf } from '../forestMap';
 import { ENGINEER_STATS, HELPER_STATS, LUMBER_STATS, PLAYER_STATS } from './workers';
 
 export function defaultStations(): Station[] {
@@ -44,7 +44,7 @@ export function newGame(rng: Rng = Math.random, mode: 'test' | 'normal' = 'norma
     helperCandidates: [],
     engineerCandidates: [],
     lumberCandidates: [],
-    forest: { cart: 0, felled: {}, taken: [], logs: 0, billets: 0 },
+    forest: { cart: 0, felled: {}, taken: [], logs: 0, billets: 0, items: defaultForestItems() },
     goal: { i: 0, n: 0 },
   };
   fillCandidates(s, rng);
@@ -68,7 +68,7 @@ export function makeWorker(
   if (role === 'engineer') w.role = role;
   if (role === 'lumberjack') {
     // far off the forge floor, so he never gets in the smiths' way
-    Object.assign(w, { role, x: -1000, y: -1000, lj: { ...FOREST_SPOTS.bedroll, phase: null, t: 0, tree: null, carry: null, slot: 0 } });
+    Object.assign(w, { role, x: -1000, y: -1000, lj: { ...standOf(defaultForestItems()[1]), phase: null, t: 0, tree: null, carry: null, slot: 0 } });
   }
   if (role === 'helper') Object.assign(w, { role, chores: [...CHORES], task: null, load: {} });
   return w;

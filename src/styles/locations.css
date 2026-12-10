@@ -22,3 +22,4 @@
 .wi-tasks { display: flex; flex-direction: column; gap: 6px; margin-left: auto; }
 .wi-tasks label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; }
 .wi-lumber { display: flex; align-items: center; gap: 12px; }
+.forest-soon { font-size: 28px; color: var(--muted); }

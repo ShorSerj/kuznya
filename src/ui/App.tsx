@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getOpenStore, getMode, isPaused, openStore, rotateMode, setMode, togglePause, useGame } from '../game/store';
 import { FLOOR_DEFS, STATION_DEFS, WALL_DEFS } from '../game/data';
+import { FOREST_DEFS } from '../game/forestMap';
 import { createScene3D } from '../scene3d/Scene3D';
 import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
@@ -57,6 +58,14 @@ export function App() {
         ? picked
           ? `Куда поставить: ${STATION_DEFS[picked.kind].name}? Q/E — повернуть, правый клик — вернуть`
           : 'Перестановка: кликните оборудование'
+        : mode?.type === 'forest'
+          ? mode.kind === 'remove'
+            ? 'Снос: кликните предмет на поляне, правый клик — закончить'
+            : mode.kind === 'move'
+              ? mode.uid != null
+                ? 'Куда поставить? Q/E — повернуть, правый клик — отмена'
+                : 'Перестановка: кликните предмет на поляне'
+              : `Лес: ${FOREST_DEFS[mode.kind].name} — кликните место на поляне, Q/E — повернуть`
         : mode?.type === 'wall'
           ? mode.kind === 'remove'
             ? 'Снос: кликните стену, правый клик — закончить'

@@ -2,6 +2,7 @@
 // React re-renders at most a few times a second via useGame().
 
 import { useSyncExternalStore } from 'react';
+import type { ForestKind } from './forestMap';
 import { TEST_MODE_TOPUP, type ItemId, type StationKind, type WallKind, type FloorKind } from './data';
 import { load, openTree, save, tick, type GameState, type Rot } from './state';
 
@@ -91,6 +92,8 @@ export type EditMode =
   | { type: 'wall'; kind: WallKind | 'remove'; rot?: Rot }
   /** «Пол»: laying a covering on a block, or taking one up ('remove'). */
   | { type: 'floor'; kind: FloorKind | 'remove'; rot?: Rot }
+  /** The forest's «Мастерская»: placing a piece on the clearing, moving one (uid null = nothing picked up yet) or taking one down. */
+  | { type: 'forest'; kind: ForestKind | 'move' | 'remove'; uid?: number | null; rot?: Rot }
   | null;
 
 let mode: EditMode = null;
@@ -102,6 +105,7 @@ export function getMode() {
 /** Q/E: turn the station being built or carried by 90°. */
 export function rotateMode(dir: 1 | -1) {
   if (!mode || mode.type === 'wall' || mode.type === 'floor' || (mode.type === 'move' && mode.uid === null)) return;
+  if (mode.type === 'forest' && (mode.kind === 'remove' || (mode.kind === 'move' && mode.uid == null))) return;
   setMode({ ...mode, rot: (((mode.rot ?? 0) + dir + 4) % 4) as Rot });
 }
 
