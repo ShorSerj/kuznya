@@ -4,13 +4,15 @@ import { DAY_SECONDS } from '../data';
 import { newGame as freshGame, tick, startNextDay, nextDayBlocker, type GameState } from '../state';
 
 export const rng = () => 0.5;
-/** Most tests start from a smithy that already smelts: 6 ore, 4 coal, 2 wood, storages for them. */
+/** Most tests start from a smithy that already smelts: 6 ore, 4 coal, 2 wood, storages for them, a smelter. */
 export function newGame() {
   const s = freshGame();
   s.unlocked.push('copper_ingot');
   s.inv = { copper_ore: 6, coal: 4, wood: 2 };
   // a smithy that smelts has built storages for ore and coal
   s.stations.push({ uid: -10, kind: 'bin', x: 12, y: 4, item: 'copper_ore' }, { uid: -11, kind: 'bin', x: 13, y: 4, item: 'coal' });
+  // and the smelter that smelting opens, beside the forge
+  s.stations.push({ uid: -12, kind: 'smelter', x: 4, y: 2 });
   return s;
 }
 

@@ -13,7 +13,7 @@ export type ItemId =
   | 'knife'
   | 'axe';
 
-export type StationId = 'forge' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel';
+export type StationId = 'forge' | 'smelter' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel';
 
 export interface ItemDef {
   id: ItemId;
@@ -115,12 +115,12 @@ export const RECIPES: RecipeDef[] = [
     output: 'copper_ingot',
     qty: 1,
     inputs: { copper_ore: 2, coal: 1 },
-    steps: [{ station: 'forge', time: 10, label: 'Выплавить медь из руды в горне' }],
+    steps: [{ station: 'smelter', time: 10, label: 'Выплавить медь из руды в плавильне' }],
     level: 0,
     // a young smithy buys its ingots; smelting comes later
     unlockCost: 4,
     study: 'Плавка меди',
-    desc: 'Плавка в горне: слитки из руды и угля вдвое дешевле покупных. Торговец начнёт продавать руду и уголь.',
+    desc: 'Плавильня: слитки из руды и угля вдвое дешевле покупных. Её можно будет поставить в «Мастерской», а торговец начнёт продавать руду и уголь.',
   },
   {
     id: 'nails',
@@ -164,7 +164,7 @@ export const RECIPES: RecipeDef[] = [
     output: 'bronze_ingot',
     qty: 1,
     inputs: { copper_ingot: 2, tin: 1 },
-    steps: [{ station: 'forge', time: 20, label: 'Сплавить медь с оловом в тигле' }],
+    steps: [{ station: 'smelter', time: 20, label: 'Сплавить медь с оловом в тигле' }],
     level: 0,
     unlockCost: 5,
     requires: 'bellows',
@@ -227,7 +227,7 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'bellows',
     name: 'Меха для горна',
-    desc: 'Горн жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
+    desc: 'Горн и плавильня жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
     cost: 150,
     after: 'copper_ingot',
   },
@@ -269,7 +269,14 @@ const REST_DESC = 'Здесь работники отдыхают в перер�
 const FOOD_DESC = 'Работники перекусывают в перерывах: им уютнее в кузне.';
 
 export const STATION_DEFS: Record<StationKind, StationDef> = {
-  forge: { kind: 'forge', name: 'Горн', desc: 'Нагрев металла, а после изучения плавки — слитки из руды.', w: 2, cost: 120 },
+  forge: { kind: 'forge', name: 'Горн', desc: 'Нагрев металла перед ковкой.', w: 2, cost: 120 },
+  smelter: {
+    kind: 'smelter',
+    name: 'Плавильня',
+    desc: 'Глиняная печь: здесь выплавляют медь из руды с углём и сплавляют бронзу.',
+    w: 1,
+    cost: 100,
+  },
   anvil: { kind: 'anvil', name: 'Наковальня', desc: 'Ковка изделий.', w: 1, cost: 80 },
   workbench: { kind: 'workbench', name: 'Верстак', desc: 'Рукояти и доводка.', w: 2, cost: 60 },
   drafting: {
@@ -322,6 +329,9 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   bread: { kind: 'bread', name: 'Корзина с хлебом', desc: FOOD_DESC, w: 1, cost: 500, comfort: 2 },
   feast: { kind: 'feast', name: 'Стол с угощением', desc: FOOD_DESC, w: 2, cost: 1000, comfort: 4 },
 };
+
+/** Equipment that can be built only once the smithy knows this recipe. */
+export const STATION_AFTER: Partial<Record<StationKind, string>> = { smelter: 'copper_ingot' };
 
 /** Seats in the order the «Места» tiles show them, then food. */
 export const SEAT_KINDS: RestKind[] = ['bench', 'stool', 'backbench', 'armchair'];

@@ -31,7 +31,7 @@ export const CHORE_NAMES: Record<Chore, string> = {
 export const CHORE_TEXT: Record<Chore, string> = {
   items: 'Носит изделия для заказов из сундуков к окну выдачи, где их забирают торговцы',
   restock: 'Приносит кузнецам материалы со складов прямо к станку',
-  smelt: 'Выплавляет слитки в горне',
+  smelt: 'Выплавляет слитки в плавильне',
 };
 
 /** Experience for each unit carried. */

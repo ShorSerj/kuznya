@@ -3,7 +3,7 @@
 import { APPRENTICE_WAGE, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { fillCandidates } from './hiring';
 import { add } from './inventory';
-import { giveBench, giveChest, giveShowcase, replaceGeneralStorage } from './layout';
+import { giveBench, giveChest, giveShowcase, giveSmelter, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
 import { HIRES, PLAYER_STATS } from './workers';
@@ -88,6 +88,8 @@ export function load(): GameState {
         giveBench(s);
         // saves from before the pickup window: it is in the right wall from the start
         giveShowcase(s);
+        // saves from before the smelter: a smithy that smelted in the forge gets one
+        giveSmelter(s);
         return s;
       }
     }

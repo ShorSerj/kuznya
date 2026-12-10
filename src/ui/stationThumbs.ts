@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import type { ItemId, StationKind } from '../game/data';
-import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, storageModel, workbenchModel } from '../scene3d/models';
+import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
 import { chestModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
@@ -90,6 +90,8 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
   switch (kind) {
     case 'forge':
       return url(`forge:${bellows}`, () => forgeModel(bellows).group);
+    case 'smelter':
+      return url(`smelter:${bellows}`, () => smelterModel(bellows).group);
     case 'anvil':
       return url('anvil', anvilModel);
     case 'workbench':

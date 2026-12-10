@@ -321,7 +321,7 @@ export function playEvent(e: GameEvent) {
   switch (e.type) {
     case 'jobDone':
       if (e.spoiled) playFail();
-      else if (e.station === 'forge') playSmelt();
+      else if (e.station === 'forge' || e.station === 'smelter') playSmelt();
       else playQuench();
       break;
     case 'quench':

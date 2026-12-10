@@ -5,9 +5,9 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, MATERIALS, REFUND, SEAT_KINDS, STATION_DEFS, isRestKind } from '../../game/data';
+import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, isRestKind } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
-import { knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
+import { canBuild, knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
 import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
 import { soonThumb, stationThumb } from '../stationThumbs';
@@ -43,7 +43,7 @@ interface Entry {
 }
 
 const GROUPS: { name: string; entries: Entry[] }[] = [
-  { name: 'Обработка металла', entries: [{ kind: 'forge' }, { kind: 'anvil' }, { kind: 'barrel' }] },
+  { name: 'Обработка металла', entries: [{ kind: 'forge' }, { kind: 'smelter' }, { kind: 'anvil' }, { kind: 'barrel' }] },
   { name: 'Столярное дело', entries: [{ kind: 'workbench' }] },
   { name: 'Разработка', entries: [{ kind: 'drafting' }] },
   {
@@ -109,10 +109,16 @@ export function BuildTab({ s }: { s: GameState }) {
 
   const tile = (e: Entry) => {
     const d = STATION_DEFS[e.kind];
-    const locked = e.kind === 'bin' && e.item !== undefined && !knownMaterial(s, e.item);
+    const unknown = e.kind === 'bin' && e.item !== undefined && !knownMaterial(s, e.item);
+    // the smelter waits for «Плавка меди» in «Дерево мастерства»
+    const unstudied = !canBuild(s, e.kind);
+    const locked = unknown || unstudied;
     const poor = s.coins < d.cost;
     const have = s.stations.filter((x) => x.kind === e.kind && (e.kind !== 'bin' || x.item === e.item)).length;
-    const tip = locked
+    const after = RECIPE_BY_ID[STATION_AFTER[e.kind] ?? ''];
+    const tip = unstudied
+      ? { title: entryName(e), text: `${d.desc} Сначала изучите «${after?.study ?? after?.name}» в «Дереве мастерства».` }
+      : unknown
       ? { title: entryName(e), text: 'Этот материал кузне пока неизвестен.' }
       : {
           title: entryName(e),

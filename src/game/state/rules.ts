@@ -31,7 +31,7 @@ export function needsMinigame(s: GameState, w: Worker, job: Job) {
 export function stepTime(s: GameState, r: RecipeDef, i: number, w?: Worker) {
   // past the last step (carrying the piece to the store): the last step's time
   const step = r.steps[Math.min(i, r.steps.length - 1)];
-  const fast = step.station === 'forge' && s.upgrades.includes('bellows');
+  const fast = (step.station === 'forge' || step.station === 'smelter') && s.upgrades.includes('bellows');
   // no water barrel: before cold work the smith waits for the piece to cool on air
   const prev = r.steps[Math.min(i, r.steps.length - 1) - 1];
   const wait = step.harden && prev?.cool && skipsStep(s, prev) ? AIR_COOL : 0;
