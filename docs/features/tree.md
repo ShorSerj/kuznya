@@ -15,7 +15,7 @@ passive tree): the wheel zooms toward the cursor (native non-passive wheel liste
 another game's tree; we keep our own). Node kinds: `base` (what the smithy has from the start:
 forge, barrel, forging, drafting, orders, showcase, storages, chests, smiths, rest; always learned, shown so the player can read what
 it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows, helpers),
-`soon` (planned: iron, steel, oil, casting, hiring II, scientist, cashier, routes, storages II, second floor, miners, lumberjacks; greyed «скоро»).
+`soon` (planned: iron, steel, oil, casting, hiring II, scientist, cashier, routes, storages II, second floor, lumberjacks; greyed «скоро»).
 A node needs all its `after` nodes learned (a test checks the recipes' own after/requires lie on that path). Learned nodes and
 lines between learned nodes are green with a ✓; roman numerals = `tier`. Hover: «НАЗВАНИЕ – описание» + price/blocker. Click
 opens the info card (title, `info` text, big picture from `treeArt.ts`, «Изучить» or «Изучено», ⚒ for recipes). The banner on

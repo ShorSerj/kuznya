@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, tasksOf, setLumberTask, type LumberTask, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
+  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, tasksOf, setLumberTask, type LumberTask, mineTasksOf, setMineTask, type MineTask, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtFor } from '../scene3d/palette';
@@ -25,6 +25,12 @@ const LUMBER_TASKS: [LumberTask, string, string][] = [
   ['fell', 'Рубить деревья', 'Валит деревья: брёвна лежат у козел, пока их не распилят'],
   ['saw', 'Пилить брёвна', 'Пилит брёвна на козлах: чурки ждут у колоды'],
   ['split', 'Рубить древесину', 'Колет чурки на дрова и грузит их в телегу'],
+];
+
+/** The parts of a miner's work: with a mate each can do his own part, the loads of rock wait at the stone between them. */
+const MINE_TASKS_UI: [MineTask, string, string][] = [
+  ['dig', 'Добывать руду', 'Бьёт кайлой жилу: куски породы ждут у дробильного камня'],
+  ['crush', 'Дробить породу', 'Дробит породу на камне и грузит руду в вагонетку'],
 ];
 
 /** «Удовлетворённость»: face and word; the tip says why and what to do about it. */
@@ -56,7 +62,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   const left = (w.points ?? 0) - planned;
   const plan: Worker = {
     ...w,
-    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop, chop: (w.stats.chop ?? 0) + draft.chop, saw: (w.stats.saw ?? 0) + draft.saw, stamina: (w.stats.stamina ?? 0) + draft.stamina },
+    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop, chop: (w.stats.chop ?? 0) + draft.chop, saw: (w.stats.saw ?? 0) + draft.saw, stamina: (w.stats.stamina ?? 0) + draft.stamina, dig: (w.stats.dig ?? 0) + draft.dig, crush: (w.stats.crush ?? 0) + draft.crush },
   };
   const confirm = () => {
     act((g) => STAT_ROWS.forEach((st) => Array.from({ length: draft[st] }).forEach(() => spendStatPoint(g, w.id, st))));
@@ -118,7 +124,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                     onClose();
                   }
                 }}
-                title={helper ? 'Что у него в сумке, вернётся на склад' : role === 'lumberjack' ? 'Дрова в телеге останутся ждать' : role === 'engineer' ? 'Начатый чертёж вернётся в очередь' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
+                title={helper ? 'Что у него в сумке, вернётся на склад' : role === 'lumberjack' ? 'Дрова в телеге останутся ждать' : role === 'miner' ? 'Руда в вагонетке останется ждать' : role === 'engineer' ? 'Начатый чертёж вернётся в очередь' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
               >
                 {sure ? 'Точно уволить?' : 'Уволить'}
               </button>
@@ -133,7 +139,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                 Уровень {w.level}
                 {w.points > 0 && <span className="wi-points"> — доступно очков навыков: {left}</span>}
               </div>
-              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : role === 'lumberjack' ? 'Опыт растёт с каждым срубленным деревом' : role === 'engineer' ? 'Опыт растёт с каждым готовым чертежом' : 'Опыт растёт с каждым изделием и чертежом'}>
+              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : role === 'lumberjack' ? 'Опыт растёт с каждым срубленным деревом' : role === 'miner' ? 'Опыт растёт с каждой добытой жилой' : role === 'engineer' ? 'Опыт растёт с каждым готовым чертежом' : 'Опыт растёт с каждым изделием и чертежом'}>
                 <span style={{ width: `${(w.xp / xpForNext(w.level)) * 100}%` }} />
                 <em>
                   опыт {w.xp} / {xpForNext(w.level)}
@@ -200,7 +206,29 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
             ))}
           </div>
 
-          {role === 'lumberjack' ? (
+          {role === 'miner' ? (
+            <div className="wi-job wi-lumber">
+              <div className="wi-job-what">
+                <PixelIcon icon={spec.icon} className="wi-job-icon" />
+                <div className="wi-job-text">
+                  <div>
+                    Место работы: <b>Шахта</b>
+                  </div>
+                  <button disabled className="has-tip" data-tip="Скоро: другие шахты">
+                    Изменить
+                  </button>
+                </div>
+              </div>
+              <div className="wi-tasks">
+                {MINE_TASKS_UI.map(([id, label, tip]) => (
+                  <label key={id} className="has-tip" data-tip={tip}>
+                    <input type="checkbox" checked={mineTasksOf(w).includes(id)} onChange={(e) => act((g) => setMineTask(g, w.id, id, e.target.checked))} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : role === 'lumberjack' ? (
             <div className="wi-job wi-lumber">
               <div className="wi-job-what">
                 <PixelIcon icon={spec.icon} className="wi-job-icon" />

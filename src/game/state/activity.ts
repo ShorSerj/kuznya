@@ -4,6 +4,7 @@ import { AIR_COOL, ITEMS, RECIPE_BY_ID, type ItemId } from '../data';
 import { loadOf, tripActivity } from './helpers';
 import { isGood, parseKey } from './inventory';
 import { lumberActivity } from './forest';
+import { minerActivity } from './mine';
 import { skipsStep } from './rules';
 import type { GameState, Worker } from './types';
 
@@ -28,6 +29,7 @@ export function carrying(s: GameState, w: Worker): { item: ItemId; n: number }[]
 /** One-line description of what a smith is doing, for tooltips and the queue panel. */
 export function activity(s: GameState, w: Worker): string {
   if (w.role === 'lumberjack') return lumberActivity(s, w);
+  if (w.role === 'miner') return minerActivity(s, w);
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (w.state === 'minigame') return 'ждёт вас';
   if (w.state === 'waiting') return 'ждёт свободное место';

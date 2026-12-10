@@ -10,6 +10,8 @@ import { playStrike, setForgeLevel } from '../audio/sound';
 import { enclosedBlocks, hallOf, type Station } from '../game/state';
 import { advance, getLocation, getMode, getSelected, getState, isPaused } from '../game/store';
 import { Forest3D } from './forest3d';
+import { Mine3D } from './mine3d';
+import { attachMineEditing } from './mineEdit3d';
 import { attachForestEditing } from './forestEdit3d';
 import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
@@ -78,6 +80,8 @@ export function createScene3D(host: HTMLElement) {
   };
   const forest = new Forest3D(renderer.domElement, W / H);
   const drawForestGhost = attachForestEditing(renderer.domElement, forest);
+  const mine = new Mine3D(renderer.domElement, W / H);
+  const drawMineGhost = attachMineEditing(renderer.domElement, mine);
   const resize = new ResizeObserver(() => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -86,6 +90,7 @@ export function createScene3D(host: HTMLElement) {
     labels.setSize(w, h);
     forestLabels.setSize(w, h);
     forest.resize(w, h);
+    mine.resize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   });
@@ -149,11 +154,21 @@ export function createScene3D(host: HTMLElement) {
     const s = getState();
     if (!paused) advance(s, dt);
     // the forge keeps running while the forest is on view; only what is drawn changes
-    const inForest = getLocation() === 'forest';
-    controls.enabled = !inForest;
+    const where = getLocation();
+    const inForest = where === 'forest';
+    const inMine = where === 'mine';
+    controls.enabled = where === 'forge';
     forest.controls.enabled = inForest;
-    labels.domElement.style.display = inForest ? 'none' : '';
-    forestLabels.domElement.style.display = inForest ? '' : 'none';
+    mine.controls.enabled = inMine;
+    labels.domElement.style.display = where === 'forge' ? '' : 'none';
+    forestLabels.domElement.style.display = where === 'forge' ? 'none' : '';
+    if (inMine) {
+      mine.sync(s, dt);
+      drawMineGhost(s);
+      renderer.render(mine.scene, mine.camera);
+      forestLabels.render(mine.scene, mine.camera);
+      return;
+    }
     if (inForest) {
       forest.sync(s, dt);
       drawForestGhost(s);
@@ -215,8 +230,8 @@ export function createScene3D(host: HTMLElement) {
     setForgeLevel(anyForge && !paused ? 1 : 0);
 
     for (const w of s.workers) {
-      // woodcutters live in the forest scene
-      if (w.role === 'lumberjack') continue;
+      // woodcutters and miners live in their own scenes
+      if (w.role === 'lumberjack' || w.role === 'miner') continue;
       let sm = smiths.get(w.id);
       if (!sm) {
         sm = new Smith3D(w.id, shirtFor(w), w.role === 'helper');
@@ -246,6 +261,7 @@ export function createScene3D(host: HTMLElement) {
     renderer.setAnimationLoop(null);
     controls.dispose();
     forest.dispose();
+    mine.dispose();
     scene.traverse((o) => {
       (o as THREE.Mesh).geometry?.dispose();
       if (o instanceof CSS2DObject) o.element.remove();

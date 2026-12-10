@@ -1,0 +1,30 @@
+# The mine and miners («Шахтёры»)
+
+Ser's idea, by analogy with the forest (forest.md): a second underground location. The miner stands in a cramped cave with little room,
+and the ore veins lie round its wall. The forge keeps running while the mine is on screen (one `tick`).
+
+**Opening.** Tree node `miner` «Шахтёры» (upgrade `mining`, 180 coins, after «Помощники» and «Плавка меди»; in test mode `openTree` learns it).
+It turns on the pickaxe icon in the bottom-left `LocationBar` and the hiring of miners. `store.ts` Location 'mine'.
+
+**View.** `scene3d/mine3d.ts` (Mine3D: own scene, camera, orbit controls) is drawn instead of the forge; it shares the forest's labels layer in `Scene3D.ts`.
+Dark: dim hemisphere light, lanterns have a real PointLight. Left button «← В кузню» and a card with the cart's ore by kind and what each miner does.
+
+**Layout.** `mineMap.ts`: the cave floor `CAVE` (ellipse 4.8×3.6 tiles) and `VEINS`: 12 faces round the wall, kinds copper_ore / tin / coal in a fixed order (mostly
+copper). Pieces on the floor are `GameState.mine.items` (`MineItem`; defaults `defaultMineItems`, old saves get them in `save.ts`): ore wagon 2×2 (`cart`), bedroll 1×2,
+crushing stone 2×1 (`sorter`, 350), lantern 1×1 (120, light), prop 1×1 (80, shoring, decoration). Models in `scene3d/mineModels.ts` (heaps of ore on the wagon, rubble by the stone).
+
+**Miner** (`Worker.role` 'miner', `Worker.mn`, `MAX_MINERS` 2, wage `MINER_WAGE`; traits: helper traits plus `pickman` (−2 blows) and `frail`). Stats `speed`, `dig`
+«Добыча» (blows per vein `digHits`: 14 − 2 per point, `pickman` −2), `crush` «Дробление» (`crushSeconds`: 9 s − 1 per point), `stamina` (same `maxEnergy` as the woodcutter,
+`MINE.tire`/`MINE.sleep`). Hired in «Работники» → «Нанять» → «Шахтёр» (own tab, `minerCandidates`); no bench (`forgeCrew` skips him), x/y at −1000, his place is `mn.x/mn.y`.
+Info card: «Место работы: Шахта» and checkboxes «Добывать руду» / «Дробить породу» (`setMineTask`); with only one, rock loads lie by the stone (`mine.rubble`) until a mate crushes them.
+Round (`state/mine.ts` stepMiner): `nextVein` picks the free face of the ore the smithy has least of (stock + cart + rubble, weighed by `MINE.weight`, distance breaks ties) →
+break (blows × `MINE.hit`) → load of rock to the stone → crush → `MINE.yield` (3) ore into the cart; XP per vein. He sleeps like the woodcutter (full cart, nothing to do, after 19:00).
+A worked-out face (`mine.worked`: id → day) gives ore again after `MINE.regrowDays` (a new drift).
+
+**Delivery.** `sim.ts` startNextDay → `startMineDay`: each ore from the cart goes to its crate (`storageCap` of that ore); what does not fit stays, with a log line.
+Tin only arrives once there is a tin crate.
+
+**Building.** «Мастерская» in the mine shows `panels/MineShop.tsx` («Мастерская шахты»), rules in `state/mineBuild.ts` (floor only, no overlap, `mineMustKeep`: cart, stone,
+a bedroll per miner), pointer in `scene3d/mineEdit3d.ts`, `EditMode` `{ type: 'mine' }`. Greyed «скоро»: rails for the wagon, drainage.
+
+Save: `mine` and `minerCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/mine.test.ts`.

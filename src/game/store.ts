@@ -3,6 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import type { ForestKind } from './forestMap';
+import type { MineKind } from './mineMap';
 import { TEST_MODE_TOPUP, type ItemId, type StationKind, type WallKind, type FloorKind } from './data';
 import { load, openTree, save, tick, type GameState, type Rot } from './state';
 
@@ -94,6 +95,8 @@ export type EditMode =
   | { type: 'floor'; kind: FloorKind | 'remove'; rot?: Rot }
   /** The forest's «Мастерская»: placing a piece on the clearing, moving one (uid null = nothing picked up yet) or taking one down. */
   | { type: 'forest'; kind: ForestKind | 'move' | 'remove'; uid?: number | null; rot?: Rot }
+  /** The mine's «Мастерская»: the same for the cave floor. */
+  | { type: 'mine'; kind: MineKind | 'move' | 'remove'; uid?: number | null; rot?: Rot }
   | null;
 
 let mode: EditMode = null;
@@ -105,7 +108,7 @@ export function getMode() {
 /** Q/E: turn the station being built or carried by 90°. */
 export function rotateMode(dir: 1 | -1) {
   if (!mode || mode.type === 'wall' || mode.type === 'floor' || (mode.type === 'move' && mode.uid === null)) return;
-  if (mode.type === 'forest' && (mode.kind === 'remove' || (mode.kind === 'move' && mode.uid == null))) return;
+  if ((mode.type === 'forest' || mode.type === 'mine') && (mode.kind === 'remove' || (mode.kind === 'move' && mode.uid == null))) return;
   setMode({ ...mode, rot: (((mode.rot ?? 0) + dir + 4) % 4) as Rot });
 }
 
@@ -221,18 +224,20 @@ export function setWallHover(k: string | null) {
 
 // ---------- location: the forge or the forest (UI state, not saved) ----------
 
-export type Location = 'forge' | 'forest';
+export type Location = 'forge' | 'forest' | 'mine';
 let location: Location = 'forge';
 
 export function getLocation() {
   // the forest is open once «Лесорубы» is learned; without it the view stays in the forge
   if (location === 'forest' && !state.upgrades.includes('lumber')) location = 'forge';
+  if (location === 'mine' && !state.upgrades.includes('mining')) location = 'forge';
   return location;
 }
 
 /** Go to the forest or back to the forge: the forge keeps running, only the view changes. */
 export function setLocation(l: Location) {
   if (l === 'forest' && !state.upgrades.includes('lumber')) return;
+  if (l === 'mine' && !state.upgrades.includes('mining')) return;
   if (l === location) return;
   location = l;
   // building and moving equipment belongs to the forge

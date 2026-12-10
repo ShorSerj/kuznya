@@ -17,6 +17,7 @@ import { rollTraits } from './traits';
 import { HIRES, smiths } from './workers';
 import { dropTask } from './helpers';
 import { dropLumber } from './forest';
+import { dropMiner } from './mine';
 import { fillCandidates } from './hiring';
 
 export function buy(s: GameState, item: ItemId, n: number) {
@@ -207,9 +208,9 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
   } else {
     s.upgrades.push(id);
     s.bpPoints += BP_POINTS_PER_SKILL;
-    log(s, id === 'helpers' || id === 'engineers' ? `Изучено: «${u.name}». Их можно нанять в окне «Работники».` : id === 'lumber' ? 'Изучено: «Лесорубы». В левом нижнем углу открылся лес; лесорубов нанимают в окне «Работники».' : `Куплено: ${u.name}.`);
+    log(s, id === 'helpers' || id === 'engineers' ? `Изучено: «${u.name}». Их можно нанять в окне «Работники».` : id === 'lumber' ? 'Изучено: «Лесорубы». В левом нижнем углу открылся лес; лесорубов нанимают в окне «Работники».' : id === 'mining' ? 'Изучено: «Шахтёры». В левом нижнем углу открылась шахта; шахтёров нанимают в окне «Работники».' : `Куплено: ${u.name}.`);
     // helpers start asking for work at once
-    if (id === 'helpers' || id === 'engineers' || id === 'lumber') fillCandidates(s, Math.random);
+    if (id === 'helpers' || id === 'engineers' || id === 'lumber' || id === 'mining') fillCandidates(s, Math.random);
   }
   return true;
 }
@@ -234,6 +235,7 @@ export function fireWorker(s: GameState, id: number) {
   // a helper's bag goes back to the stores, the smith he was bringing to fetches himself
   dropTask(s, w);
   dropLumber(s, w);
+  dropMiner(s, w);
   if (w.role === 'engineer') s.jobs = s.jobs.filter((j) => j.assignee !== id);
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (job) {

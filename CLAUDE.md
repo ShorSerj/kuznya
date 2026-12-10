@@ -21,6 +21,7 @@ This file is loaded into every turn, so it stays short. Details live in `docs/`,
 | walking, pathfinding, jams | `docs/features/walking.md` |
 | «Чертежи» (blueprints catalogue window) | `docs/features/blueprints.md` |
 | the forest, woodcutters, cart, locations | `docs/features/forest.md` |
+| the mine, miners, ore cart | `docs/features/mine.md` |
 
 Do not read `package-lock.json`, `docs/demo.gif`, `docs/3d-preview/`. Read big files in parts (search first, then the lines you need).
 

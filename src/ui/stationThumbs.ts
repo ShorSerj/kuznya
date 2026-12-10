@@ -9,9 +9,16 @@ import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '.
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 import type { ForestKind } from '../game/forestMap';
 import { forestPiece } from '../scene3d/forestModels';
+import type { MineKind } from '../game/mineMap';
+import { minePiece } from '../scene3d/mineModels';
 import { lightModel } from '../scene3d/lightModels';
 import { wallPiece } from '../scene3d/walls3d';
 import { floorPatch } from '../scene3d/floorModels';
+
+/** A piece for the mine's shop tiles. */
+export function mineThumb(kind: MineKind) {
+  return render(`mine:${kind}`, () => minePiece(kind).group);
+}
 
 /** A piece for the forest's shop tiles. */
 export function forestThumb(kind: ForestKind) {
