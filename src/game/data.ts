@@ -382,9 +382,9 @@ export const CRATE_SIZE = 3;
 export const STARTING_BINS: ItemId[] = ['copper_ingot', 'bronze_ingot', 'wood'];
 
 /** Where the pickup window («Окно выдачи») sits: in the right wall, facing into the room. */
-export const SHOWCASE_SPOT = { kind: 'showcase' as const, x: 13, y: 2, rot: 1 as const };
+export const SHOWCASE_SPOT = { kind: 'showcase' as const, x: 15, y: 2, rot: 1 as const };
 
-/** Starting layout: top-left tile of each station (14 x 9 grid). */
+/** Starting layout: top-left tile of each station (the starting hall: 16 x 8 tiles, rows 1..8). */
 export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: ItemId; rot?: 1 | 2 | 3 }[] = [
   { kind: 'forge', x: 2, y: 2 },
   { kind: 'anvil', x: 6, y: 3 },
@@ -401,8 +401,29 @@ export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: I
   SHOWCASE_SPOT,
 ];
 
-export const GRID_W = 14;
-export const GRID_H = 9;
+// The plot the smithy stands on, in «огромные клетки» (BLOCK x BLOCK tiles each): walls run along their edges,
+// one wall segment is one edge (state/walls.ts). The hall can grow up to the whole plot. Row 0 is the street behind it.
+export const BLOCK = 4;
+export const PLOT_W = 7;
+export const PLOT_H = 6;
+export const GRID_W = PLOT_W * BLOCK;
+export const GRID_H = PLOT_H * BLOCK + 1;
+/** The hall of a new game (and of saves from before walls): blocks from the top-left corner of the plot. */
+export const START_HALL = { w: 4, h: 2 };
+
+export type WallKind = 'wall' | 'door' | 'window';
+export interface WallDef {
+  name: string;
+  desc: string;
+  cost: number;
+}
+/** «Строительство»: what one wall segment can be. Taking one down gives back REFUND of its price. */
+export const WALL_DEFS: Record<WallKind, WallDef> = {
+  wall: { name: 'Стена', desc: 'Глухая стена из камня под деревянным каркасом. Стенами огораживают новую часть кузни.', cost: 50 },
+  door: { name: 'Стена с дверью', desc: 'Через дверь работники проходят между частями кузни.', cost: 80 },
+  window: { name: 'Стена с окном', desc: 'Стена со стеклянным окном: работники через неё не проходят.', cost: 70 },
+};
+export const WALL_KINDS = Object.keys(WALL_DEFS) as WallKind[];
 /**
  * One working day, 09:00 to 19:00, in real seconds. At its end the clock stops until every worker
  * has sat down and the player starts the next day (state/workday.ts).

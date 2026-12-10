@@ -1,58 +1,13 @@
-// The workshop room in 3D: stone floor, walls with a window, and a blocky smith figure.
+// The blocky smith figure (the floor and walls are in walls3d.ts).
 
 import * as THREE from 'three';
-import { PAL, seeded } from './palette';
-import { box, cyl, IRON_LIGHT, mat } from './models';
+import { PAL } from './palette';
+import { box, IRON_LIGHT, mat } from './models';
 
 
-/** Floor of stone flags with soot marks under the forges, and two walls with a window. */
 /** Sacking of a helper's bag and cap. */
 const SACK = '#a08660';
 const SACK_DARK = '#6e5a3c';
-
-export function roomModel(w: number, h: number) {
-  const g = new THREE.Group();
-  const rnd = seeded(3);
-  const tiles = new THREE.InstancedMesh(new THREE.BoxGeometry(0.96, 0.1, 0.96), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), w * h);
-  const c = new THREE.Color();
-  let i = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const m = new THREE.Matrix4().makeTranslation(x + 0.5, -0.05 - rnd() * 0.02, y + 0.5);
-      tiles.setMatrixAt(i, m);
-      c.set('#4a3d32').lerp(new THREE.Color('#6e5c4a'), rnd());
-      tiles.setColorAt(i++, c);
-    }
-  }
-  tiles.receiveShadow = true;
-  g.add(tiles);
-  const base = box(w + 0.6, 0.2, h + 0.6, mat('#120d0a'), w / 2, -0.3, h / 2);
-  g.add(base);
-
-  // back wall (far side, y = 0) with a window, left wall, low corner posts on the right
-  const wall = mat('#54473b');
-  const plank = mat(PAL.woodDark);
-  const H = 2.4;
-  const back = new THREE.Group();
-  const winX = w * 0.45 + 0.4;
-  back.add(box(winX - 0.6, H, 0.3, wall, (winX - 0.6) / 2, 0, -0.15));
-  back.add(box(w - winX - 0.6, H, 0.3, wall, winX + 0.6 + (w - winX - 0.6) / 2, 0, -0.15));
-  back.add(box(1.2, 0.9, 0.3, wall, winX, 0, -0.15), box(1.2, 0.5, 0.3, wall, winX, H - 0.5, -0.15));
-  back.add(box(1.3, 0.08, 0.4, plank, winX, 0.9, -0.12));
-  // dull daylight in the glass
-  back.add(box(1.2, 1.0, 0.02, mat('#6f8494', 1, 0, '#4a5a66'), winX, 0.9, -0.2));
-  back.add(box(0.06, 1.0, 0.06, plank, winX, 0.9, -0.15), box(1.2, 0.06, 0.06, plank, winX, 1.4, -0.15));
-  for (let x = 1.5; x < w; x += 3) back.add(box(0.2, H + 0.1, 0.2, plank, x, 0, 0.0));
-  g.add(back);
-  const left = box(0.3, H, h, wall, -0.15, 0, h / 2);
-  g.add(left);
-  g.add(box(0.2, H + 0.1, 0.2, plank, 0, 0, h - 0.2), box(0.25, 0.25, h, plank, 0.05, H - 0.15, h / 2));
-  // racks of tools and a barrel along the walls, just for the look
-  const barrel = cyl(0.22, 0.2, 0.5, mat(PAL.wood), 9);
-  barrel.position.set(0.45, 0.25, 0.45);
-  g.add(barrel, box(0.4, 0.04, 0.4, mat('#2f3a40', 0.2), 0.45, 0.5, 0.45));
-  return { group: g, window: new THREE.Vector3(winX, 1.4, 0) };
-}
 
 // ---------- smith ----------
 

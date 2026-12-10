@@ -3,9 +3,10 @@
 
 import * as THREE from 'three';
 import { GRID_H, GRID_W, STATION_DEFS, isFurnishing, isSeat, type ItemId, type StationKind } from '../game/data';
-import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type GameState, type Rot } from '../game/state';
-import { act, getMode, getState, openStore, opensWindow, select, setMode } from '../game/store';
+import { build, canPlace, edgeKey, parseEdge, footprint, moveStation, onPlot, placeWall, removeWall, stationAt, stationBusy, type Edge, type GameState, type Rot } from '../game/state';
+import { act, getMode, getState, openStore, opensWindow, select, setMode, setWallHover } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
+import { WallGhost, blockLines, edgeAt } from './wallEdit3d';
 
 /** Top-left tile for a station held centred under the cursor tile. */
 function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0, item?: ItemId) {
@@ -15,7 +16,7 @@ function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0, ite
 
 
 /** Wire the pointer to the canvas; returns the per-frame ghost update. */
-export function attachEditing(el: HTMLCanvasElement, camera: THREE.Camera, scene: THREE.Scene, actors: THREE.Group) {
+export function attachEditing(el: HTMLCanvasElement, camera: THREE.Camera, scene: THREE.Scene, actors: THREE.Group, walls: THREE.Object3D) {
 // ---- pointer: click smiths, build and move equipment on the floor tiles ----
 const ray = new THREE.Raycaster();
 const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -26,6 +27,18 @@ const aim = (e: PointerEvent) => {
   ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   ray.setFromCamera(ndc, camera);
 };
+/** The wall line under the pointer: the block edge nearest to where the ray meets the floor. */
+const edgeUnder = (): Edge | null => {
+  // a tall wall hides the floor line behind it: aim at the wall itself first
+  for (const hit of ray.intersectObject(walls, true)) {
+    let o: THREE.Object3D | null = hit.object;
+    while (o && o.userData.edge === undefined) o = o.parent;
+    if (o) return parseEdge(o.userData.edge as string);
+  }
+  const p = ray.ray.intersectPlane(floor, new THREE.Vector3());
+  return p ? edgeAt(p.x, p.z) : null;
+};
+let hoverEdge: Edge | null = null;
 const tileUnder = () => {
   const p = ray.ray.intersectPlane(floor, new THREE.Vector3());
   if (!p || p.x < 0 || p.z < 0 || p.x >= GRID_W || p.z >= GRID_H) return null;
@@ -46,9 +59,15 @@ let down: { x: number; y: number } | null = null;
 el.addEventListener('pointermove', (e) => {
   aim(e);
   hover = tileUnder();
+  hoverEdge = getMode()?.type === 'wall' ? edgeUnder() : null;
+  setWallHover(hoverEdge && onPlot(hoverEdge) ? edgeKey(hoverEdge) : null);
   overChest = !getMode() && !!chestUnder(getState());
 });
-el.addEventListener('pointerleave', () => (hover = null));
+el.addEventListener('pointerleave', () => {
+  hover = null;
+  hoverEdge = null;
+  setWallHover(null);
+});
 el.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
 el.addEventListener('pointerup', (e) => {
   // a click, not a camera drag
@@ -73,6 +92,12 @@ el.addEventListener('pointerup', (e) => {
     }
     return;
   }
+  if (m.type === 'wall') {
+    // the mode stays on: a hall is walled in segment by segment
+    const e = edgeUnder();
+    if (e && onPlot(e)) act((g) => (m.kind === 'remove' ? removeWall(g, e) : placeWall(g, e, m.kind)));
+    return;
+  }
   const t = tileUnder();
   if (!t) return;
   if (m.type === 'build') {
@@ -83,7 +108,8 @@ el.addEventListener('pointerup', (e) => {
   const s = getState();
   if (m.uid === null) {
     const st = stationAt(s, t.x, t.y);
-    if (st && !stationBusy(s, st.uid) && !STATION_DEFS[st.kind].fixed) setMode({ type: 'move', uid: st.uid, rot: st.rot ?? 0 });
+    // of what is built into the wall, only the pickup window moves (along the outer walls)
+    if (st && !stationBusy(s, st.uid) && (!STATION_DEFS[st.kind].fixed || st.kind === 'showcase')) setMode({ type: 'move', uid: st.uid, rot: st.rot ?? 0 });
     return;
   }
   const st = s.stations.find((x) => x.uid === m.uid);
@@ -100,6 +126,11 @@ grid.add(
   floorLines(0.5, new THREE.LineDashedMaterial({ color: '#ffffff', transparent: true, opacity: 0.2, dashSize: 0.06, gapSize: 0.06, depthWrite: false })),
 );
 grid.position.y = 0.012;
+// building walls: the big 4x4 blocks in bold lines over the tile grid
+const blocks = blockLines();
+blocks.position.y = 0.014;
+const wallGhost = new WallGhost();
+scene.add(blocks, wallGhost.group);
 const ghost = new THREE.Group();
 const ghostMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.55, depthWrite: false });
 const padMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false });
@@ -123,10 +154,14 @@ let ghostKey = '';
 const drawGhost = (s: GameState) => {
   const m = getMode();
   grid.visible = !!m;
+  const walling = m?.type === 'wall';
+  blocks.visible = walling;
+  (grid.children[1] as THREE.Object3D).visible = !walling;
+  wallGhost.draw(s, walling ? m.kind : null, walling ? hoverEdge : null);
   ghost.visible = false;
   reach.visible = false;
   el.style.cursor = m ? 'crosshair' : overChest ? 'pointer' : 'default';
-  if (!m || !hover) return;
+  if (!m || !hover || m.type === 'wall') return;
   let kind: StationKind | null = null;
   let item: ItemId | undefined;
   let ignore: number | undefined;

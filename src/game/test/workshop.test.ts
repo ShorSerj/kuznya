@@ -144,7 +144,7 @@ describe('workshop layout and bookings', () => {
     expect(canPlace(s, 'anvil', 0, 0)).toBe(false); // back wall
     expect(canPlace(s, 'anvil', 0, 8)).toBe(false); // no room in front
     expect(canPlace(s, 'anvil', 5, 4)).toBe(true); // beside its standing spot
-    expect(build(s, 'forge', 13, 4)).toBe(false); // 2 wide, sticks out
+    expect(build(s, 'forge', 15, 4)).toBe(false); // 2 wide, sticks out
   });
 
   it('turns equipment: footprint and work tile turn together', () => {

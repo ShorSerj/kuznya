@@ -16,6 +16,7 @@
 
 import { GRID_H, GRID_W, isSeat } from './data';
 import { standSpot, tilesOf } from './state/layout';
+import { blockOf, hallOf, passable } from './state/walls';
 import type { GameState, Station, Worker } from './state/types';
 import { walkFactor } from './state/workers';
 
@@ -62,9 +63,15 @@ function sweep(ta: P, tb: P): string[] {
   return [...out];
 }
 
-/** Tiles covered by equipment bodies. */
+/** Tiles nobody walks: under equipment bodies, and outside the hall's walls. */
 function bodyTiles(s: GameState) {
   const set = new Set<string>();
+  const hall = hallOf(s.walls);
+  for (let y = 0; y < GRID_H; y++)
+    for (let x = 0; x < GRID_W; x++) {
+      const [i, j] = blockOf(x, y);
+      if (y < 1 || !hall.has(`${i},${j}`)) set.add(key(x, y));
+    }
   // a seat's tile can be walked: its front half is the gap where a worker sits down
   for (const st of s.stations) if (!isSeat(st.kind)) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot, st.item).body) set.add(key(x, y));
   return set;
@@ -93,6 +100,17 @@ const tileKey = (cx: number, cy: number) => key(Math.floor(cx / 2), Math.floor(c
 function floorCell(cx: number, cy: number, bodies: Set<string>) {
   const t = tileOf(cx, cy);
   return floor(t.x, t.y, bodies);
+}
+
+/**
+ * Can a walker step from cell a to cell b (side by side or diagonal)? Inside a tile always; across a tile edge
+ * unless a wall or a window stands on it. A diagonal step must clear both corners.
+ */
+function crossOk(s: GameState, ax: number, ay: number, bx: number, by: number): boolean {
+  if (ax !== bx && ay !== by) return crossOk(s, ax, ay, bx, ay) && crossOk(s, bx, ay, bx, by) && crossOk(s, ax, ay, ax, by) && crossOk(s, ax, by, bx, by);
+  const a = tileOf(ax, ay);
+  const b = tileOf(bx, by);
+  return (a.x === b.x && a.y === b.y) || passable(s, a.x, a.y, b.x, b.y);
 }
 
 /** Cell -> the other smith touching it. */
@@ -158,6 +176,7 @@ function findPath(s: GameState, me: Worker, from: P, to: P, mode: 'hard' | 'soft
       if (closed.has(nk)) continue;
       if (!floorCell(nx, ny, bodies) && nk !== goal) continue;
       if (d.x !== 0 && d.y !== 0 && (!floorCell(cur.x + d.x, cur.y, bodies) || !floorCell(cur.x, cur.y + d.y, bodies))) continue;
+      if (!crossOk(s, cur.x, cur.y, nx, ny)) continue;
       let cost = d.x !== 0 && d.y !== 0 ? Math.SQRT2 : 1;
       if (mode !== 'none' && others.has(nk)) {
         if (mode === 'hard' && nk !== goal) continue;
@@ -239,7 +258,7 @@ function retreatPath(s: GameState, w: Worker, avoid: Set<string>): P[] | null {
     for (const d of DIRS.slice(0, 4)) {
       const n = { x: p.x + d.x, y: p.y + d.y };
       const nk = key(n.x, n.y);
-      if (prev.has(nk) || !floorCell(n.x, n.y, bodies) || others.has(nk)) continue;
+      if (prev.has(nk) || !floorCell(n.x, n.y, bodies) || others.has(nk) || !crossOk(s, p.x, p.y, n.x, n.y)) continue;
       prev.set(nk, pk);
       queue.push(n);
     }
@@ -382,6 +401,8 @@ export function walkTo(s: GameState, w: Worker, to: P, dt: number): boolean {
       // walled in by equipment: walk straight, as before
       const dx = Math.sign(gc.x - cur.x);
       const dy = Math.sign(gc.y - cur.y);
+      // but never through a wall: with no way round, he waits
+      if (!crossOk(s, cur.x, cur.y, cur.x + dx, cur.y + dy)) return false;
       w.path = [toTile({ x: cur.x + dx, y: cur.y + dy })];
     }
     next = w.path[0];
@@ -439,12 +460,12 @@ export function idleSpot(s: GameState, w: Worker, home: Station | undefined, sta
     }
   }
   // breadth-first from the storage
-  const p = nearestCell(origin, ok);
+  const p = nearestCell(s, origin, ok);
   return p ? (w.idleAt = toTile(p)) : null;
 }
 
 /** Breadth-first over the room's cells from `start` to the first one that is `ok`. */
-function nearestCell(start: P, ok: (x: number, y: number) => boolean): P | null {
+function nearestCell(s: GameState, start: P, ok: (x: number, y: number) => boolean): P | null {
   const seen = new Set([key(start.x, start.y)]);
   const queue: P[] = [start];
   while (queue.length) {
@@ -453,7 +474,7 @@ function nearestCell(start: P, ok: (x: number, y: number) => boolean): P | null 
     for (const d of DIRS.slice(0, 4)) {
       const n = { x: p.x + d.x, y: p.y + d.y };
       const k = key(n.x, n.y);
-      if (seen.has(k) || n.x < 0 || n.x >= 2 * GRID_W || n.y < 2 || n.y >= 2 * GRID_H) continue;
+      if (seen.has(k) || n.x < 0 || n.x >= 2 * GRID_W || n.y < 2 || n.y >= 2 * GRID_H || !crossOk(s, p.x, p.y, n.x, n.y)) continue;
       seen.add(k);
       queue.push(n);
     }
@@ -467,7 +488,7 @@ export function freeTile(s: GameState, near: P): P {
   const taken = new Set(s.workers.flatMap((o) => touched(o)));
   const c = toCell(near);
   const start = { x: Math.floor(c.x + EPS), y: Math.floor(c.y + EPS) };
-  const p = nearestCell(start, (x, y) => floorCell(x, y, bodies) && !taken.has(key(x, y)));
+  const p = nearestCell(s, start, (x, y) => floorCell(x, y, bodies) && !taken.has(key(x, y)));
   return toTile(p ?? start);
 }
 

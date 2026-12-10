@@ -12,6 +12,7 @@ import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
 import { soonThumb, stationThumb } from '../stationThumbs';
 import type { SoonRest } from '../../scene3d/restModels';
+import { SideTabs, WallsTab, type Side } from './WallsTab';
 
 /** Tab «Работники»: where workers rest and what they eat; the greyed ones come later. */
 const REST_GROUPS: { name: string; kinds: Entry['kind'][]; soon: { id: SoonRest; name: string }[] }[] = [
@@ -92,7 +93,26 @@ function tipAt(el: HTMLElement, t: Omit<Tip, 'top' | 'right'>): Tip {
   return { ...t, top: tile.top, right: window.innerWidth - panel.left + 8 };
 }
 
+let lastSide: Side = 'equip';
+
+/** The window: red side tabs on its left switch between equipment and «Строительство» (walls). */
 export function BuildTab({ s }: { s: GameState }) {
+  const [side, setSideState] = useState<Side>(lastSide);
+  const setSide = (x: Side) => {
+    lastSide = x;
+    setSideState(x);
+    // what was being placed belongs to the other side
+    if (getMode()) setMode(null);
+  };
+  return (
+    <>
+      <SideTabs side={side} onSide={setSide} />
+      {side === 'equip' ? <EquipShop s={s} /> : <WallsTab s={s} />}
+    </>
+  );
+}
+
+function EquipShop({ s }: { s: GameState }) {
   const [tab, setTabState] = useState<Tab>(lastTab);
   const [hover, setHover] = useState<Tip | null>(null);
   const [removing, setRemoving] = useState(false);
