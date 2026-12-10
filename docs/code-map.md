@@ -6,6 +6,7 @@ Every file with what it holds. CLAUDE.md has the short version; update both when
 src/main.tsx              entry: mounts React, wires game events to sound
 src/game/                 game rules, pure TS, no rendering (tests drive it directly)
   tree.ts                 «Дерево мастерства» data: TREE nodes (kind base/recipe/upgrade/soon, x/y from the centre, tier, after), goals (goalAt)
+  treeFurnaces.ts         furnace line of the tree (FURNACE_NODES, all «скоро»): smelter to blast furnace
   process.ts              real-life process of each product («Техпроцесс» card), with notes where the game simplifies
   data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
   state/                  the game state and every rule that changes it; import from '../game/state'
@@ -78,6 +79,7 @@ src/ui/                   React
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
   treeArt.ts              «Дерево мастерства» pictures: nodeArt (small, on the node), nodeShot (big, info card; stationShot/smithFull renders or pixel icons)
+  furnaceIcons.ts         pixel icons of the furnace line: FURNACE, SHAFT, BLAST, WATERWHEEL
   helperIcons.ts          pixel icons of a helper's chores (CHORE_ICONS)
   workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty), WORK_ICONS (work kinds), PICK_ICONS («Порядок создания»)
 src/audio/sound.ts        synthesized sounds, mute flag

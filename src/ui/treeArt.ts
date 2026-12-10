@@ -4,6 +4,7 @@
 
 import type { ItemId, StationKind } from '../game/data';
 import { SHIRT_HELPER, SHIRT_PLAYER } from '../scene3d/palette';
+import { BLAST, FURNACE, SHAFT, WATERWHEEL } from './furnaceIcons';
 import { MATERIAL_ICONS } from './materialIcons';
 import { ITEM_ICONS, PORTRAITS } from './orderArt';
 import type { Icon } from './PixelIcon';
@@ -136,6 +137,19 @@ const PICS: Record<string, Pic> = {
   helpers: { smith: SHIRT_HELPER },
   miner: { icon: PICK },
   lumber: { icon: MATERIAL_ICONS.wood },
+  // the furnace line (game/treeFurnaces.ts)
+  lining: { station: 'smelter' },
+  bloomery: { icon: FURNACE },
+  slag: { icon: FURNACE },
+  treadle: { station: 'smelter', bellows: true },
+  waterwheel: { icon: WATERWHEEL },
+  catalan: { icon: FURNACE },
+  stuckofen: { icon: SHAFT },
+  blauofen: { icon: SHAFT },
+  blast: { icon: BLAST },
+  finery: { icon: ingot('#6f7377', '#9aa0a5', '#44484c') },
+  hotblast: { icon: BLAST },
+  coke: { icon: MATERIAL_ICONS.coal },
 };
 
 const FALLBACK: Icon = TOP_ICONS.idea;
