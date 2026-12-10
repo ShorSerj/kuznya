@@ -256,6 +256,14 @@ export function giveBench(s: GameState) {
 
 /** Old saves that smelted in the forge: a smelter beside the first forge (or as near as fits), free. */
 export function giveSmelter(s: GameState) {
+  // a smelter from when it took one tile, now 2x2: where it no longer fits, it moves to the nearest place that does
+  for (const st of s.stations.filter((x) => x.kind === 'smelter')) {
+    if (canPlace(s, 'smelter', st.x, st.y, st.uid, st.rot)) continue;
+    s.stations = s.stations.filter((x) => x !== st);
+    const spot = nearestFree(s, st.x, st.y, 'smelter');
+    if (spot) s.stations.push({ ...st, x: spot.x, y: spot.y, rot: undefined });
+    else s.coins += STATION_DEFS.smelter.cost;
+  }
   if (!s.unlocked.includes('copper_ingot') || s.stations.some((st) => st.kind === 'smelter')) return;
   const forge = s.stations.find((st) => st.kind === 'forge');
   const spot = nearestFree(s, forge ? forge.x + 2 : 0, forge?.y ?? 2, 'smelter');

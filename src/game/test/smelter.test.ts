@@ -75,4 +75,14 @@ describe('smelter', () => {
     // a smithy that never learned smelting gets none
     expect(reload(freshGame()).stations.some((x) => x.kind === 'smelter')).toBe(false);
   });
+
+  it('a one-tile smelter from an old save that no longer fits moves', () => {
+    const old = newGame();
+    const st = old.stations.find((x) => x.kind === 'smelter')!;
+    st.x = 5; // as a 2x2 it would cover the anvil at (6, 3)
+    st.y = 2;
+    const s = reload(old);
+    const moved = s.stations.find((x) => x.kind === 'smelter')!;
+    expect(canPlace(s, 'smelter', moved.x, moved.y, moved.uid)).toBe(true);
+  });
 });
