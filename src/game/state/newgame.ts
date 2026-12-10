@@ -13,12 +13,13 @@ export function defaultStations(): Station[] {
   return DEFAULT_LAYOUT.map((p, i) => ({ uid: -(i + 1), ...p }));
 }
 
-export function newGame(rng: Rng = Math.random): GameState {
+export function newGame(rng: Rng = Math.random, mode: 'test' | 'normal' = 'normal'): GameState {
   const stations = defaultStations();
   const s: GameState = {
     version: 1,
     time: 0,
     coins: 60,
+    mode,
     knowledge: 0,
     inv: { copper_ingot: 4, wood: 2 },
     unlocked: RECIPES.filter((r) => r.unlockCost === 0 && !r.blueprint).map((r) => r.id),

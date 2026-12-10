@@ -1,11 +1,12 @@
 # Helpers («Помощники»)
 
-Playtest flag `data.ts` TEST_COINS = 100000: `store.ts` tops coins up to it on every load/new game (0 = off, delete when testing ends).
+## Режимы игры
+Settings → «Заново: тестовый режим» / «Заново: обычная игра» start a new game with `s.mode` = `test` or `normal` (`newGame(rng, mode)`, saved; old saves get `test`). In test mode `store.ts` `playtest()` on every load/new game: opens the tree and helpers (`openTree`), tops up coins, ideas and blueprint points to `TEST_MODE_TOPUP` (`data.ts`). Normal mode: real balance (60 coins). `MINIGAMES` is a separate global flag.
 
 Helper role, chores (restock, items, smelt), trips, chores window. Order handover: `orders.md`.
 
 Helpers («Помощники», `state/helpers.ts`, Ser's sample text): the tree node is the upgrade `helpers` (coins; for Ser's
-playtest `data.ts` HELPERS_OPEN = true makes `store.ts` learn it for free in every game via `openHelpers`); then «Нанять» →
+in test mode `store.ts` learns it for free via `openHelpers`); then «Нанять» →
 «Помощник» opens `HireWindow` with `role="helper"` (`GameState.helperCandidates`, `candidatesOf`; `MAX_HELPERS` apart from the
 `MAX_WORKERS` smiths, both need seats). `Worker.role` 'helper' (missing = smith), stats speed + `bag` («Размер сумки», units a trip,
 `bagSize`; `ROLE_STATS` per role drives cards, info rows, level-ups, `fairWage` via `statValue` from `HELPER_WAGE`), helper traits only

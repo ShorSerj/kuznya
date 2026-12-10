@@ -172,6 +172,8 @@ export interface GameState {
   time: number;
   coins: number;
   knowledge: number;
+  /** Chosen at a new game: 'test' = everything open and rich (store.ts), 'normal' = real balance. */
+  mode: 'test' | 'normal';
   /**
    * Materials in the storages. Key = item id, or `${itemId}@${quality}` for items with quality.
    * Finished goods are not here: they lie in chests (Station.goods); stock() merges both.

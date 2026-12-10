@@ -20,7 +20,7 @@ Start cheap: CLAUDE.md is already in context. Do not list or read whole dirs.
 
 ## Check
 - `npx vitest run src/game/test/<area>.test.ts` while iterating, then `npm test` and `npx tsc -b` once. `npm run build` is what CI runs.
-- Playtest flags in `src/game/data.ts`: `TEST_COINS` (tops coins up) and `HELPERS_OPEN` (helpers learned at once); they apply in `store.ts`. Remember they are on when you look in the browser (set them off only if the change depends on the real economy).
+- Game mode `s.mode` (`test` | `normal`, chosen in settings → «Заново»): test mode opens everything and tops up coins/ideas (`TEST_MODE_TOPUP` in `data.ts`, applied in `store.ts`). Old saves are test mode. Use «Заново: обычная игра» if the change depends on the real economy.
 - Visual change: one screenshot is enough (Playwright is preinstalled; `npm run dev`, load the page, open the relevant window, one shot at deviceScaleFactor 1). Skip it for pure rules changes.
 
 ## Docs (same PR)

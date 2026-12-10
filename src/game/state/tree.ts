@@ -91,7 +91,7 @@ function advanceGoal(s: GameState, n: number) {
   s.goal = { i: s.goal.i + 1, n: 0 };
 }
 
-/** Playtest (TREE_OPEN): every implemented node (recipes, upgrades) learned for free; «скоро» nodes stay grey. */
+/** Test mode (s.mode): every implemented node (recipes, upgrades) learned for free; «скоро» nodes stay grey. */
 export function openTree(s: GameState, rng: Rng = Math.random) {
   for (const n of TREE) {
     if (n.kind === 'recipe' && !s.unlocked.includes(n.recipe!)) {

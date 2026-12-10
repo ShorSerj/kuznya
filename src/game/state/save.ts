@@ -49,6 +49,8 @@ export function load(): GameState {
           o.delivered ??= 0;
           o.ideas ??= 0;
         }
+        // saves from before the two modes: the test mode they were played in
+        s.mode ??= 'test';
         s.blueprintLevel ??= {};
         // saves from before «Новый чертёж»: the start point plus one for every skill already learned
         s.bpPoints ??= BP_POINTS_START + BP_POINTS_PER_SKILL * (s.upgrades.length + s.unlocked.filter((id) => RECIPE_BY_ID[id]?.unlockCost > 0).length);

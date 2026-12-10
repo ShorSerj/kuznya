@@ -655,14 +655,10 @@ export const MAX_ENGINEERS = 3;
 export const ENGINEER_WAGE = 4;
 /** Each point of «Сотрудничество» adds this share to the ideas when there are other engineers. */
 export const COOP_PER_POINT = 0.1;
-/** Ser's playtest: «Помощники» comes learned in every game (store.ts). Set to false to make it a tree node to buy again. */
-export const HELPERS_OPEN = true;
-/** Ser's playtest: every implemented «Дерево мастерства» node comes learned in every game, old saves too (store.ts openTree). Set to false to learn them for ideas/coins again. */
-export const TREE_OPEN = true;
 /** Forging mini-games. false (Ser, for now): every forging step is automatic and the «Вручную» button is hidden; the mini-game code stays. */
 export const MINIGAMES = false;
-/** Ser's playtest: coins topped up to this amount on every load/new game (store.ts); 0 = off. Remove when testing is done. */
-export const TEST_COINS = 100000;
+/** «Тестовый режим» (chosen at a new game, kept in the save): everything learned, and these amounts topped up on every load. */
+export const TEST_MODE_TOPUP = { coins: 100000, knowledge: 1000, bpPoints: 50 };
 /** A helper's wage at the baseline (stats 2, level 1). */
 export const HELPER_WAGE = 3;
 /** Smith stats run 1..STAT_MAX; STAT_BASE is the one step times are written for. */
