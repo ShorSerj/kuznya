@@ -16,3 +16,7 @@ onto the seat). Hiring needs a free seat (`hiring.ts` noSeatForHire, Ser: «Ку
 cannot be taken down. Comfort (`restComfort`: best seat + food, up to `COMFORT_MAX`) adds `MOOD_PER_COMFORT` per point to
 `moodTarget`; fewer seats than workers costs `MOOD_NO_SEAT`. New games have one bench (`DEFAULT_LAYOUT`, left wall);
 `load()` gives old saves benches with a seat for everyone (`giveBench`).
+
+## Why he sits («Сейчас: …»)
+
+A resting worker's activity line says why he has no job (`activity.ts` restReason): the day is over, the queue is empty, queued jobs wait for materials (names what is short, e.g. coal for smelting), or the rest is not his kind of work (a helper smelts, or his work rules). Tests: `test/workday.test.ts`.

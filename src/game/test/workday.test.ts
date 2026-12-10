@@ -4,7 +4,7 @@ import { makeWorker } from '../state/newgame';
 import {
   activity, build, canPlace, enqueue, newGame as freshGame, load, tick, stock, removeBlocker, hireCandidate, hireBlocker, moodTarget, startNextDay, nextDayBlocker, jobStarted, offDuty, seatCount, restComfort, restMood, noSeatForHire, type GameState,
 } from '../state';
-import { rng, newGame, runUntil } from './setup';
+import { rng, newGame, run, runUntil } from './setup';
 
 describe('working day and rest', () => {
   const freeSpot = (s: GameState, kind: Parameters<typeof canPlace>[1]) =>
@@ -33,7 +33,7 @@ describe('working day and rest', () => {
     expect(s.jobs).toHaveLength(1);
     expect(s.jobs[0].workerId).toBeNull();
     expect(smith.seat).not.toBeNull();
-    expect(activity(s, smith)).toBe('отдыхает на скамье');
+    expect(activity(s, smith)).toBe('отдыхает на скамье (рабочий день окончен)');
     s.coins = 50;
     expect(startNextDay(s, rng)).toBe(true);
     expect(s.dayOver).toBe(false);
@@ -119,5 +119,20 @@ describe('working day and rest', () => {
     const s = load();
     expect(s.dayOver).toBe(false);
     expect(seatCount(s)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('why a worker sits', () => {
+  it('the activity line says: no coal, empty queue, day over', () => {
+    const s = newGame();
+    const w = s.workers[0];
+    runUntil(s, () => w.state === 'resting', 20);
+    expect(activity(s, w)).toMatch(/нет задач в очереди/);
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    s.inv.coal = 0; // the coal went elsewhere after queueing
+    run(s, 2);
+    expect(activity(s, w)).toMatch(/не хватает: уголь/);
+    s.dayOver = true;
+    expect(activity(s, w)).toMatch(/день окончен/);
   });
 });
