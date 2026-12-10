@@ -5,13 +5,14 @@ import { shirtFor } from './palette';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { GRID_H, GRID_W } from '../game/data';
+import { GRID_H, GRID_W, isLightKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
 import { type Station } from '../game/state';
 import { advance, getMode, getSelected, getState, isPaused } from '../game/store';
 import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
 import { Effects3D } from './fx3d';
+import { LIGHT_LOOK } from './lightModels';
 import { roomModel } from './room';
 import { Smith3D, stationCentre, stationOf } from './smith3d';
 import { syncStations, type View } from './stations3d';
@@ -72,7 +73,8 @@ export function createScene3D(host: HTMLElement) {
 
   const room = roomModel(GRID_W, GRID_H);
   scene.add(room.group);
-  scene.add(new THREE.HemisphereLight('#8c9aa6', '#3a2a1c', 1.3));
+  // brighter fill than a real smithy would have: the room must read before any lamp is bought
+  scene.add(new THREE.HemisphereLight('#a3abb2', '#5a4430', 2.6));
   // cold daylight through the window in the back wall
   const sun = new THREE.DirectionalLight('#b4c4d0', 2.6);
   sun.position.set(room.window.x + 2, 9, -4);
@@ -141,6 +143,12 @@ export function createScene3D(host: HTMLElement) {
       } else if (st.kind === 'anvil') {
         v.light!.intensity = on ? 2.5 * flicker : 0;
         if (v.piece) v.piece.visible = on;
+      } else if (isLightKind(st.kind)) {
+        // each flame on its own beat, so a row of lamps does not pulse together
+        const look = LIGHT_LOOK[st.kind];
+        const t = s.time + st.uid * 1.7;
+        const f = 1 - look.flicker + look.flicker * (0.6 * Math.sin(t * 9.1) + 0.4 * Math.sin(t * 23.7));
+        v.light!.intensity = look.power * f;
       } else if (st.kind === 'barrel' && on) {
         // steam off the hot blade
         v.smokeT -= dt;
