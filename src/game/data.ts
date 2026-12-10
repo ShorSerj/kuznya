@@ -689,11 +689,11 @@ export const MASTERY_SKILL_GAP = 2;
 
 // Orders: customers offer, the player takes or turns them down.
 /** Seconds between customers. */
-export const ORDER_EVERY = 25 * DAY_SCALE;
+export const ORDER_EVERY = 12 * DAY_SCALE;
 /** How long a customer waits for an answer to an offer. */
 export const OFFER_TTL = 60 * DAY_SCALE;
 /** Unanswered offers at once; no new customers beyond this. */
-export const MAX_OFFERS = 3;
+export const MAX_OFFERS = 4;
 /** Taken orders at once. */
 export const MAX_TAKEN_ORDERS = 5;
 /** Order size at game start (pieces), min and max. */
