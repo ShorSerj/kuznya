@@ -5,10 +5,12 @@ import { ITEMS, RECIPE_BY_ID, UPGRADES, QUALITY_NAMES, type ItemId } from '../da
 import { emit } from '../events';
 import { NODE_BY_ID, TREE, goalAt, type TreeNode } from '../tree';
 import { buyUpgrade, unlock } from './actions';
+import { openHelpers } from './helpers';
+import { giveSmelter } from './layout';
 import { log } from './inventory';
 import { ideasWord } from './jobs';
 import { canUnlock } from './rules';
-import type { GameState } from './types';
+import type { GameState, Rng } from './types';
 
 export type NodeState = 'learned' | 'open' | 'locked' | 'soon';
 
@@ -87,4 +89,15 @@ function advanceGoal(s: GameState, n: number) {
   log(s, `Цель достигнута: +${g.ideas} ${ideasWord(g.ideas)}.`);
   emit({ type: 'unlock' });
   s.goal = { i: s.goal.i + 1, n: 0 };
+}
+
+/** Playtest (TREE_OPEN): every implemented node (recipes, upgrades) learned for free; «скоро» nodes stay grey. */
+export function openTree(s: GameState, rng: Rng = Math.random) {
+  for (const n of TREE) {
+    if (n.kind === 'recipe' && !s.unlocked.includes(n.recipe!)) s.unlocked.push(n.recipe!);
+    if (n.kind === 'upgrade' && !s.upgrades.includes(n.upgrade!)) s.upgrades.push(n.upgrade!);
+  }
+  giveSmelter(s);
+  openHelpers(s, rng);
+  return s;
 }

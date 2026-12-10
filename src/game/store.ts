@@ -2,13 +2,15 @@
 // React re-renders at most a few times a second via useGame().
 
 import { useSyncExternalStore } from 'react';
-import { HELPERS_OPEN, TEST_COINS, type ItemId, type StationKind, type WallKind, type FloorKind } from './data';
-import { load, openHelpers, save, tick, type GameState, type Rot } from './state';
+import { HELPERS_OPEN, TEST_COINS, TREE_OPEN, type ItemId, type StationKind, type WallKind, type FloorKind } from './data';
+import { load, openHelpers, openTree, save, tick, type GameState, type Rot } from './state';
 
 // playtest: helpers come learned (data.ts HELPERS_OPEN)
+// playtest: every implemented tree node learned (data.ts TREE_OPEN)
 // playtest: coins topped up (data.ts TEST_COINS)
 function playtest(s: GameState) {
   if (TEST_COINS > 0 && s.coins < TEST_COINS) s.coins = TEST_COINS;
+  if (TREE_OPEN) openTree(s);
   return HELPERS_OPEN ? openHelpers(s) : s;
 }
 let state: GameState = playtest(load());
