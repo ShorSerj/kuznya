@@ -92,6 +92,29 @@ describe('workshop layout and bookings', () => {
     expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
   });
 
+  it('a smith fetching materials holds no station, so another smith can take the free anvil', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    expect(build(s, 'anvil', 2, 5)).toBe(true);
+    const [player, appr] = s.workers;
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 4;
+    enqueue(s, 'nails', false, player.id);
+    enqueue(s, 'nails', false, appr.id);
+    run(s, 0.2);
+    // the helper who was bringing the materials is gone: both smiths walk to the stores themselves
+    for (const j of s.jobs) {
+      j.phase = 'fetch';
+      j.porter = 999;
+      j.stationUid = s.stations.find((x) => x.kind === 'anvil')!.uid;
+    }
+    run(s, 0.3);
+    expect(s.jobs.every((j) => j.stationUid === null || j.phase !== 'fetch')).toBe(true);
+    expect(runUntil(s, () => player.state === 'working' && appr.state === 'working', 30)).toBe(true);
+    expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
+  });
+
   it('checks placement: no overlap, room in front, inside the walls', () => {
     const s = newGame();
     s.coins = 1000;
