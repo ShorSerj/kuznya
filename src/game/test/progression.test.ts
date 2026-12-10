@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIR_COOL, RECIPES, RECIPE_BY_ID } from '../data';
+import { AIR_COOL, OFFER_TTL, ORDER_EVERY, URGENT_TTL, RECIPES, RECIPE_BY_ID } from '../data';
 import { PROCESS } from '../process';
 import { NODE_BY_ID, TREE, goalAt } from '../tree';
 import { goalOrder, goalPiece } from '../state/tree';
@@ -179,7 +179,7 @@ describe('economy', () => {
     s.inv['nails@3'] = 10;
     // rng 0.5: regular order; 0.1: urgent
     tick(s, 8, () => 0.5);
-    tick(s, 25, () => 0.1);
+    tick(s, ORDER_EVERY, () => 0.1);
     const [plain, urgent] = s.orders;
     expect(plain.accepted).toBe(false);
     expect(plain.urgent).toBe(false);
@@ -189,8 +189,8 @@ describe('economy', () => {
     expect(acceptOrder(s, plain.id)).toBe(true);
     expect(plain.expiresAt).toBeNull();
     expect(acceptOrder(s, urgent.id)).toBe(true);
-    expect(urgent.expiresAt).toBe(s.time + 150);
-    tick(s, 151, () => 0.99); // the urgent one misses its deadline, the regular one waits
+    expect(urgent.expiresAt).toBe(s.time + URGENT_TTL);
+    tick(s, URGENT_TTL + 1, () => 0.99); // the urgent one misses its deadline, the regular one waits
     expect(s.orders.some((o) => o.id === urgent.id)).toBe(false);
     expect(s.orders.some((o) => o.id === plain.id)).toBe(true);
   });
@@ -205,7 +205,7 @@ describe('economy', () => {
     tick(s, 0.1, rng);
     expect(s.orders).toHaveLength(1);
     const waiting = s.orders[0].id;
-    tick(s, 61, rng);
+    tick(s, OFFER_TTL + 1, rng);
     expect(s.orders.some((x) => x.id === waiting)).toBe(false);
   });
 
