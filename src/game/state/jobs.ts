@@ -17,7 +17,8 @@ import { byPreference, takesJob } from './work';
 import { jobStarted, putJobBack, rest } from './workday';
 import { anyHelperDoes, callPorter, doesChore, helperTrip, isSmelting } from './helpers';
 import { hasWindow, leaveAtWindow, orderTakes, showcases, smithCarry, viaShowcase } from './showcase';
-import { isHelper } from './workers';
+import { coopBonus, isEngineer, isHelper, isSmith } from './workers';
+import { enqueue } from './actions';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (w.state === 'minigame') return;
@@ -31,18 +32,22 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   // a helper's trips (bringing materials, carrying pieces to the chests) come before smelting
   if (!job && isHelper(w) && helperTrip(s, w, dt)) return;
   // without helpers, a free smith carries what the orders wait for from the chests to the pickup window
-  if (!job && !isHelper(w) && smithCarry(s, w, dt)) return;
+  if (!job && isSmith(w) && smithCarry(s, w, dt)) return;
   if (!job) {
     // own queue first, then the shared one: only the kind of work he takes, in the order he prefers
     // a job whose materials are not in the store yet is skipped for now
     const ready = (j: Job) => j.workerId === null && hasInputs(s, RECIPE_BY_ID[j.recipeId]);
     // smelting is the helpers' work once one of them does it; a helper does nothing else
-    const leaveSmelting = !isHelper(w) && anyHelperDoes(s, 'smelt');
+    const leaveSmelting = isSmith(w) && anyHelperDoes(s, 'smelt');
     const fits = (j: Job) => {
       const smelt = isSmelting(RECIPE_BY_ID[j.recipeId]);
       if (isHelper(w)) return smelt && doesChore(w, 'smelt');
+      // an engineer only draws
+      if (isEngineer(w)) return false;
       return !(smelt && leaveSmelting) && takesJob(w, j);
     };
+    // an engineer always has a blueprint of his own to draw (nothing is spent on it), while there is a table
+    if (isEngineer(w) && !s.dayOver && !s.jobs.some((j) => j.assignee === w.id)) enqueue(s, 'blueprint', false, w.id);
     job = s.dayOver
       ? undefined
       : (s.jobs.find((j) => ready(j) && j.assignee === w.id) ??
@@ -283,7 +288,7 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station
   w.jobId = null;
   w.state = 'idle';
   if (r.output === null) {
-    const n = r.ideas ?? 0;
+    const n = ideasFor(s, w, r.ideas ?? 0);
     s.knowledge += n;
     log(s, `${w.name}: готов ${r.name.toLowerCase()}, +${n} ${ideasWord(n)}.`);
     gainXp(s, w, 5);
@@ -316,6 +321,15 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station
     log(s, `Первое изделие «${r.name}»: +2 идеи.`);
   }
   gainXp(s, w, 5 + 10 * r.level);
+}
+
+/** Ideas a finished blueprint pays: an engineer's cooperation bonus (a fraction) is paid out when it adds up to a whole idea. */
+function ideasFor(s: GameState, w: Worker, base: number) {
+  if (!isEngineer(w)) return base;
+  const part = (w.ideaPart ?? 0) + base * (1 + coopBonus(s.workers, w));
+  const whole = Math.floor(part + 1e-9);
+  w.ideaPart = part - whole;
+  return whole;
 }
 
 /** «идея», «идеи», «идей» for a count. */

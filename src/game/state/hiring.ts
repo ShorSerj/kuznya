@@ -3,13 +3,13 @@
 // (paid), which brings a new three.
 
 import { seatCount } from './workday';
-import { HIRE_REFRESH_COST, HIRE_SLOTS, MAX_HELPERS, MAX_WORKERS } from '../data';
+import { HIRE_REFRESH_COST, HIRE_SLOTS, MAX_ENGINEERS, MAX_HELPERS, MAX_WORKERS } from '../data';
 import { freeTile } from '../movement';
 import { log } from './inventory';
 import { makeWorker } from './newgame';
 import { fairWage, statValue } from './mood';
-import { helpers, smiths } from './workers';
-import { HELPER_TRAITS, TRAITS, TRAIT_IDS, type TraitId } from './traits';
+import { engineers, helpers, smiths } from './workers';
+import { ENGINEER_TRAITS, HELPER_TRAITS, TRAITS, TRAIT_IDS, type TraitId } from './traits';
 import type { Candidate, GameState, Rng, Role } from './types';
 
 const NAMES = [
@@ -21,16 +21,21 @@ const pick = <T>(list: T[], rng: Rng) => list[Math.floor(rng() * list.length)];
 
 /** A new person asking for work; his name differs from everyone's here and in the other slots. */
 export function rollCandidate(s: GameState, rng: Rng, role: Role = 'smith'): Candidate {
-  const taken = new Set([...s.workers, ...(s.candidates ?? []), ...(s.helperCandidates ?? [])].map((w) => w?.name));
+  const taken = new Set([...s.workers, ...(s.candidates ?? []), ...(s.helperCandidates ?? []), ...(s.engineerCandidates ?? [])].map((w) => w?.name));
   const names = NAMES.filter((n) => !taken.has(n));
   const name = pick(names.length ? names : NAMES, rng);
   const stat = () => 1 + Math.floor(rng() * 3);
   const helper = role === 'helper';
-  const stats = helper ? { speed: stat(), smithing: 0, carpentry: 0, bag: stat() } : { speed: stat(), smithing: stat(), carpentry: stat() };
+  const engineer = role === 'engineer';
+  const stats = helper
+    ? { speed: stat(), smithing: 0, carpentry: 0, bag: stat() }
+    : engineer
+      ? { speed: stat(), smithing: 0, carpentry: 0, research: stat(), coop: stat() }
+      : { speed: stat(), smithing: stat(), carpentry: stat() };
   const level = rng() < 0.25 ? 2 : 1;
   const traits: TraitId[] = [];
   const n = rng() < 0.5 ? 1 : 2;
-  const pool = helper ? HELPER_TRAITS : TRAIT_IDS;
+  const pool = helper ? HELPER_TRAITS : engineer ? ENGINEER_TRAITS : TRAIT_IDS;
   while (traits.length < n) {
     const free = pool.filter((t) => !traits.includes(t) && !traits.some((x) => TRAITS[x].not === t));
     traits.push(pick(free, rng));
@@ -39,19 +44,20 @@ export function rollCandidate(s: GameState, rng: Rng, role: Role = 'smith'): Can
   const value = statValue({ stats, role }) + (level - 1) * 2;
   const wage = fairWage({ stats, level, traits, role });
   const mood = traits.reduce((a, t) => a + (TRAITS[t].good ? 10 : -10), 0);
-  const price = helper ? Math.max(30, 50 + 15 * value + mood) : Math.max(50, 80 + 20 * value + mood);
-  return helper ? { name, role, level, stats, traits, wage, price } : { name, level, stats, traits, wage, price };
+  const price = helper ? Math.max(30, 50 + 15 * value + mood) : engineer ? Math.max(60, 90 + 20 * value + mood) : Math.max(50, 80 + 20 * value + mood);
+  return helper || engineer ? { name, role, level, stats, traits, wage, price } : { name, level, stats, traits, wage, price };
 }
 
 /** The three slots of a role. */
 export function candidatesOf(s: GameState, role: Role = 'smith') {
   if (role === 'helper') return (s.helperCandidates ??= []);
+  if (role === 'engineer') return (s.engineerCandidates ??= []);
   return (s.candidates ??= []);
 }
 
 /** Fill every empty slot (a new day); helpers ask only once «Помощники» is learned. */
 export function fillCandidates(s: GameState, rng: Rng) {
-  const roles: Role[] = s.upgrades.includes('helpers') ? ['smith', 'helper'] : ['smith'];
+  const roles: Role[] = s.upgrades.includes('helpers') ? ['smith', 'helper', 'engineer'] : ['smith', 'engineer'];
   for (const role of roles) {
     const list = candidatesOf(s, role);
     for (let i = 0; i < HIRE_SLOTS; i++) if (!list[i]) list[i] = rollCandidate(s, rng, role);
@@ -71,11 +77,14 @@ export function refreshCandidates(s: GameState, rng: Rng = Math.random, role: Ro
 
 /** No more room for this role: smiths and helpers are counted apart. */
 export function roleFull(s: GameState, role: Role = 'smith') {
+  if (role === 'engineer') return engineers(s.workers).length >= MAX_ENGINEERS;
   return role === 'helper' ? helpers(s.workers).length >= MAX_HELPERS : smiths(s.workers).length >= MAX_WORKERS;
 }
 
 export const fullText = (role: Role = 'smith') =>
-  role === 'helper' ? `В кузне уже ${MAX_HELPERS} помощника: больше не нужно.` : `В кузне уже ${MAX_WORKERS} кузнеца: больше места нет.`;
+  role === 'engineer'
+    ? `В кузне уже ${MAX_ENGINEERS} инженера: больше не нужно.`
+    : role === 'helper' ? `В кузне уже ${MAX_HELPERS} помощника: больше не нужно.` : `В кузне уже ${MAX_WORKERS} кузнеца: больше места нет.`;
 
 /** Why a candidate cannot be hired now, or null. */
 export function hireBlocker(s: GameState, slot: number, role: Role = 'smith') {
@@ -102,6 +111,6 @@ export function hireCandidate(s: GameState, slot: number, role: Role = 'smith') 
   Object.assign(w, freeTile(s, w));
   s.workers.push(w);
   list[slot] = null;
-  log(s, `${c.name} теперь работает в кузне${role === 'helper' ? ' помощником' : ''}.`);
+  log(s, `${c.name} теперь работает в кузне${role === 'helper' ? ' помощником' : role === 'engineer' ? ' инженером' : ''}.`);
   return true;
 }

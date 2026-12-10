@@ -18,7 +18,7 @@ export interface Person {
   role?: Role;
 }
 
-/** The pips a card shows: a smith's three stats, a helper's two. */
+/** The pips a card shows: a smith's three stats, a helper's two, an engineer's three. */
 export const statsOf = (p: Person) => ROLE_STATS[roleOf(p)];
 
 /** Head and shoulders, in his shirt (a helper in his cap). */

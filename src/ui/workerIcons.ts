@@ -74,6 +74,38 @@ export const STAT_ICONS: Record<StatId, Icon> = {
       '..oooooo..',
     ],
   },
+  // a light bulb: ideas per day
+  research: {
+    pal: { o: '#2e241b' },
+    rows: [
+      '...oooo...',
+      '..o....o..',
+      '.o......o.',
+      '.o......o.',
+      '.o......o.',
+      '..o....o..',
+      '...o..o...',
+      '...oooo...',
+      '...o..o...',
+      '....oo....',
+    ],
+  },
+  // a handshake: cooperation
+  coop: {
+    pal: { o: '#2e241b' },
+    rows: [
+      '..........',
+      'oo......oo',
+      'ooo.oooooo',
+      'oooooooooo',
+      '.oooooooo.',
+      '..oooooo..',
+      '...oooo...',
+      '....oo....',
+      '..........',
+      '..........',
+    ],
+  },
   // a handsaw
   carpentry: {
     pal: { o: '#2e241b' },
@@ -98,14 +130,35 @@ export const STAT_NAMES: Record<StatId, string> = {
   smithing: 'Кузнечное дело: горн и наковальня',
   carpentry: 'Столярное дело: верстак',
   bag: 'Размер сумки: сколько уносит за ходку',
+  research: 'Исследование: сколько идей в день он создаёт за чертёжным столом',
+  coop: 'Сотрудничество: бонус к идеям, пока работают другие инженеры',
 };
 
 /** Specialties: the smith and the helper; each gets a badge in the card's top right corner. */
-export type Specialty = 'smith' | 'helper';
+export type Specialty = 'smith' | 'helper' | 'engineer';
 
 const SACK = { s: '#a08660', k: '#6e5a3c' };
 
 export const SPECIALTIES: Record<Specialty, { name: string; icon: Icon }> = {
+  // a light bulb
+  engineer: {
+    name: 'Инженер',
+    icon: {
+      pal: { o: O, y: '#f2d35a', h: '#fff3b0', m: '#8a8f94' },
+      rows: [
+        '...oooo...',
+        '..oyhyyo..',
+        '.oyhyyyyo.',
+        '.oyhyyyyo.',
+        '.oyyyyyyo.',
+        '..oyyyyo..',
+        '...oyyo...',
+        '...ommo...',
+        '...ommo...',
+        '....oo....',
+      ],
+    },
+  },
   // a sack
   helper: {
     name: 'Помощник',

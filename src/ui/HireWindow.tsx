@@ -1,4 +1,4 @@
-// «Нанять кузнеца» / «Нанять помощника»: three people asking for work, each as a card with his traits (green frame a
+// «Нанять кузнеца» / «Нанять помощника» / «Нанять инженера»: three people asking for work, each as a card with his traits (green frame a
 // strength, red a weakness, hover for the line), his wage and a button with his price. A hired
 // slot stands empty until the next day or «Обновить». Under the window a legend of the stats.
 
@@ -31,6 +31,11 @@ const LEGEND = {
     { st: 'smithing', name: 'Кузнечное дело', text: 'время работы у горна и на наковальне.' },
     { st: 'carpentry', name: 'Столярное дело', text: 'время работы за верстаком.' },
   ],
+  engineer: [
+    { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он ходит к чертёжному столу.' },
+    { st: 'research', name: 'Исследование', text: 'сколько идей в день он создаёт.' },
+    { st: 'coop', name: 'Сотрудничество', text: 'бонус к идеям, когда работают другие инженеры.' },
+  ],
   helper: [
     { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
     { st: 'bag', name: 'Размер сумки', text: 'сколько штук он уносит за одну ходку.' },
@@ -38,7 +43,7 @@ const LEGEND = {
 } as const;
 
 export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?: Role; onClose: () => void }) {
-  const title = role === 'helper' ? 'Нанять помощника' : 'Нанять кузнеца';
+  const title = role === 'helper' ? 'Нанять помощника' : role === 'engineer' ? 'Нанять инженера' : 'Нанять кузнеца';
   const [warn, setWarn] = useState(false);
   // Esc closes the warning first, then the window
   useEsc(() => (warn ? setWarn(false) : onClose()));
