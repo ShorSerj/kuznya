@@ -2,14 +2,14 @@
 // the stores, work the steps at booked stations, carry the result back.
 // Walking itself is in ../movement.ts.
 
-import { ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
+import { ITEMS, LINING_BONUS_EVERY, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
 import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, chestCap, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
 import { isStore, standSpot } from './layout';
 import { checkLevel } from './levelup';
 import { blueprintLevel } from './blueprints';
-import { hasInputs, needsMinigame, skipsStep, stepTime } from './rules';
+import { hasInputs, jobStation, needsMinigame, skipsStep, stepTime } from './rules';
 import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece, planOrder } from './orders';
@@ -109,7 +109,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   // the materials go into the forge or onto the anvil
   job.carried = {};
   job.progress += dt;
-  if (job.progress < stepTime(s, r, job.stepIndex, w)) return;
+  if (job.progress < stepTime(s, r, job.stepIndex, w, jobStation(s, job))) return;
   if ((step.forging || step.shaping) && job.quality === null) {
     if (!w.isPlayer && r.level > w.level && rng() < spoilChance(w)) job.spoiled = true;
     // quality comes from the blueprint (bought with ideas), not from the smith's experience
@@ -270,6 +270,15 @@ function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
 
 export function advanceStep(s: GameState, w: Worker, job: Job) {
   const r = RECIPE_BY_ID[job.recipeId];
+  // a lined smelter loses less ore to slag: every Nth melt gives one more ingot
+  const smelter = jobStation(s, job);
+  if (smelter?.kind === 'smelter' && smelter.lvl === 2 && r.output && !job.spoiled) {
+    smelter.melts = (smelter.melts ?? 0) + 1;
+    if (smelter.melts % LINING_BONUS_EVERY === 0) {
+      add(s, r.output, 1);
+      log(s, `Обмазка сберегла руду: лишний слиток (${ITEMS[r.output].name.toLowerCase()}).`);
+    }
+  }
   job.stepIndex += 1;
   job.progress = 0;
   job.stationUid = null;

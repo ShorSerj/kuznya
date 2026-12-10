@@ -6,16 +6,17 @@ import { upgradeBlocker, upgradeStation, type GameState, type Station } from '..
 import { act } from '../game/store';
 
 export function UpgradeButton({ s, st }: { s: GameState; st: Station }) {
-  if (st.lvl === 2) return <span className="lvl-tag">2 ур.</span>;
+  if (st.lvl === 2) return <span className="lvl-tag">{st.kind === 'smelter' ? 'обмазана' : '2 ур.'}</span>;
   const why = upgradeBlocker(s, st.uid);
   const price = storeCost(st.kind, 2) - storeCost(st.kind);
-  const what = st.kind === 'chest' ? 'сундук вмещает 40 изделий' : 'хранилище вмещает 60 шт.';
+  const what = st.kind === 'chest' ? 'сундук вмещает 40 изделий' : st.kind === 'smelter' ? 'обмазка: плавка на 20% быстрее, каждый 4-й слиток лишний' : 'хранилище вмещает 60 шт.';
+  const verb = st.kind === 'smelter' ? 'Обмазать' : 'Улучшить до 2 ур.';
   return (
     <button
       className={`small upgrade-btn has-tip${why ? ' off' : ''}`}
       aria-disabled={why !== null}
-      aria-label="Улучшить до 2 ур."
-      data-tip={why ? `Улучшить до 2 ур.: ${why}` : `Улучшить до 2 ур. за ${price} мон.: ${what}`}
+      aria-label={verb}
+      data-tip={why ? `${verb}: ${why}` : `${verb} за ${price} мон.: ${what}`}
       onClick={() => why === null && act((g) => upgradeStation(g, st.uid))}
     >
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">

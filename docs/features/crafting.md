@@ -24,6 +24,8 @@ smelter (`rules.ts` stepTime). Without a smelter `orders.ts` planOrder asks for 
 Old saves that knew smelting get one beside the forge for free (`layout.ts` giveSmelter). Model: `models.ts` smelterModel
 (glowing tap hole as `coals`, light and smoke in `Scene3D.ts`). Its depth comes from `StationDef.d` (missing = 1): `layout.ts` footprint/standSpot/tilesOf put the work line past it. Tests: `test/smelter.test.ts`.
 
+Fireclay lining («Огнеупорная обмазка», Ser): tree node `lining` = upgrade `lining` (100 coins, `treeFurnaces.ts`). Clicking a smelter opens `ui/SmelterWindow.tsx` (top right) with the same arrow button as storages (`UpgradeButton`, `layout.ts` upgradeBlocker/upgradeStation, `LINING_PRICE` 120 coins): the smelter gets `Station.lvl = 2`. A lined smelter melts 20% faster (`LINING_SPEED`, `rules.ts` stepTime takes the station) and every 4th melt gives one more ingot (`LINING_BONUS_EVERY`, `Station.melts`, `jobs.ts` advanceStep: ore not lost to slag). Look: paler chamotte shaft, firebrick ring, iron bands (`smelterModel(bellows, lined)`). Refund counts the full price (`storeCost`).
+
 ## Mini-games off (`MINIGAMES`)
 
 `data.ts` `MINIGAMES = false` (Ser: off for now): `rules.ts` needsMinigame is always false, so every forging step runs automatically

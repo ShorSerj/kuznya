@@ -93,9 +93,10 @@ export function forgeModel(bellows: boolean) {
  * tap hole at the front (returned to animate its glow), a channel down to the ingot moulds,
  * a clay pipe for the blast and a basket of ore and coal for charging.
  */
-export function smelterModel(bellows: boolean) {
+export function smelterModel(bellows: boolean, lined = false) {
   const g = new THREE.Group();
-  const clay = mat('#8a5a3c');
+  // a lined smelter is plastered with pale fireclay (chamotte) and bound with iron hoops
+  const clay = mat(lined ? '#c2a47c' : '#8a5a3c');
   const clayDark = mat('#6a4330');
   const stoneDark = mat(PAL.stoneDark);
   g.add(box(1.7, 0.18, 1.5, stoneDark, 0, 0, -0.15));
@@ -107,6 +108,17 @@ export function smelterModel(bellows: boolean) {
     const hoop = cyl(r, r, 0.07, clayDark, 10);
     hoop.position.set(0, y, -0.25);
     g.add(hoop);
+  }
+  if (lined) {
+    // a ring of firebricks round the foot and iron bands over the plaster
+    const brick = cyl(0.72, 0.74, 0.3, mat('#a8553a'), 10);
+    brick.position.set(0, 0.33, -0.25);
+    g.add(brick);
+    for (const [y, r] of [[1.0, 0.57], [1.7, 0.47]] as const) {
+      const band = cyl(r, r, 0.05, IRON(), 10);
+      band.position.set(0, y, -0.25);
+      g.add(band);
+    }
   }
   // soot-black throat at the top, where ore and coal go in
   const rim = cyl(0.46, 0.46, 0.1, clayDark, 10);

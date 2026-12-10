@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { RECIPE_BY_ID } from '../game/data';
-import { carrying, coolingOnAir, footprint, queueOf, stepTime, type GameState, type Station, type Worker } from '../game/state';
+import { carrying, coolingOnAir, footprint, jobStation, queueOf, stepTime, type GameState, type Station, type Worker } from '../game/state';
 import { box, itemColor, mat } from './models';
 import { smithModel, type SmithRig } from './room';
 import { SEAT_Y, SEAT_Z } from './restModels';
@@ -145,7 +145,7 @@ export class Smith3D {
     const r = job && RECIPE_BY_ID[job.recipeId];
     if (job && r && w.state === 'working' && job.stepIndex < r.steps.length) {
       this.barEl.style.visibility = 'visible';
-      this.fillEl.style.width = `${Math.min(1, job.progress / stepTime(s, r, job.stepIndex, w)) * 100}%`;
+      this.fillEl.style.width = `${Math.min(1, job.progress / stepTime(s, r, job.stepIndex, w, jobStation(s, job))) * 100}%`;
     } else {
       this.barEl.style.visibility = 'hidden';
     }

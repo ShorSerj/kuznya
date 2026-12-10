@@ -383,7 +383,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'storage2';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'storage2' | 'lining';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -446,6 +446,12 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Хранилища II',
     desc: 'Открывает хранилища и сундуки 2 ур. (вмещают вдвое больше) и улучшение уже построенных.',
     cost: 150,
+  },
+  {
+    id: 'lining',
+    name: 'Огнеупорная обмазка',
+    desc: 'Плавильни можно обмазать изнутри: плавка на 20% быстрее, а каждый четвёртый слиток выходит лишним.',
+    cost: 100,
   },
   {
     id: 'mineCoal',
@@ -600,7 +606,11 @@ export const CHEST_CAP_2 = 40;
 export const STORE2_COST = { bin: 90, chest: 70 } as const;
 /** Price of a storage or chest of the given level (level 1 is the STATION_DEFS price). */
 export const storeCost = (kind: StationKind, lvl?: number) =>
-  lvl === 2 && (kind === 'bin' || kind === 'chest') ? STORE2_COST[kind] : STATION_DEFS[kind].cost;
+  lvl === 2 && (kind === 'bin' || kind === 'chest') ? STORE2_COST[kind] : lvl === 2 && kind === 'smelter' ? STATION_DEFS.smelter.cost + LINING_PRICE : STATION_DEFS[kind].cost;
+/** A lined smelter (upgrade `lining`, Station.lvl = 2): extra price, how much faster it smelts, and every Nth melt gives one more ingot. */
+export const LINING_PRICE = 120;
+export const LINING_SPEED = 0.8;
+export const LINING_BONUS_EVERY = 4;
 /** How many finished pieces (any kind, any quality) one chest holds. */
 export const CHEST_CAP = 20;
 /** Share of the price returned when equipment is taken down. */

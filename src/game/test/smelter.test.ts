@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { build, canBuild, canPlace, footprint, standSpot, tilesOf, enqueue, acceptOrder, startOrder, load, newGame as freshGame, unlock, buyUpgrade, stepTime } from '../state';
+import { build, canBuild, canPlace, footprint, standSpot, tilesOf, enqueue, acceptOrder, startOrder, load, newGame as freshGame, unlock, buyUpgrade, stepTime, upgradeBlocker, upgradeStation, removeStation } from '../state';
 import { RECIPE_BY_ID } from '../data';
 import { newGame, runUntil } from './setup';
 
@@ -84,5 +84,38 @@ describe('smelter', () => {
     const s = reload(old);
     const moved = s.stations.find((x) => x.kind === 'smelter')!;
     expect(canPlace(s, 'smelter', moved.x, moved.y, moved.uid)).toBe(true);
+  });
+
+  it('fireclay lining: learned first, paid for once, the smelter is faster and gives a bonus ingot', () => {
+    const s = newGame();
+    const sm = s.stations.find((x) => x.kind === 'smelter')!;
+    s.coins = 1000;
+    expect(upgradeBlocker(s, sm.uid)).toMatch(/Огнеупорную обмазку/);
+    expect(buyUpgrade(s, 'lining')).toBe(true);
+    expect(upgradeBlocker(s, sm.uid)).toBeNull();
+    const before = s.coins;
+    const plain = stepTime(s, RECIPE_BY_ID.copper_ingot, 0);
+    expect(upgradeStation(s, sm.uid)).toBe(true);
+    expect(before - s.coins).toBe(120);
+    expect(sm.lvl).toBe(2);
+    expect(upgradeStation(s, sm.uid)).toBe(false);
+    expect(stepTime(s, RECIPE_BY_ID.copper_ingot, 0, undefined, sm)).toBeCloseTo(plain * 0.8);
+    // every 4th melt gives one more ingot
+    s.inv.copper_ore = 20;
+    s.inv.coal = 10;
+    for (let i = 0; i < 4; i++) enqueue(s, 'copper_ingot');
+    expect(runUntil(s, () => s.jobs.length === 0, 300)).toBe(true);
+    expect(sm.melts).toBe(4);
+    expect(s.inv.copper_ingot).toBe(5);
+  });
+
+  it('taking a lined smelter down returns half of the full price', () => {
+    const s = newGame();
+    const sm = s.stations.find((x) => x.kind === 'smelter')!;
+    s.stations.push({ uid: 999, kind: 'smelter', x: 0, y: 8 }); // the last one cannot be taken down
+    sm.lvl = 2;
+    const c = s.coins;
+    removeStation(s, sm.uid);
+    expect(s.coins - c).toBe(Math.floor(320 * 0.5));
   });
 });
