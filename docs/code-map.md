@@ -82,7 +82,9 @@ src/ui/                   React
   HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile; «Предупреждение» when no seat is free
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
-  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская; red side tabs: equipment / WallsTab «Строительство»), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники)
+  game/blueprints.ts      «Чертежи» catalogue: categories, cards, sorting (pure rules)
+  styles/blueprints.css   «Чертежи» window
+  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская; red side tabs: equipment / WallsTab «Строительство»), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники), BlueprintsTab (Чертежи)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
   treeArt.ts              «Дерево мастерства» pictures: nodeArt (small, on the node), nodeShot (big, info card; stationShot/smithFull renders or pixel icons)
   furnaceIcons.ts         pixel icons of the furnace line: FURNACE, SHAFT, BLAST, WATERWHEEL

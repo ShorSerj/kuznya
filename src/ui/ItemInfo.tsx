@@ -67,7 +67,7 @@ export function ItemTile({ s, item, children, note }: { s: GameState; item: Item
 }
 
 /** «Информация о предмете»: what goes in, an arrow, and the item's card with price. */
-function ItemInfo({ s, item: first, onClose }: { s: GameState; item: ItemId; onClose: () => void }) {
+export function ItemInfo({ s, item: first, onClose }: { s: GameState; item: ItemId; onClose: () => void }) {
   // a click on an input that is made here too (an ingot) shows that one; «Назад» returns
   const [trail, setTrail] = useState<ItemId[]>([first]);
   const item = trail[trail.length - 1];

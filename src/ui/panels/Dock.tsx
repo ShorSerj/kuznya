@@ -5,6 +5,7 @@ import { learnableCount, type GameState } from '../../game/state';
 import { getMode, isAssigning, setAssigning } from '../../game/store';
 import { PixelIcon, type Icon } from '../PixelIcon';
 import { QueuePanel, SmithChips } from '../QueuePanel';
+import { BlueprintsTab } from './BlueprintsTab';
 import { BuildTab } from './BuildTab';
 import { GrowTab } from './GrowTab';
 import { OrdersTab } from './OrdersTab';
@@ -13,7 +14,7 @@ import { WorkTab } from './WorkTab';
 import { WorkersTab } from './WorkersTab';
 import { WORKER_ICON } from '../workerIcons';
 
-export type Section = 'work' | 'store' | 'orders' | 'build' | 'grow' | 'workers';
+export type Section = 'work' | 'store' | 'orders' | 'build' | 'grow' | 'workers' | 'blueprints';
 
 const O = '#1a1410';
 
@@ -105,6 +106,24 @@ const ICONS: Record<Section, Icon> = {
     ],
   },
   workers: WORKER_ICON,
+  // a rolled-up drawing: paper with a blue sheet and a square-and-compass sketch
+  blueprints: {
+    pal: { o: O, b: '#3d78b8', l: '#8fc0ee', p: '#e8dcc8' },
+    rows: [
+      '............',
+      '.oooooooooo.',
+      'obbbbbbbbbbo',
+      'oblllllllbbo',
+      'oblbbbbblbbo',
+      'oblbllbblbbo',
+      'oblbllbblbbo',
+      'oblbbbbblbbo',
+      'oblllllllbbo',
+      'obbbbbbbbbbo',
+      '.oooooooooo.',
+      '............',
+    ],
+  },
 };
 
 const TITLES: Record<Section, string> = {
@@ -114,6 +133,7 @@ const TITLES: Record<Section, string> = {
   build: 'Мастерская',
   grow: 'Развитие',
   workers: 'Работники',
+  blueprints: 'Чертежи',
 };
 
 /** Window headings that say more than the dock label. */
@@ -167,6 +187,7 @@ export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; 
             {open === 'build' && <BuildTab s={s} />}
             {open === 'grow' && <GrowTab s={s} />}
             {open === 'workers' && <WorkersTab s={s} />}
+            {open === 'blueprints' && <BlueprintsTab s={s} />}
           </div>
         </div>
       )}
