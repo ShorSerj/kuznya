@@ -1,7 +1,7 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
@@ -99,6 +99,8 @@ export function moveStation(s: GameState, uid: number, x: number, y: number, rot
   const st = s.stations.find((x) => x.uid === uid);
   if (!st) return false;
   const r = rot ?? st.rot ?? 0;
+  // the pickup window is part of the wall
+  if (STATION_DEFS[st.kind].fixed) return false;
   if (stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid, r)) return false;
   st.x = x;
   st.y = y;
@@ -111,6 +113,7 @@ export function moveStation(s: GameState, uid: number, x: number, y: number, rot
 export function removeBlocker(s: GameState, uid: number): string | null {
   const st = s.stations.find((x) => x.uid === uid);
   if (!st) return 'нет такого';
+  if (STATION_DEFS[st.kind].fixed) return 'встроено в стену';
   if (stationBusy(s, uid)) return 'занято кузнецом';
   if (st.kind === 'chest' && chestCount(st) > 0) return 'в сундуке есть изделия: сначала продайте или отдайте их';
   // the barrel and the rest corner are optional: the smithy can work without them
@@ -211,6 +214,24 @@ export function giveChest(s: GameState) {
     delete s.inv[k];
     putInChest(first, k, n);
   }
+}
+
+/**
+ * Old saves: the pickup window in the right wall, as in a new game (first free place along that wall).
+ * A counter built in PR #64 («Витрина» bought for coins) gives way to it: its goods go to the chests, its price back.
+ */
+export function giveShowcase(s: GameState) {
+  const spot = SHOWCASE_SPOT;
+  const ok = (st: Station) => st.kind === 'showcase' && st.x === spot.x && (st.rot ?? 0) === spot.rot;
+  if (s.stations.some(ok)) return;
+  for (const st of s.stations.filter((x) => x.kind === 'showcase')) {
+    s.stations = s.stations.filter((x) => x !== st);
+    for (const [k, n] of Object.entries(st.goods ?? {})) add(s, k, n);
+    s.coins += 100;
+  }
+  const ys = Array.from({ length: GRID_H }, (_, i) => i).sort((a, b) => Math.abs(a - spot.y) - Math.abs(b - spot.y));
+  const y = ys.find((yy) => canPlace(s, 'showcase', spot.x, yy, undefined, spot.rot));
+  if (y !== undefined) s.stations.push({ uid: s.nextId++, kind: 'showcase', x: spot.x, y, rot: spot.rot });
 }
 
 /** Old saves from before rest: benches where a new game has one (or as near as fits), a seat for every worker. */

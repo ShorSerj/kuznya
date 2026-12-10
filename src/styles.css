@@ -804,17 +804,8 @@ svg.tree-info-art { width: 180px; height: 180px; }
 .tree-info-process { color: var(--muted); }
 
 /* a helper's chores in his info card, in place of the smith's work box */
-.wi-chores { flex-direction: column; align-items: stretch; gap: 4px; padding: 6px 10px; }
-.wi-chores-head { font-family: Georgia, 'Times New Roman', serif; font-size: 14px; color: #c9b79c; }
-.wi-chore {
-  display: flex; align-items: center; gap: 8px; text-align: left; padding: 3px 6px; background: rgba(30, 24, 19, 0.6);
-  border: 1px solid #3a2f25; opacity: 0.6;
-}
-.wi-chore.on { opacity: 1; border-color: #6b5a3a; }
-.wi-chore-box { width: 16px; height: 16px; flex: none; border: 1px solid #8a7458; display: grid; place-items: center; font-size: 12px; color: #9fd07a; }
-.wi-chore-icon { width: 28px; height: 28px; flex: none; }
-.wi-chore-text { display: flex; flex-direction: column; line-height: 1.2; }
-.wi-chore-text b { font-weight: 600; font-size: 13px; }
-.wi-chore-text small { font-size: 11px; color: #a8987f; }
+.wi-chore-icons { display: flex; gap: 4px; flex: none; }
+.tt.tt-3 { grid-template-columns: repeat(3, 1fr); }
+.tt-card button.tt-on { color: #9fd07a; border-color: #6b8a4a; }
 /* pieces a smith left on a station for a helper */
 .tray3d { border-color: #7a6a3e; }

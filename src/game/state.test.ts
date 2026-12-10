@@ -82,6 +82,11 @@ function passDay(s: GameState, roll = rng) {
   for (let i = 0; i < 3000 && nextDayBlocker(s) !== null; i++) tick(s, 0.1, roll);
   expect(startNextDay(s, roll)).toBe(true);
 }
+/** The same smithy without its pickup window: orders handed over straight from the smith and the chests. */
+function noWindow(s: GameState) {
+  s.stations = s.stations.filter((x) => x.kind !== 'showcase');
+  return s;
+}
 function run(s: GameState, seconds: number) {
   for (let t = 0; t < seconds; t += 0.1) tick(s, 0.1, rng);
 }
@@ -213,7 +218,7 @@ describe('economy', () => {
   });
 
   it('orders come as offers: taken before handing over, urgent ones pay more and have a deadline', () => {
-    const s = newGame();
+    const s = noWindow(newGame());
     s.inv['nails@3'] = 10;
     // rng 0.5: regular order; 0.1: urgent
     tick(s, 8, () => 0.5);
@@ -1154,13 +1159,57 @@ describe('orders complete by themselves', () => {
     expect(Object.keys(stock(s)).some((k) => k.startsWith('horseshoe@'))).toBe(false);
   });
 
-  it('pieces already in the chests are handed over when the order is taken', () => {
-    const s = newGame();
+  it('pieces already in the chests are handed over when the order is taken (no pickup window)', () => {
+    const s = noWindow(newGame());
     s.inv['horseshoe@1'] = 1;
     s.inv.copper_ingot = 0;
     const o = take(s, 72, 1);
     expect(s.orders).not.toContain(o);
     expect(stock(s)['horseshoe@1'] ?? 0).toBe(0);
+  });
+
+  it('with the pickup window, a free smith carries pieces from the chests to it', () => {
+    const s = newGame();
+    const chest = s.stations.find((x) => x.kind === 'chest')!;
+    chest.goods = { 'horseshoe@1': 1 };
+    s.inv.copper_ingot = 0;
+    const o = take(s, 74, 1);
+    // not handed over from the chest at once, and nothing new is queued: it is on its way
+    expect(s.orders).toContain(o);
+    expect(s.jobs.length).toBe(0);
+    expect(runUntil(s, () => !s.orders.includes(o))).toBe(true);
+    expect(chest.goods).toEqual({});
+    expect(s.workers[0].task ?? null).toBe(null);
+  });
+
+  it('without helpers the smith carries an order piece to the pickup window himself', () => {
+    const s = newGame();
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 3;
+    const win = s.stations.find((x) => x.kind === 'showcase')!;
+    const chest = s.stations.find((x) => x.kind === 'chest')!;
+    s.orders.push({ id: 75, item: 'nails', qty: 1, minQuality: 0, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
+    startOrder(s, 75);
+    const smith = s.workers[0];
+    let atWindow = false;
+    const done = runUntil(s, () => {
+      const p = standSpot(win);
+      if (Math.hypot(smith.x - p.x, smith.y - p.y) < 0.6) atWindow = true;
+      return !s.orders.some((o) => o.id === 75);
+    });
+    expect(done).toBe(true);
+    expect(atWindow).toBe(true);
+    expect(chest.goods ?? {}).toEqual({});
+  });
+
+  it('the pickup window is in the right wall from the start and cannot be moved or taken down', () => {
+    const s = newGame();
+    const win = s.stations.filter((x) => x.kind === 'showcase');
+    expect(win).toHaveLength(1);
+    expect(win[0].x).toBe(13);
+    expect(win[0].rot).toBe(1);
+    expect(removeStation(s, win[0].uid)).toBe(false);
+    expect(moveStation(s, win[0].uid, 13, 4)).toBe(false);
   });
 
   it('a piece too poor for its order goes to the chest and the order waits', () => {
@@ -1641,13 +1690,11 @@ describe('helpers', () => {
     expect(runUntil(s, () => s.jobs.length === 0)).toBe(true);
   });
 
-  it('with a showcase, the order piece goes to the chest and a helper carries it to the showcase', () => {
+  it('with helpers, the order piece goes to the chest and a helper carries it to the pickup window', () => {
     const { s, h } = withHelper();
     setChores(s, h.id, ['items']);
     s.inv.copper_ingot = 3;
     const chest = s.stations.find((x) => x.kind === 'chest')!;
-    const shop = { uid: 950, kind: 'showcase' as const, x: 2, y: 5 };
-    s.stations.push(shop);
     s.orders.push({ id: 70, item: 'nails', qty: 1, minQuality: 0, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
     startOrder(s, 70);
     expect(s.jobs.length).toBe(1);
@@ -1670,8 +1717,9 @@ describe('helpers', () => {
     expect(Object.values(chest.goods ?? {}).reduce((a, n) => a + n, 0)).toBe(1);
   });
 
-  it('without a showcase the order piece goes straight to the customer, as before', () => {
+  it('without a pickup window the order piece goes straight to the customer, as before', () => {
     const { s, h } = withHelper();
+    noWindow(s);
     setChores(s, h.id, ['items']);
     s.inv.copper_ingot = 3;
     s.orders.push({ id: 71, item: 'nails', qty: 1, minQuality: 0, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
@@ -1682,7 +1730,9 @@ describe('helpers', () => {
 
   it('a piece already on the showcase goes to a new order at once', () => {
     const { s } = withHelper();
-    s.stations.push({ uid: 951, kind: 'showcase', x: 2, y: 5, goods: { 'nails@2': 1 } });
+    const win = s.stations.find((x) => x.kind === 'showcase')!;
+    win.uid = 951;
+    win.goods = { 'nails@2': 1 };
     s.orders.push({ id: 72, item: 'nails', qty: 1, minQuality: 1, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
     startOrder(s, 72);
     expect(s.orders.some((o) => o.id === 72)).toBe(false);
@@ -1744,6 +1794,22 @@ describe('helpers', () => {
     delete (globalThis as { localStorage?: unknown }).localStorage;
     expect(s2.stations.find((x) => x.kind === 'anvil')!.goods).toBeUndefined();
     expect(s2.stations.find((x) => x.kind === 'chest')!.goods).toEqual({ 'nails@1': 2 });
+  });
+
+  it('old saves get the pickup window in the right wall; a counter bought in its place is paid back', () => {
+    const old = noWindow(freshGame());
+    old.stations.push({ uid: 990, kind: 'showcase', x: 2, y: 5, goods: { 'nails@1': 1 } });
+    const coins = old.coins;
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const s = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    const win = s.stations.filter((x) => x.kind === 'showcase');
+    expect(win).toHaveLength(1);
+    expect(win[0].x).toBe(13);
+    expect(win[0].rot).toBe(1);
+    expect(s.coins).toBe(coins + 100);
+    expect(count(s, 'nails')).toBe(1);
   });
 });
 

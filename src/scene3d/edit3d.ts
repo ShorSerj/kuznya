@@ -2,7 +2,7 @@
 // on floor tiles (picked by a ray onto the floor), with a ghost of what is placed.
 
 import * as THREE from 'three';
-import { GRID_H, GRID_W, isRestKind, isSeat, type ItemId, type StationKind } from '../game/data';
+import { GRID_H, GRID_W, STATION_DEFS, isRestKind, isSeat, type ItemId, type StationKind } from '../game/data';
 import { build, canPlace, footprint, moveStation, stationAt, stationBusy, type GameState, type Rot } from '../game/state';
 import { act, getMode, getState, openStore, opensWindow, select, setMode } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
@@ -83,7 +83,7 @@ el.addEventListener('pointerup', (e) => {
   const s = getState();
   if (m.uid === null) {
     const st = stationAt(s, t.x, t.y);
-    if (st && !stationBusy(s, st.uid)) setMode({ type: 'move', uid: st.uid, rot: st.rot ?? 0 });
+    if (st && !stationBusy(s, st.uid) && !STATION_DEFS[st.kind].fixed) setMode({ type: 'move', uid: st.uid, rot: st.rot ?? 0 });
     return;
   }
   const st = s.stations.find((x) => x.uid === m.uid);

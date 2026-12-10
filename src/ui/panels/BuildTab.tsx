@@ -46,7 +46,6 @@ const GROUPS: { name: string; entries: Entry[] }[] = [
   { name: 'Обработка металла', entries: [{ kind: 'forge' }, { kind: 'anvil' }, { kind: 'barrel' }] },
   { name: 'Столярное дело', entries: [{ kind: 'workbench' }] },
   { name: 'Разработка', entries: [{ kind: 'drafting' }] },
-  { name: 'Торговля', entries: [{ kind: 'showcase' }] },
   {
     name: 'Хранение',
     // the general storage is off (GENERAL_STORAGE): only storages for one material
@@ -222,7 +221,7 @@ export function BuildTab({ s }: { s: GameState }) {
         {(tab === 'tools' || tab === 'workers') && removing && (
           <section>
             <h4>Разобрать оборудование</h4>
-            {s.stations.map((st) => {
+            {s.stations.filter((st) => !STATION_DEFS[st.kind].fixed).map((st) => {
               const why = removeBlocker(s, st.uid);
               return (
                 <div key={st.uid} className="queue-row">

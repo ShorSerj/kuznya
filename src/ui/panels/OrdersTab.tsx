@@ -121,8 +121,8 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
         {/* one line of fixed height under the tile, so the row never changes size */}
         <div className="order-status">
           {covered ? (
-            <span className="muted" title={onWay > 0 ? 'Готовое лежит в сундуках: помощник несёт его на витрину' : 'Кузнецы делают изделия для этого заказа и отдают их заказчику'}>
-              {onWay > 0 && coming === 0 ? 'несут на витрину' : 'в работе'}
+            <span className="muted has-tip" data-tip={onWay > 0 ? 'Готовое лежит в сундуках: его несут к окну выдачи' : 'Кузнецы делают изделия для этого заказа и отдают их заказчику'}>
+              {onWay > 0 && coming === 0 ? 'несут к окну выдачи' : 'в работе'}
             </span>
           ) : helps ? (
             <button className="small" title="Отдать готовое из сундуков и поставить остальное в общую очередь" onClick={() => act((g) => startOrder(g, o.id))}>
