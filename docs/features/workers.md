@@ -37,7 +37,7 @@ he carried goes to the chests), his personal queue becomes everyone's; the playe
 speed ±10% walking per point (`movement.ts` advance), smithing −8% time per point at forge/anvil, carpentry at the workbench
 (`rules.ts` stepTime takes the worker). Each smith has his own `wage` (player 0); `sim.ts` payWages pays `totalWage`.
 Hiring (Ser's sample): «Нанять» pops a list of specialties above it (Кузнец (N) live; Помощник, Учёный, Кассир, Шахтёр,
-Лесоруб greyed), Кузнец opens `HireWindow.tsx`: `GameState.candidates` holds `HIRE_SLOTS` people (null = hired from, refilled
+Лесоруб greyed; now Помощник, Инженер and Лесоруб are live once learned, see forest.md), Кузнец opens `HireWindow.tsx`: `GameState.candidates` holds `HIRE_SLOTS` people (null = hired from, refilled
 on a new day in `sim.ts` payWages, or all three anew by «Обновить» for `HIRE_REFRESH_COST`). A candidate has level 1–2, stats
 1–3, exactly two traits (a strength and a weakness, 10% two strengths; never a trait and its opposite), wage and price from his stats, level and traits (`hiring.ts`
 rollCandidate). Traits (`state/traits.ts` rollTraits; old saves topped up to two, the player has none): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,

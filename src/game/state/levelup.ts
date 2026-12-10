@@ -7,7 +7,7 @@ import { emit } from '../events';
 import { log } from './inventory';
 import { xpForNext } from './rules';
 import type { GameState, LevelUpPlan, Worker } from './types';
-import { ROLE_STATS, isEngineer, isHelper, type StatId } from './workers';
+import { ROLE_STATS, isEngineer, isHelper, isLumberjack, type StatId } from './workers';
 
 export const LEVEL_UPS: LevelUpPlan[] = ['manual', 'highest', 'even', 'none'];
 
@@ -22,6 +22,8 @@ export const LEVEL_UP_TEXT: Record<LevelUpPlan, string> = {
 const STAT_ORDER: StatId[] = ['smithing', 'carpentry', 'speed'];
 /** A helper's: the bag first, then his legs. */
 const HELPER_ORDER: StatId[] = ['bag', 'speed'];
+/** A woodcutter's: the axe first, then his legs. */
+const LUMBER_ORDER: StatId[] = ['chop', 'speed'];
 /** An engineer's: research first, then cooperation, then his legs. */
 const ENGINEER_ORDER: StatId[] = ['research', 'coop', 'speed'];
 
@@ -30,7 +32,7 @@ export function autoStat(w: Worker): StatId | null {
   const plan = w.levelUp ?? 'manual';
   if (plan !== 'highest' && plan !== 'even') return null;
   const v = (st: StatId) => w.stats[st] ?? 0;
-  const open = (isEngineer(w) ? ENGINEER_ORDER : isHelper(w) ? HELPER_ORDER : STAT_ORDER).filter((st) => v(st) < STAT_MAX);
+  const open = (isEngineer(w) ? ENGINEER_ORDER : isHelper(w) ? HELPER_ORDER : isLumberjack(w) ? LUMBER_ORDER : STAT_ORDER).filter((st) => v(st) < STAT_MAX);
   if (!open.length) return null;
   const sign = plan === 'highest' ? -1 : 1;
   // a stable sort keeps STAT_ORDER among equals

@@ -48,7 +48,7 @@ function Stats({ s }: { s: GameState }) {
         <tbody>
           {s.workers.map((w) => (
             <tr key={w.id}>
-              <td>{w.name}{w.role === 'helper' ? ' (помощник)' : w.role === 'engineer' ? ' (инженер)' : ''}</td>
+              <td>{w.name}{w.role === 'helper' ? ' (помощник)' : w.role === 'engineer' ? ' (инженер)' : w.role === 'lumberjack' ? ' (лесоруб)' : ''}</td>
               <td>уровень {w.level}</td>
             </tr>
           ))}

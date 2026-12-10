@@ -383,7 +383,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -420,6 +420,13 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Инженеры',
     desc: 'Можно нанимать инженеров: они чертят за чертёжным столом и приносят идеи.',
     cost: 100,
+  },
+  {
+    id: 'lumber',
+    name: 'Лесорубы',
+    desc: 'Открывает лес: лесорубы рубят деревья и каждый день привозят дрова в кузню.',
+    cost: 150,
+    after: 'axe',
   },
   {
     id: 'apprentice',
@@ -653,6 +660,12 @@ export const MAX_HELPERS = 3;
 export const MAX_ENGINEERS = 3;
 /** An engineer's wage at the baseline (stats 2, level 1). */
 export const ENGINEER_WAGE = 4;
+/** Woodcutters («Лесорубы», the forest) are counted apart too, they live in the forest and need no bench. */
+export const MAX_LUMBERJACKS = 2;
+/** A woodcutter's wage at the baseline (stats 2, level 1). */
+export const LUMBERJACK_WAGE = 4;
+/** The forest (state/forest.ts): seconds at the baseline pace for each part of the work, firewood a tree gives, the cart's size. */
+export const FOREST = { fell: 14, saw: 9, split: 9, yield: 3, cart: 40, regrowDays: 2, xpPerTree: 4 };
 /** Each point of «Сотрудничество» adds this share to the ideas when there are other engineers. */
 export const COOP_PER_POINT = 0.1;
 /** Forging mini-games. false (Ser, for now): every forging step is automatic and the «Вручную» button is hidden; the mini-game code stays. */

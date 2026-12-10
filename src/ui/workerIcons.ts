@@ -106,6 +106,22 @@ export const STAT_ICONS: Record<StatId, Icon> = {
       '..........',
     ],
   },
+  // an axe: «Рубка»
+  chop: {
+    pal: { o: '#2e241b' },
+    rows: [
+      '..oooo....',
+      '.ooooooo..',
+      'oooooooo..',
+      'oooooooo..',
+      '.oooooooo.',
+      '....oo.oo.',
+      '....oo....',
+      '...oo.....',
+      '...oo.....',
+      '..oo......',
+    ],
+  },
   // a handsaw
   carpentry: {
     pal: { o: '#2e241b' },
@@ -132,10 +148,11 @@ export const STAT_NAMES: Record<StatId, string> = {
   bag: 'Размер сумки: сколько уносит за ходку',
   research: 'Исследование: сколько идей в день он создаёт за чертёжным столом',
   coop: 'Сотрудничество: бонус к идеям, пока работают другие инженеры',
+  chop: 'Рубка: как быстро он валит деревья, пилит и колет дрова',
 };
 
 /** Specialties: the smith and the helper; each gets a badge in the card's top right corner. */
-export type Specialty = 'smith' | 'helper' | 'engineer';
+export type Specialty = 'smith' | 'helper' | 'engineer' | 'lumberjack';
 
 const SACK = { s: '#a08660', k: '#6e5a3c' };
 
@@ -156,6 +173,25 @@ export const SPECIALTIES: Record<Specialty, { name: string; icon: Icon }> = {
         '...ommo...',
         '...ommo...',
         '....oo....',
+      ],
+    },
+  },
+  // a log with its rings
+  lumberjack: {
+    name: 'Лесоруб',
+    icon: {
+      pal: { o: O, w: '#93683f', r: '#c79a63', d: '#6b4a2b' },
+      rows: [
+        '..........',
+        '..oooooo..',
+        '.owrrrrwo.',
+        'owrwwwwrwo',
+        'owrwrrwrwo',
+        'owrwrrwrwo',
+        'owrwwwwrwo',
+        '.owrrrrwo.',
+        '..oddddo..',
+        '..........',
       ],
     },
   },

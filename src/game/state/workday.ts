@@ -9,6 +9,7 @@ import { idleSpot, walkTo } from '../movement';
 import { add, log } from './inventory';
 import { isStore, standSpot, tilesOf } from './layout';
 import type { GameState, Job, Station, Worker } from './types';
+import { forgeCrew } from './workers';
 
 /** «Уровень комфорта» counts up to this. */
 export const COMFORT_MAX = 8;
@@ -41,7 +42,7 @@ export function restComfort(s: GameState) {
 
 /** How the rest corner moves where a hired worker's mood settles. */
 export function restMood(s: GameState) {
-  const short = seatCount(s) < s.workers.length ? MOOD_NO_SEAT : 0;
+  const short = seatCount(s) < forgeCrew(s.workers).length ? MOOD_NO_SEAT : 0;
   return restComfort(s) * MOOD_PER_COMFORT - short;
 }
 
@@ -132,7 +133,7 @@ export function nextDayBlocker(s: GameState): string | null {
 
 /** Workers who stand at day's end because every seat is taken: the banner explains. */
 export function standingWorkers(s: GameState) {
-  return s.workers.filter((w) => offDuty(w) && !w.seat).length;
+  return forgeCrew(s.workers).filter((w) => offDuty(w) && !w.seat).length;
 }
 
 /** For the log when the day ends. */

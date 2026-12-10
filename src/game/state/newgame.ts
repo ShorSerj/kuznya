@@ -7,7 +7,8 @@ import { CHORES } from './helpers';
 import { defaultWalls } from './walls';
 import type { TraitId } from './traits';
 import type { GameState, Rng, Role, Station, Worker, WorkerStats } from './types';
-import { ENGINEER_STATS, HELPER_STATS, PLAYER_STATS } from './workers';
+import { FOREST_SPOTS } from '../forestMap';
+import { ENGINEER_STATS, HELPER_STATS, LUMBER_STATS, PLAYER_STATS } from './workers';
 
 export function defaultStations(): Station[] {
   return DEFAULT_LAYOUT.map((p, i) => ({ uid: -(i + 1), ...p }));
@@ -42,6 +43,8 @@ export function newGame(rng: Rng = Math.random, mode: 'test' | 'normal' = 'norma
     candidates: [],
     helperCandidates: [],
     engineerCandidates: [],
+    lumberCandidates: [],
+    forest: { cart: 0, felled: {}, taken: [] },
     goal: { i: 0, n: 0 },
   };
   fillCandidates(s, rng);
@@ -58,11 +61,15 @@ export function makeWorker(
   traits: TraitId[] = [],
   role: Role = 'smith',
 ): Worker {
-  stats ??= role === 'helper' ? HELPER_STATS : role === 'engineer' ? ENGINEER_STATS : PLAYER_STATS;
+  stats ??= role === 'helper' ? HELPER_STATS : role === 'engineer' ? ENGINEER_STATS : role === 'lumberjack' ? LUMBER_STATS : PLAYER_STATS;
   const st = stations.find(isStore) ?? stations[0];
   const home = st ? standSpot(st) : { x: 1, y: GRID_H - 2 };
   const w: Worker = { id, name, isPlayer, level: 1, xp: 0, stats: { ...stats }, wage, traits: [...traits], work: 'all', pick: 'none', levelUp: 'manual', points: 0, mood: 70, x: home.x, y: home.y, state: 'idle', jobId: null };
   if (role === 'engineer') w.role = role;
+  if (role === 'lumberjack') {
+    // far off the forge floor, so he never gets in the smiths' way
+    Object.assign(w, { role, x: -1000, y: -1000, lj: { ...FOREST_SPOTS.bedroll, phase: null, t: 0, tree: null, carry: null, slot: 0 } });
+  }
   if (role === 'helper') Object.assign(w, { role, chores: [...CHORES], task: null, load: {} });
   return w;
 }
