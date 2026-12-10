@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { isLightKind, type FloorKind, type ItemId, type SoonFloor, type StationKind, type WallKind } from '../game/data';
 import { anvilModel, barrelModel, draftingModel, forgeModel, grindstoneModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
+import { addLevel2 } from '../scene3d/storeModels2';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 import type { ForestKind } from '../game/forestMap';
@@ -118,7 +119,7 @@ export function stationShot(kind: StationKind, item?: ItemId, bellows = false) {
 }
 
 /** Picture of a station as it stands in the workshop; storages are shown part full. */
-export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, size?: { w: number; h: number }) {
+export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, size?: { w: number; h: number }, lvl?: 2) {
   const url = (key: string, make: () => THREE.Object3D) => render(size ? `${key}@big` : key, make, undefined, size);
   switch (kind) {
     case 'forge':
@@ -136,13 +137,18 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
     case 'grindstone':
       return url('grindstone', grindstoneModel);
     case 'chest':
-      return url('chest', () => chestModel(1));
+      return lvl === 2 ? url('chest2', () => addLevel2(chestModel(1), 'chest')) : url('chest', () => chestModel(1));
     case 'showcase':
       return url('showcase', () => showcaseModel(2));
     case 'storage':
       return url('storage', () => storageModel({ ore: 6, coal: 6, wood: 6, ingots: 6 }));
     case 'bin': {
       const it = item ?? 'copper_ingot';
+      if (lvl === 2) {
+        if (it.endsWith('_ingot')) return url(`pallet2:${it}`, () => addLevel2(palletModel(it, 14), 'pallet'));
+        if (it === 'wood') return url('rack2', () => addLevel2(rackModel(10), 'rack'));
+        return url(`bin2:${it}`, () => addLevel2(crateModel(it, 0.6), 'crate'));
+      }
       if (it.endsWith('_ingot')) return url(`pallet:${it}`, () => palletModel(it, 14));
       if (it === 'wood') return url('rack', () => rackModel(10));
       return url(`bin:${it}`, () => crateModel(it, 0.6));

@@ -3,6 +3,7 @@
 
 import { ITEMS, QUALITY_NAMES } from '../game/data';
 import { chestCap, chestCount, parseKey, sellFromChest, sellPrice, type GameState } from '../game/state';
+import { UpgradeButton } from './UpgradeButton';
 import { act, openStore } from '../game/store';
 
 export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
@@ -18,11 +19,12 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
   };
   const others = s.stations.filter((x) => x.kind === 'chest').length - 1;
   const shop = st.kind === 'showcase';
-  const title = shop ? 'Окно выдачи' : 'Сундук';
+  const title = shop ? 'Окно выдачи' : st.lvl === 2 ? 'Сундук, 2 ур.' : 'Сундук';
   return (
     <div className="window window-chest" role="dialog" aria-label={title}>
       <div className="window-head">
         <h2>{title}</h2>
+        {!shop && <UpgradeButton s={s} st={st} />}
         <button className="small ghost" onClick={() => openStore(null)} title="Закрыть (Esc)" aria-label="Закрыть">
           ×
         </button>
@@ -31,8 +33,8 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
         {shop ? (
           <p className="muted">Окно в стене: здесь торговцы забирают заказы. Кузнецы (или помощники, если они есть) приносят сюда изделия для заказов.</p>
         ) : (
-          <p className={`muted ${n >= chestCap(s) ? 'warn' : ''}`}>
-            Занято {n} из {chestCap(s)}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
+          <p className={`muted ${n >= chestCap(st) ? 'warn' : ''}`}>
+            Занято {n} из {chestCap(st)}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
           </p>
         )}
         {keys.length === 0 && <p className="muted">{shop ? 'Пусто: всё принесённое забрали заказчики.' : 'Пусто. Кузнецы кладут сюда готовые изделия.'}</p>}

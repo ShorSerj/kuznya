@@ -1,7 +1,7 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, STORAGE_CAP, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, STORAGE_CAP, storeCost, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { add, binCap, chestCap, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
@@ -33,7 +33,8 @@ export function standSpot(st: Station) {
 }
 
 export function stationName(st: Station) {
-  return st.kind === 'bin' && st.item ? `Склад: ${ITEMS[st.item].name.toLowerCase()}` : STATION_DEFS[st.kind].name;
+  const name = st.kind === 'bin' && st.item ? `Склад: ${ITEMS[st.item].name.toLowerCase()}` : STATION_DEFS[st.kind].name;
+  return st.lvl === 2 ? `${name}, 2 ур.` : name;
 }
 
 /** Tiles taken by a station: its footprint and the line on its work side where smiths stand. */
@@ -102,12 +103,14 @@ export function canBuild(s: GameState, kind: StationKind) {
   return (!after || s.unlocked.includes(after)) && (!up || s.upgrades.includes(up));
 }
 
-export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0) {
-  const def = STATION_DEFS[kind];
-  if (!canBuild(s, kind) || s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot, item)) return false;
+export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0, lvl?: 2) {
+  const cost = storeCost(kind, lvl);
+  if (lvl === 2 && (!s.upgrades.includes('storage2') || (kind !== 'bin' && kind !== 'chest'))) return false;
+  if (!canBuild(s, kind) || s.coins < cost || !canPlace(s, kind, x, y, undefined, rot, item)) return false;
   if (kind === 'bin' && (!item || !MATERIALS.includes(item))) return false;
-  s.coins -= def.cost;
+  s.coins -= cost;
   const st: Station = { uid: s.nextId++, kind, x, y };
+  if (lvl === 2) st.lvl = 2;
   if (kind === 'bin') st.item = item;
   if (kind === 'chest') st.goods = {};
   if (rot) st.rot = rot;
@@ -143,11 +146,32 @@ export function removeBlocker(s: GameState, uid: number): string | null {
   return null;
 }
 
+/** Why a storage or chest cannot be upgraded to level 2, or null if it can. */
+export function upgradeBlocker(s: GameState, uid: number): string | null {
+  const st = s.stations.find((x) => x.uid === uid);
+  if (!st || (st.kind !== 'bin' && st.kind !== 'chest')) return 'нечего улучшать';
+  if (st.lvl === 2) return 'уже 2 ур.';
+  if (!s.upgrades.includes('storage2')) return 'сначала изучите «Хранилища II» в «Дереве мастерства»';
+  const price = storeCost(st.kind, 2) - storeCost(st.kind);
+  if (s.coins < price) return `не хватает ${price - s.coins} мон.`;
+  return null;
+}
+
+/** Upgrade a placed storage or chest to level 2 for the difference in price; it stays where it is. */
+export function upgradeStation(s: GameState, uid: number) {
+  if (upgradeBlocker(s, uid) !== null) return false;
+  const st = s.stations.find((x) => x.uid === uid)!;
+  s.coins -= storeCost(st.kind, 2) - storeCost(st.kind);
+  st.lvl = 2;
+  log(s, `Улучшено: ${stationName(st)}.`);
+  return true;
+}
+
 /** Take equipment down; half its price comes back. */
 export function removeStation(s: GameState, uid: number) {
   if (removeBlocker(s, uid) !== null) return false;
   const st = s.stations.find((x) => x.uid === uid)!;
-  const back = Math.floor(STATION_DEFS[st.kind].cost * REFUND);
+  const back = Math.floor(storeCost(st.kind, st.lvl) * REFUND);
   s.stations = s.stations.filter((x) => x !== st);
   // pieces a smith left on it for a helper go to the chests
   if (st.kind !== 'chest') for (const [k, n] of Object.entries(st.goods ?? {})) add(s, k, n);
@@ -158,9 +182,9 @@ export function removeStation(s: GameState, uid: number) {
 
 /** How much of a material the workshop can hold; for finished goods, how many pieces of all kinds the chests hold. */
 export function storageCap(s: GameState, item: ItemId) {
-  if (isGood(item)) return chests(s).length * chestCap(s);
+  if (isGood(item)) return chests(s).reduce((a, c) => a + chestCap(c), 0);
   return s.stations.reduce(
-    (a, st) => a + (st.kind === 'storage' ? STORAGE_CAP : st.kind === 'bin' && st.item === item ? binCap(s) : 0),
+    (a, st) => a + (st.kind === 'storage' ? STORAGE_CAP : st.kind === 'bin' && st.item === item ? binCap(st) : 0),
     0,
   );
 }
@@ -177,7 +201,7 @@ export function binStock(s: GameState, st: Station) {
   const bins = s.stations.filter((x) => x.kind === 'bin' && x.item === st.item);
   let left = count(s, st.item);
   for (const b of bins) {
-    const here = b === bins[bins.length - 1] ? left : Math.min(binCap(s), left);
+    const here = b === bins[bins.length - 1] ? left : Math.min(binCap(b), left);
     if (b === st) return here;
     left -= here;
   }

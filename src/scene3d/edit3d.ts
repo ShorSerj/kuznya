@@ -169,7 +169,7 @@ el.addEventListener('pointerup', (e) => {
   if (!t) return;
   if (m.type === 'build') {
     const a = anchorTile(m.kind, t.x, t.y, m.rot, m.item);
-    if (act((g) => build(g, m.kind, a.x, a.y, m.item, m.rot))) setMode(null);
+    if (act((g) => build(g, m.kind, a.x, a.y, m.item, m.rot, m.lvl))) setMode(null);
     return;
   }
   const s = getState();

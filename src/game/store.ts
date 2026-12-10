@@ -87,7 +87,7 @@ export function select(id: number | null) {
 
 /** Placing a new station, or moving one (uid null = nothing picked up yet). */
 export type EditMode =
-  | { type: 'build'; kind: StationKind; item?: ItemId; rot?: Rot }
+  | { type: 'build'; kind: StationKind; item?: ItemId; rot?: Rot; lvl?: 2 }
   | { type: 'move'; uid: number | null; rot?: Rot }
   /** «Строительство»: putting a wall piece on block edges, or taking walls down ('remove'). */
   | { type: 'wall'; kind: WallKind | 'remove'; rot?: Rot }

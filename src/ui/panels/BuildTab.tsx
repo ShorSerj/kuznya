@@ -5,8 +5,9 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { FOOD_KINDS, GENERAL_STORAGE, ITEMS, LIGHT_KINDS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, UPGRADES, isRestKind } from '../../game/data';
+import { storeCost, FOOD_KINDS, GENERAL_STORAGE, ITEMS, LIGHT_KINDS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, UPGRADES, isRestKind } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
+import type { Station } from '../../game/state';
 import { binCap, canBuild, chestCap, knownMaterial, removeBlocker, removeStation, stationBusy, stationName, stationSize } from '../../game/state';
 import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
@@ -41,6 +42,8 @@ const TABS: { id: Tab; name: string; soon?: string }[] = [
 interface Entry {
   kind: StationKind;
   item?: ItemId;
+  /** 2 for a level-2 storage or chest (needs «Хранилища II»). */
+  lvl?: 2;
 }
 
 const GROUPS: { name: string; entries: Entry[] }[] = [
@@ -54,6 +57,8 @@ const GROUPS: { name: string; entries: Entry[] }[] = [
       { kind: 'chest' },
       ...(GENERAL_STORAGE ? [{ kind: 'storage' as const }] : []),
       ...MATERIALS.map((item) => ({ kind: 'bin' as const, item })),
+      { kind: 'chest', lvl: 2 },
+      ...MATERIALS.map((item) => ({ kind: 'bin' as const, item, lvl: 2 as const })),
     ],
   },
 ];
@@ -64,13 +69,14 @@ const HINT = 'Нажмите на предмет снизу, чтобы выбр
 let lastTab: Tab = 'tools';
 
 function entryName(e: Entry) {
-  return e.kind === 'bin' && e.item ? `Склад: ${ITEMS[e.item].name.toLowerCase()}` : STATION_DEFS[e.kind].name;
+  const name = e.kind === 'bin' && e.item ? `Склад: ${ITEMS[e.item].name.toLowerCase()}` : STATION_DEFS[e.kind].name;
+  return e.lvl === 2 ? `${name}, 2 ур.` : name;
 }
 
-function entryDesc(e: Entry, s: GameState) {
+function entryDesc(e: Entry) {
   const d = STATION_DEFS[e.kind];
-  if (e.kind === 'bin') return `Хранит ещё ${binCap(s)} шт. этого материала.`;
-  if (e.kind === 'chest') return `${d.desc} Вмещает ${chestCap(s)} изделий.`;
+  if (e.kind === 'bin') return `Хранит ещё ${binCap({ lvl: e.lvl } as Station)} шт. этого материала.${e.lvl === 2 ? ' Крепче и вдвое вместительнее склада 1 ур.' : ''}`;
+  if (e.kind === 'chest') return `${d.desc} Вмещает ${chestCap({ lvl: e.lvl } as Station)} изделий.${e.lvl === 2 ? ' Крепче и вдвое вместительнее сундука 1 ур.' : ''}`;
   if (d.seats) return `${d.desc} Мест: ${d.seats}.`;
   return d.desc;
 }
@@ -131,40 +137,45 @@ function EquipShop({ s }: { s: GameState }) {
     const d = STATION_DEFS[e.kind];
     const unknown = e.kind === 'bin' && e.item !== undefined && !knownMaterial(s, e.item);
     // the smelter waits for «Плавка меди» in «Дерево мастерства»
-    const unstudied = !canBuild(s, e.kind);
+    const lvl2Locked = e.lvl === 2 && !s.upgrades.includes('storage2');
+    const unstudied = !canBuild(s, e.kind) || lvl2Locked;
     const locked = unknown || unstudied;
-    const poor = s.coins < d.cost;
-    const have = s.stations.filter((x) => x.kind === e.kind && (e.kind !== 'bin' || x.item === e.item)).length;
+    const cost = storeCost(e.kind, e.lvl);
+    const poor = s.coins < cost;
+    const have = s.stations.filter((x) => x.kind === e.kind && (e.kind !== 'bin' || x.item === e.item) && x.lvl === e.lvl).length;
     const after = RECIPE_BY_ID[STATION_AFTER[e.kind] ?? ''];
-    const tip = unstudied
+    const tip = lvl2Locked
+      ? { title: entryName(e), text: `${entryDesc(e)} Сначала изучите «Хранилища II» в «Дереве мастерства».` }
+      : unstudied
       ? { title: entryName(e), text: `${d.desc} Сначала изучите «${after?.study ?? after?.name ?? UPGRADES.find((u) => u.id === STATION_UPGRADE[e.kind])?.name}» в «Дереве мастерства».` }
       : unknown
       ? { title: entryName(e), text: 'Этот материал кузне пока неизвестен.' }
       : {
           title: entryName(e),
           sub: isRestKind(e.kind) ? `(Уровень комфорта: ${d.comfort ?? 0})` : d.light ? `(Светит на ${d.light} ${cells(d.light)})` : undefined,
-          text: `${entryDesc(e, s)} Есть: ${have}.${poor ? ` Не хватает ${d.cost - s.coins} мон.` : ''}`,
-          price: d.cost,
+          text: `${entryDesc(e)} Есть: ${have}.${poor ? ` Не хватает ${cost - s.coins} мон.` : ''}`,
+          price: cost,
         };
-    const chosen = mode?.type === 'build' && mode.kind === e.kind && mode.item === e.item;
+    const chosen = mode?.type === 'build' && mode.kind === e.kind && mode.item === e.item && mode.lvl === e.lvl;
     return (
       <button
-        key={`${e.kind}:${e.item ?? ''}`}
+        key={`${e.kind}:${e.item ?? ''}:${e.lvl ?? 1}`}
         className={`shop-tile${locked ? ' locked' : ''}${poor && !locked ? ' poor' : ''}${chosen ? ' chosen' : ''}`}
         aria-disabled={locked || poor}
         aria-pressed={chosen}
-        aria-label={`${entryName(e)}, ${d.cost} монет`}
+        aria-label={`${entryName(e)}, ${cost} монет`}
         onMouseEnter={(ev) => setHover(tipAt(ev.currentTarget, tip))}
         onMouseLeave={() => setHover(null)}
         onClick={() => {
           if (locked || poor) return;
           // a second click on the chosen tile puts it back
-          setMode(chosen ? null : { type: 'build', kind: e.kind, item: e.item });
+          setMode(chosen ? null : { type: 'build', kind: e.kind, item: e.item, lvl: e.lvl });
         }}
       >
-        <img src={stationThumb(e.kind, e.item, bellows)} alt="" draggable={false} />
+        <img src={stationThumb(e.kind, e.item, bellows, undefined, e.lvl)} alt="" draggable={false} />
+        {e.lvl === 2 && <span className="shop-lvl">2 ур.</span>}
         {d.seats && <span className="shop-seats">+{d.seats}<SeatIcon /></span>}
-        {!locked && <span className="shop-price">{d.cost}</span>}
+        {!locked && <span className="shop-price">{cost}</span>}
       </button>
     );
   };
@@ -184,7 +195,7 @@ function EquipShop({ s }: { s: GameState }) {
 
 
   // the chosen item while it is being placed, as a card in the hint box
-  const chosen = mode?.type === 'build' ? { kind: mode.kind, item: mode.item } : null;
+  const chosen = mode?.type === 'build' ? { kind: mode.kind, item: mode.item, lvl: mode.lvl } : null;
 
   return (
     <div className="shop">
@@ -205,12 +216,12 @@ function EquipShop({ s }: { s: GameState }) {
         {chosen ? (
           <div className="shop-chosen">
             <div className="shop-chosen-pic">
-              <img src={stationThumb(chosen.kind, chosen.item, bellows)} alt="" draggable={false} />
+              <img src={stationThumb(chosen.kind, chosen.item, bellows, undefined, chosen.lvl)} alt="" draggable={false} />
               <span className="shop-size">{stationSize(chosen.kind, chosen.item).w}×{stationSize(chosen.kind, chosen.item).d}</span>
             </div>
             <div className="shop-chosen-text">
               <strong>{entryName(chosen)}</strong>
-              <span className="shop-chosen-price">{STATION_DEFS[chosen.kind].cost}</span>
+              <span className="shop-chosen-price">{storeCost(chosen.kind, chosen.lvl)}</span>
             </div>
           </div>
         ) : cur.soon ? (
@@ -258,7 +269,7 @@ function EquipShop({ s }: { s: GameState }) {
                   <button
                     className="small"
                     disabled={why !== null}
-                    title={why ?? `Вернётся ${Math.floor(STATION_DEFS[st.kind].cost * REFUND)} монет`}
+                    title={why ?? `Вернётся ${Math.floor(storeCost(st.kind, st.lvl) * REFUND)} монет`}
                     onClick={() => act((g) => removeStation(g, st.uid))}
                   >
                     Разобрать

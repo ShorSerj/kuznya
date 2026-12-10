@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ITEMS, SHOP, type ItemId } from '../game/data';
 import { binCap, binKind, binRoom, binStock, restockBin, restockBlocker, retypeBin, retypeBlocker, type GameState } from '../game/state';
 import { act, openStore } from '../game/store';
+import { UpgradeButton } from './UpgradeButton';
 import { PixelIcon } from './PixelIcon';
 import { ICONS } from './ResourceBar';
 
@@ -31,6 +32,7 @@ export function BinWindow({ s, uid }: { s: GameState; uid: number }) {
     <div className="window window-chest window-bin" role="dialog" aria-label={`Информация о ${kind.title}`}>
       <div className="window-head">
         <h2>Информация о {kind.title}</h2>
+        <UpgradeButton s={s} st={st} />
         <button className="small ghost" onClick={() => openStore(null)} title="Закрыть (Esc)" aria-label="Закрыть">
           ×
         </button>
@@ -67,8 +69,8 @@ export function BinWindow({ s, uid }: { s: GameState; uid: number }) {
             </div>
           </div>
         </div>
-        <div className={`bin-count ${here >= binCap(s) ? 'warn' : ''}`}>
-          {here}/{binCap(s)}
+        <div className={`bin-count ${here >= binCap(st) ? 'warn' : ''}`}>
+          {here}/{binCap(st)}
         </div>
         <div className="bin-restock">
           <div className="muted">Пополнить запасы:</div>

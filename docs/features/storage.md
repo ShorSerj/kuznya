@@ -29,6 +29,10 @@ A smith carries a finished piece to the nearest chest with room (`jobs.ts` dropF
 `storageCap` for a good = chests × `CHEST_CAP`, and `hasRoom` counts all goods plus queued goods. A chest with goods, or the last one,
 cannot be taken down. Clicking a chest or a resource storage (`edit3d.ts` chestUnder via `store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` top right, `BinWindow` in the middle of the screen. New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
 
-Storages II (tree node `storage2`, upgrade `storage2`, 150 coins in `data.ts` UPGRADES): every storage holds `BIN_CAP_2` (60) instead of
-`BIN_CAP` (30) and every chest `CHEST_CAP_2` (40) instead of `CHEST_CAP` (20). It is an upgrade of the placed ones, not new items.
-Read the capacity only through `inventory.ts` `binCap(s)` / `chestCap(s)` (never the constants), so UI, 3D fill and carrying follow it.
+Storages II (Ser): tree node `storage2` = upgrade `storage2` (150 coins, `data.ts` UPGRADES). It does not change capacities by itself; it opens
+level-2 storages and chests: `Station.lvl = 2` (missing = level 1). A level-2 one holds `BIN_CAP_2` (60) / `CHEST_CAP_2` (40) instead of 30 / 20
+and costs `STORE2_COST` (bin 90, chest 70; `storeCost(kind, lvl)`, also the refund base). Read capacity per station: `inventory.ts` `binCap(st)` /
+`chestCap(st)` (storageCap sums them). Two ways to get one: the «Хранение» group of «Мастерская» lists them after the level-1 tiles (grey with
+«2 ур.» tag until the node is learned; build mode carries `lvl`, `layout.ts` `build(..., lvl)`), or the arrow button at the top of the storage / chest
+window (`ui/UpgradeButton.tsx`, rules `layout.ts` `upgradeBlocker`/`upgradeStation`: pays the price difference, same place). Names get «, 2 ур.»
+(`stationName`). Look: `scene3d/storeModels2.ts` `addLevel2` adds steel corners and brass trim to the level-1 model (scene `stations3d.ts`, thumbs `stationThumbs.ts`).
