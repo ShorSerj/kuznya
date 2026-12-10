@@ -15,12 +15,17 @@ export function addLevel2(g: THREE.Group, kind: Store2Kind): THREE.Group {
   const steel = steelMat();
   const brass = brassMat();
   if (kind === 'pallet') {
-    // steel corner brackets, a steel rail round the bed and brass studs
+    // side boards round the bed (the front stays low so the stack shows), steel corner brackets and brass studs
+    const side = mat(PAL.woodDark);
+    g.add(box(0.92, 0.3, 0.04, side, 0, 0.04, -0.42));
+    for (const x of [-0.44, 0.44]) g.add(box(0.04, 0.3, 0.84, side, x, 0.04));
+    g.add(box(0.92, 0.1, 0.04, side, 0, 0.04, 0.42));
     for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       g.add(box(0.1, 0.12, 0.1, steel, x * 0.42, 0, z * 0.4));
       g.add(box(0.04, 0.02, 0.04, brass, x * 0.42, 0.12, z * 0.4));
     }
-    g.add(box(0.9, 0.03, 0.03, steel, 0, 0.1, -0.4), box(0.9, 0.03, 0.03, steel, 0, 0.1, 0.4));
+    g.add(box(0.94, 0.03, 0.05, steel, 0, 0.34, -0.42));
+    for (const x of [-0.44, 0.44]) g.add(box(0.05, 0.03, 0.86, steel, x, 0.34));
   } else if (kind === 'rack') {
     // a steel top bar over each end frame, brass balls on the uprights
     for (const x of [-0.42, 0.42]) {

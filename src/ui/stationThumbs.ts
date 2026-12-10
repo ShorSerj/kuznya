@@ -145,7 +145,7 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
     case 'bin': {
       const it = item ?? 'copper_ingot';
       if (lvl === 2) {
-        if (it.endsWith('_ingot')) return url(`pallet2:${it}`, () => addLevel2(palletModel(it, 14), 'pallet'));
+        if (it.endsWith('_ingot')) return url(`pallet2:${it}`, () => addLevel2(palletModel(it, 40, true), 'pallet'));
         if (it === 'wood') return url('rack2', () => addLevel2(rackModel(10), 'rack'));
         return url(`bin2:${it}`, () => addLevel2(crateModel(it, 0.6), 'crate'));
       }

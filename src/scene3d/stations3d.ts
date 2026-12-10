@@ -62,7 +62,7 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       // ingots and logs are shown piece by piece, other materials as a heap in a crate
       const item = st.item as ItemId;
       const n = binStock(s, st);
-      if (item.endsWith('_ingot')) return [`pallet${st.lvl ?? ''}:${item}:${Math.min(n, 30)}`, () => ({ group: (st.lvl === 2 ? addLevel2(palletModel(item, n), 'pallet') : palletModel(item, n)) })];
+      if (item.endsWith('_ingot')) return [`pallet${st.lvl ?? ''}:${item}:${Math.min(n, st.lvl === 2 ? 60 : 30)}`, () => ({ group: (st.lvl === 2 ? addLevel2(palletModel(item, n, true), 'pallet') : palletModel(item, n)) })];
       if (item === 'wood') {
         const logs = Math.ceil(Math.min(n, binCap(st)) / 2);
         return [`rack${st.lvl ?? ''}:${logs}`, () => ({ group: st.lvl === 2 ? addLevel2(rackModel(logs), 'rack') : rackModel(logs) })];
