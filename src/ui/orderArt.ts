@@ -117,8 +117,70 @@ const chisel = sprite(16, 16, { ...COPPER, h: '#e0a870' }, (set) => {
   set(13, 0, 'h');
 });
 
+const mallet = sprite(16, 16, WOOD, (set) => {
+  for (let t = 0; t <= 11; t++) {
+    set(2 + t, 14 - t, 'w');
+    set(3 + t, 14 - t, 'l');
+  }
+  // the wooden head, a block across the handle's upper end
+  for (let y = 1; y <= 6; y++) for (let x = 8; x <= 14; x++) if (x - y >= 5 && x - y <= 10) set(x, y, y + x < 17 ? 'l' : 'w');
+});
+
+const woodStool = sprite(16, 16, WOOD, (set) => {
+  for (let x = 2; x <= 13; x++) {
+    set(x, 4, 'l');
+    set(x, 5, 'l');
+    set(x, 6, 'w');
+  }
+  for (const [x0, dx] of [[3, -1], [7, 0], [12, 1]]) for (let y = 7; y <= 14; y++) set(x0 + Math.round(((y - 7) / 7) * dx), y, y > 12 ? 'w' : 'l');
+});
+
+const bucket = sprite(16, 16, { ...COPPER, ...WOOD }, (set) => {
+  for (let y = 3; y <= 14; y++) {
+    const half = 5 + Math.floor((y - 3) / 5);
+    for (let x = 8 - half; x < 8 + half; x++) set(x, y, (x + y) % 3 === 0 ? 'w' : 'l');
+  }
+  // two copper hoops
+  for (const y of [5, 11]) {
+    const half = 5 + Math.floor((y - 3) / 5);
+    for (let x = 8 - half; x < 8 + half; x++) set(x, y, y === 5 ? 'h' : 'm');
+  }
+  // the handle
+  for (let x = 4; x <= 11; x++) set(x, x === 4 || x === 11 ? 3 : 1, 'd');
+  set(4, 2, 'd');
+  set(11, 2, 'd');
+});
+
+const shovel = sprite(16, 16, { ...COPPER, ...WOOD }, (set) => {
+  for (let t = 0; t <= 9; t++) {
+    set(13 - t, 1 + t, 'w');
+    set(12 - t, 1 + t, 'l');
+  }
+  // the blade, a rounded plate at the lower left
+  for (let y = 9; y <= 14; y++) for (let x = 1; x <= 7; x++) if (x + (15 - y) >= 7 && x + (15 - y) <= 12) set(x, y, y === 9 || x === 1 ? 'h' : x > 5 ? 'd' : 'm');
+});
+
+const pitchfork = sprite(16, 16, { ...COPPER, ...WOOD }, (set) => {
+  for (let t = 0; t <= 8; t++) {
+    set(1 + t, 15 - t, 'w');
+    set(2 + t, 15 - t, 'l');
+  }
+  // the socket, a crossbar and three tines along the handle's line
+  for (let k = -2; k <= 2; k++) set(10 + k, 6 + k, 'd');
+  for (const k of [-2, 0, 2]) for (let t = 1; t <= 5; t++) set(10 + k + t, 6 + k - t, t === 5 ? 'h' : 'm');
+});
+
+const casket = sprite(16, 16, { ...COPPER, ...WOOD }, (set) => {
+  for (let y = 4; y <= 13; y++) for (let x = 1; x <= 14; x++) set(x, y, y < 7 ? 'l' : 'w');
+  // the lid line, copper bands and a clasp
+  for (let x = 1; x <= 14; x++) set(x, 7, 'd');
+  for (const x of [3, 12]) for (let y = 4; y <= 13; y++) set(x, y, y === 7 ? 'd' : 'm');
+  for (const y of [7, 8]) set(7, y, 'h');
+  set(8, 8, 'h');
+});
+
 /** Icon of any item: goods drawn here, materials from the toolbar set. */
-export const ITEM_ICONS: Partial<Record<ItemId, Icon>> = { ...MATERIAL_ICONS, nails, horseshoe, knife, axe, hoe, sickle, chisel };
+export const ITEM_ICONS: Partial<Record<ItemId, Icon>> = { ...MATERIAL_ICONS, nails, horseshoe, knife, axe, hoe, sickle, chisel, mallet, wood_stool: woodStool, bucket, pitchfork, shovel, casket };
 
 export const ARROW: Icon = {
   pal: { o: '#2c241d', a: '#4f4338' },
@@ -227,6 +289,36 @@ const LINES: Partial<Record<ItemId, string[]>> = {
     'Каменотёсу нужно зубило: старое сточилось.',
     'Делаю резной столб, нужно зубило потвёрже.',
     'Ищу бронзовое зубило, чтобы камень не крошился.',
+  ],
+  mallet: [
+    'Плотнику нужна киянка: стамеску в дерево колотить нечем.',
+    'Старая киянка раскололась. Нужна новая, тяжёлая.',
+    'Бондарю нужна киянка, чтобы обручи осаживать.',
+  ],
+  wood_stool: [
+    'В доме одна лавка на всех. Хочу табурет.',
+    'Старый табурет подо мной развалился. Нужен прочный.',
+    'Для ткацкого стана нужен низкий табурет.',
+  ],
+  bucket: [
+    'Деревянное ведро рассохлось, течёт. Нужно с обручами.',
+    'К колодцу идти не с чем: ведро развалилось.',
+    'Ведро нужно надёжное: чтобы обручи держали, а не верёвка.',
+  ],
+  pitchfork: [
+    'Сено метать нечем: вилы сломались пополам.',
+    'Сенокос на носу, а вилы только деревянные. Нужны с зубьями.',
+    'В хлеву убирать нечем: нужны вилы.',
+  ],
+  shovel: [
+    'Колодец копаем, а лопата одна, да и та погнулась.',
+    'Нужна лопата с острым краем: земля твёрдая.',
+    'Огород пора копать. Лопату бы покрепче.',
+  ],
+  casket: [
+    'Мне нужен сундук с замком, чтобы добро в доме хранить.',
+    'К свадьбе дочери нужен сундук с красивой отделкой.',
+    'Купец ищет окованный сундук: товар от воров беречь.',
   ],
 };
 

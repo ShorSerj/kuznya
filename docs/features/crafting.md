@@ -28,3 +28,12 @@ Old saves that knew smelting get one beside the forge for free (`layout.ts` give
 
 `data.ts` `MINIGAMES = false` (Ser: off for now): `rules.ts` needsMinigame is always false, so every forging step runs automatically
 for everyone, and the «Вручную» button in `WorkTab.tsx` is hidden. The mini-game code (`minigame.ts`, `ForgeOverlay.tsx`, strikes) is kept; set true to restore the hybrid mode.
+
+## Carpentry and mixed goods («Столярное дело»)
+
+Six items, all blueprints from «Новый чертёж» (`blueprint: { need }`, a base node is learned from the start, so those are open at once):
+wood only, made at the workbench by the workers' `carpentry` stat: Киянка (`smithy`), Табурет (`rest`); wood plus a forged metal part, fitted at
+the workbench last: Ведро с медными обручами (`barrel`), Лопата (`axe`), Вилы («Плавка бронзы»), Сундук с кованой отделкой (`chest`).
+Mixed goods forge first (quality is decided at the anvil), the bench step only joins the parts. For wood-only goods the quality is an automatic
+roll at the step flagged `shaping: true` (`jobs.ts`, never a mini-game; `ProcessCard` marks it). Shelves in `blueprints.ts` CATEGORY_OF
+(tools: Киянка, Лопата, Вилы; inventory: Табурет, Ведро, Сундук). Icons and customer lines in `orderArt.ts`, real-life steps in `process.ts`. Tests: `test/carpentry.test.ts`.

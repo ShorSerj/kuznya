@@ -10,6 +10,7 @@ Each also needs a test in the right `src/game/test/<area>.test.ts` and, if saved
   `study`/`desc` for the tree). WorkTab, GrowTab and orders pick it up from RECIPES.
 - **Add a blueprint unlocked in «Новый чертёж»**: item + recipe as above with `blueprint: { need: '<tree node id>' }` and `unlockCost: 0`; category in `blueprints.ts` CATEGORY_OF;
   icon, customer lines and a `process.ts` card. It is hidden from the catalogue until unlocked. A planned one without a recipe goes in `blueprints.ts` FUTURE_BLUEPRINTS.
+- **Add a wood-only item**: as a recipe, but steps only at `workbench` with `shaping: true` on the step that decides quality (no forging, so no mini-game).
 - **Add a job type that makes no item**: a recipe with `output: null` (see `blueprint`); its reward goes in `jobs.ts` finishJob.
   Anything else (not a recipe) means a new branch in `jobs.ts` stepWorker and `activity()`.
 - **Add a station**: `data.ts` StationId (or StationKind if no recipe uses it) + STATION_DEFS (+ DEFAULT_LAYOUT);

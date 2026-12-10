@@ -48,7 +48,7 @@ function ProcessCard({ s, recipeId, onClose }: { s: GameState; recipeId: string;
                 <li key={i} className={skipped ? 'muted' : undefined}>
                   {st.label} <span className="muted">· {STATION_DEFS[st.station].name.toLowerCase()} · {Math.round(stepTime(s, r, i))} с</span>
                   {st.cool && skipped && <span className="muted"> · нет бочки: остынет на воздухе, +{AIR_COOL} с к проковке</span>}
-                  {st.forging && <span className="muted"> · здесь решается качество</span>}
+                  {(st.forging || st.shaping) && <span className="muted"> · здесь решается качество</span>}
                   {st.sharpen && skipped && <span className="muted"> · нет точильного камня: клинок остаётся тупым</span>}
                   {st.sharpen && !skipped && <span className="muted"> · качество на ступень выше</span>}
                   {st.harden && <span className="muted"> · качество на ступень выше, изредка трещина</span>}
