@@ -3,8 +3,8 @@
 
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { BIN_CAP, CHEST_CAP, STATION_DEFS, isLightKind, type ItemId, type StationKind } from '../game/data';
-import { binStock, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
+import { STATION_DEFS, isLightKind, type ItemId, type StationKind } from '../game/data';
+import { binCap, binStock, chestCap, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from './storeModels';
@@ -63,15 +63,15 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       const n = binStock(s, st);
       if (item.endsWith('_ingot')) return [`pallet:${item}:${Math.min(n, 30)}`, () => ({ group: palletModel(item, n) })];
       if (item === 'wood') {
-        const logs = Math.ceil(Math.min(n, BIN_CAP) / 2);
+        const logs = Math.ceil(Math.min(n, binCap(s)) / 2);
         return [`rack:${logs}`, () => ({ group: rackModel(logs) })];
       }
-      const fill = Math.round(Math.min(1, n / BIN_CAP) * 10) / 10;
+      const fill = Math.round(Math.min(1, n / binCap(s)) * 10) / 10;
       return [`bin:${item}:${fill}`, () => ({ group: crateModel(item, fill) })];
     }
     case 'chest': {
       const n = chestCount(st);
-      const f = n === 0 ? 0 : n >= CHEST_CAP ? 2 : 1;
+      const f = n === 0 ? 0 : n >= chestCap(s) ? 2 : 1;
       return [`chest:${f}`, () => ({ group: chestModel(f) })];
     }
     case 'showcase': {

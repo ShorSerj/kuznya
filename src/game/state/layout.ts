@@ -1,8 +1,8 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, STORAGE_CAP, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
-import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
+import { CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, STORAGE_CAP, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { add, binCap, chestCap, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
 import { reachable, showcaseFits, wallBetween } from './walls';
@@ -158,9 +158,9 @@ export function removeStation(s: GameState, uid: number) {
 
 /** How much of a material the workshop can hold; for finished goods, how many pieces of all kinds the chests hold. */
 export function storageCap(s: GameState, item: ItemId) {
-  if (isGood(item)) return chests(s).length * CHEST_CAP;
+  if (isGood(item)) return chests(s).length * chestCap(s);
   return s.stations.reduce(
-    (a, st) => a + (st.kind === 'storage' ? STORAGE_CAP : st.kind === 'bin' && st.item === item ? BIN_CAP : 0),
+    (a, st) => a + (st.kind === 'storage' ? STORAGE_CAP : st.kind === 'bin' && st.item === item ? binCap(s) : 0),
     0,
   );
 }
@@ -177,7 +177,7 @@ export function binStock(s: GameState, st: Station) {
   const bins = s.stations.filter((x) => x.kind === 'bin' && x.item === st.item);
   let left = count(s, st.item);
   for (const b of bins) {
-    const here = b === bins[bins.length - 1] ? left : Math.min(BIN_CAP, left);
+    const here = b === bins[bins.length - 1] ? left : Math.min(binCap(s), left);
     if (b === st) return here;
     left -= here;
   }

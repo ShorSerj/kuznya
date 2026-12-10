@@ -5,9 +5,9 @@
 // the hint box has a fixed height and the list scrolls on its own.
 
 import { useState } from 'react';
-import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, LIGHT_KINDS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, UPGRADES, isRestKind } from '../../game/data';
+import { FOOD_KINDS, GENERAL_STORAGE, ITEMS, LIGHT_KINDS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, UPGRADES, isRestKind } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
-import { canBuild, knownMaterial, removeBlocker, removeStation, stationBusy, stationName, stationSize } from '../../game/state';
+import { binCap, canBuild, chestCap, knownMaterial, removeBlocker, removeStation, stationBusy, stationName, stationSize } from '../../game/state';
 import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
 import { soonThumb, stationThumb } from '../stationThumbs';
@@ -67,10 +67,10 @@ function entryName(e: Entry) {
   return e.kind === 'bin' && e.item ? `Склад: ${ITEMS[e.item].name.toLowerCase()}` : STATION_DEFS[e.kind].name;
 }
 
-function entryDesc(e: Entry) {
+function entryDesc(e: Entry, s: GameState) {
   const d = STATION_DEFS[e.kind];
-  if (e.kind === 'bin') return `Хранит ещё ${BIN_CAP} шт. этого материала.`;
-  if (e.kind === 'chest') return `${d.desc} Вмещает ${CHEST_CAP} изделий.`;
+  if (e.kind === 'bin') return `Хранит ещё ${binCap(s)} шт. этого материала.`;
+  if (e.kind === 'chest') return `${d.desc} Вмещает ${chestCap(s)} изделий.`;
   if (d.seats) return `${d.desc} Мест: ${d.seats}.`;
   return d.desc;
 }
@@ -143,7 +143,7 @@ function EquipShop({ s }: { s: GameState }) {
       : {
           title: entryName(e),
           sub: isRestKind(e.kind) ? `(Уровень комфорта: ${d.comfort ?? 0})` : d.light ? `(Светит на ${d.light} ${cells(d.light)})` : undefined,
-          text: `${entryDesc(e)} Есть: ${have}.${poor ? ` Не хватает ${d.cost - s.coins} мон.` : ''}`,
+          text: `${entryDesc(e, s)} Есть: ${have}.${poor ? ` Не хватает ${d.cost - s.coins} мон.` : ''}`,
           price: d.cost,
         };
     const chosen = mode?.type === 'build' && mode.kind === e.kind && mode.item === e.item;

@@ -383,7 +383,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'storage2';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -440,6 +440,12 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Оловянные жилы',
     desc: 'Шахтёры научатся находить и добывать олово для бронзы.',
     cost: 120,
+  },
+  {
+    id: 'storage2',
+    name: 'Хранилища II',
+    desc: 'Хранилища вмещают вдвое больше, сундуки тоже.',
+    cost: 150,
   },
   {
     id: 'mineCoal',
@@ -588,6 +594,9 @@ export const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper
 export const STORAGE_CAP = 20;
 /** How much one resource storage adds for its material. */
 export const BIN_CAP = 30;
+/** Capacity once «Хранилища II» is learned (upgrade storage2): sturdier racks and bigger chests. */
+export const BIN_CAP_2 = 60;
+export const CHEST_CAP_2 = 40;
 /** How many finished pieces (any kind, any quality) one chest holds. */
 export const CHEST_CAP = 20;
 /** Share of the price returned when equipment is taken down. */
