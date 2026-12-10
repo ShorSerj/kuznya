@@ -6,7 +6,7 @@ Every file with what it holds. CLAUDE.md has the short version; update both when
 src/main.tsx              entry: mounts React, wires game events to sound
 src/game/                 game rules, pure TS, no rendering (tests drive it directly)
   tree.ts                 «Дерево мастерства» data: TREE nodes (kind base/recipe/upgrade/soon, x/y from the centre, tier, after), goals (goalAt)
-  treeFurnaces.ts         furnace line of the tree (FURNACE_NODES; «Огнеупорная обмазка» works, the rest «скоро»): smelter to blast furnace
+  treeFurnaces.ts         furnace line of the tree (FURNACE_NODES; «Огнеупорная обмазка» and «Сыродутный горн» work, the rest «скоро»): smelter to blast furnace
   process.ts              real-life process of each product («Техпроцесс» card), with notes where the game simplifies
   data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
   state/                  the game state and every rule that changes it; import from '../game/state'
@@ -45,12 +45,13 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
   store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, open chest, pause, speed ×1-3 via advance()); autosave every 5 s
   events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
-  test/                   rule tests by area (progression, workshop, storage, walking, orders, workers, workday, helpers, engineers, smelter); setup.ts: newGame/noWindow/run/runUntil/passDay
+  test/                   rule tests by area (progression, workshop, storage, walking, orders, workers, workday, helpers, engineers, smelter, bloomery); setup.ts: newGame/noWindow/run/runUntil/passDay
 src/scene3d/              the workshop scene (Three.js), the only view (the 2D Pixi scene was removed)
   Scene3D.ts              createScene3D(): renderer, orbit camera, lights, frame loop (calls tick()); App.tsx mounts it, no WebGL -> a notice
   stations3d.ts           station models in step with the state: rebuild on stock change, labels, forge lights
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths and chests, build/move ghost
   models.ts               low-poly station models from primitives (incl. grindstoneModel), shared materials
+  bloomery.ts             bloomery model (iron bloom furnace)
   storeModels.ts          3D ingot pallet, wood rack, big 3x3 ore crate (stock piece by piece), chest
   storeModels2.ts         level-2 trim (steel, brass) for storages and chests
   lightModels.ts          «Освещение» fixtures: candle on a block, torch, lantern on a post, oil lamp, candelabrum; LIGHT_LOOK (flame height, colour, power, flicker)

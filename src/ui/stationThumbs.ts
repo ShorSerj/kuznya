@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { isLightKind, type FloorKind, type ItemId, type SoonFloor, type StationKind, type WallKind } from '../game/data';
+import { bloomeryModel } from '../scene3d/bloomery';
 import { anvilModel, barrelModel, draftingModel, forgeModel, grindstoneModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
 import { addLevel2 } from '../scene3d/storeModels2';
@@ -126,6 +127,8 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
       return url(`forge:${bellows}`, () => forgeModel(bellows).group);
     case 'smelter':
       return url(`smelter:${bellows}:${lvl === 2}`, () => smelterModel(bellows, lvl === 2).group);
+    case 'bloomery':
+      return url(`bloomery:${bellows}`, () => bloomeryModel(bellows).group);
     case 'anvil':
       return url('anvil', anvilModel);
     case 'workbench':

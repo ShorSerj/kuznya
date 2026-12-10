@@ -93,9 +93,11 @@ function walk(w: Worker, p: Spot, dt: number) {
 
 const standing = (s: GameState, id: number) => s.mine.worked[id] === undefined && !s.mine.taken.includes(id);
 
+const ORE_UPGRADE = { copper_ore: 'mining', tin: 'mineTin', coal: 'mineCoal', iron_ore: 'mineIron' } as const;
+
 /** The ores the miners know to find: copper from the start, tin and coal once learned in the tree. Old saves keep what they had (save.ts). */
 export function openOres(s: GameState): MineOre[] {
-  return MINE_ORES.filter((o) => o === 'copper_ore' || s.upgrades.includes(o === 'tin' ? 'mineTin' : 'mineCoal'));
+  return MINE_ORES.filter((o) => o === 'copper_ore' || s.upgrades.includes(ORE_UPGRADE[o]));
 }
 
 /** The ore a miner is told to dig, or null for «авто» (and when that ore is not open yet). */

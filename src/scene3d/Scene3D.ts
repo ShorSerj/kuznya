@@ -199,7 +199,7 @@ export function createScene3D(host: HTMLElement) {
           fx.smokeAt(stationCentre(st).setY(2.9).add(new THREE.Vector3(0, 0, -0.22).applyAxisAngle(THREE.Object3D.DEFAULT_UP, v.group.rotation.y)));
         }
         if (on && Math.random() < dt * 4) fx.sparks(stationCentre(st).setY(0.8), 2, 0.5);
-      } else if (st.kind === 'smelter') {
+      } else if (st.kind === 'smelter' || st.kind === 'bloomery') {
         // dull glow at rest, bright and smoking from the throat while a melt is on
         anyForge ||= on;
         v.light!.intensity = (on ? 5 : 0.6) * flicker;

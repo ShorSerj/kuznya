@@ -17,6 +17,7 @@ export const ORE_LOOK: Record<MineOre, { body: string; fleck: string; glow?: str
   copper_ore: { body: '#5a5148', fleck: '#3fa57a', glow: '#1f6a4a' },
   tin: { body: '#58575a', fleck: '#c9ced1', glow: '#5a6068' },
   coal: { body: '#2a2724', fleck: '#0d0b0a' },
+  iron_ore: { body: '#4a3b34', fleck: '#8a4a2c', glow: '#5a2a16' },
 };
 
 /** A lump of rock with ore flecks, for veins, loads and heaps. */
@@ -90,12 +91,12 @@ export function wagonModel() {
       g.add(w);
     }
   }
-  const heap: Record<MineOre, THREE.Mesh[]> = { copper_ore: [], tin: [], coal: [] };
+  const heap: Record<MineOre, THREE.Mesh[]> = { copper_ore: [], tin: [], coal: [], iron_ore: [] };
   const rnd = seeded(8);
   MINE_ORES.forEach((ore, k) => {
     for (let i = 0; i < HEAP; i++) {
       const c = chunk(ore, 0.17, rnd);
-      c.position.set(-0.6 + k * 0.55 + (rnd() - 0.5) * 0.3, 0.72 + Math.floor(i / 5) * 0.16, -0.32 + (i % 5) * 0.16);
+      c.position.set(-0.63 + k * 0.42 + (rnd() - 0.5) * 0.2, 0.72 + Math.floor(i / 5) * 0.16, -0.32 + (i % 5) * 0.16);
       c.visible = false;
       heap[ore].push(c);
       g.add(c);
@@ -115,11 +116,11 @@ export function crusherModel() {
   hammer.rotation.z = -1.2;
   g.add(hammer);
   const rnd = seeded(21);
-  const rubble: Record<MineOre, THREE.Mesh[]> = { copper_ore: [], tin: [], coal: [] };
+  const rubble: Record<MineOre, THREE.Mesh[]> = { copper_ore: [], tin: [], coal: [], iron_ore: [] };
   MINE_ORES.forEach((ore, k) => {
     for (let i = 0; i < RUBBLE; i++) {
       const c = chunk(ore, 0.2, rnd);
-      c.position.set(-0.45 + k * 0.45 + (rnd() - 0.5) * 0.15, 0.12 + Math.floor(i / 3) * 0.24, -0.75 - (i % 3) * 0.26);
+      c.position.set(-0.52 + k * 0.35 + (rnd() - 0.5) * 0.12, 0.12 + Math.floor(i / 3) * 0.24, -0.75 - (i % 3) * 0.26);
       c.visible = false;
       rubble[ore].push(c);
       g.add(c);

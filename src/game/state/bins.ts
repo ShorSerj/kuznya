@@ -13,7 +13,7 @@ import type { GameState } from './types';
  * ore, coal and tin in a crate. A storage can be switched only within its kind.
  */
 export const BIN_KINDS: { kind: 'pallet' | 'rack' | 'crate'; items: ItemId[]; title: string; type: string }[] = [
-  { kind: 'pallet', items: ['copper_ingot', 'bronze_ingot'], title: 'складе слитков', type: 'Тип слитков' },
+  { kind: 'pallet', items: ['copper_ingot', 'bronze_ingot', 'iron_bloom'], title: 'складе слитков', type: 'Тип слитков' },
   { kind: 'rack', items: ['wood'], title: 'поленнице', type: 'Тип древесины' },
   { kind: 'crate', items: CRATE_ITEMS, title: 'ящике сырья', type: 'Тип сырья' },
 ];

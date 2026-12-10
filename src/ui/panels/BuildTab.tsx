@@ -47,7 +47,7 @@ interface Entry {
 }
 
 const GROUPS: { name: string; entries: Entry[] }[] = [
-  { name: 'Обработка металла', entries: [{ kind: 'forge' }, { kind: 'smelter' }, { kind: 'anvil' }, { kind: 'barrel' }, { kind: 'grindstone' }] },
+  { name: 'Обработка металла', entries: [{ kind: 'forge' }, { kind: 'smelter' }, { kind: 'bloomery' }, { kind: 'anvil' }, { kind: 'barrel' }, { kind: 'grindstone' }] },
   { name: 'Столярное дело', entries: [{ kind: 'workbench' }] },
   { name: 'Разработка', entries: [{ kind: 'drafting' }] },
   {

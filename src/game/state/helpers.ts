@@ -225,7 +225,7 @@ export function tripActivity(s: GameState, w: Worker, list: string): string | nu
   return units(w.load) ? `несёт к окну выдачи: ${list}` : 'идёт к сундуку за изделиями для заказа';
 }
 
-const RAW: ItemId[] = ['copper_ore', 'tin', 'coal'];
+const RAW: ItemId[] = ['copper_ore', 'iron_ore', 'tin', 'coal'];
 
 /**
  * «Плавка слитков» is supply, not an order: a helper with this chore and nothing to do puts the next melt

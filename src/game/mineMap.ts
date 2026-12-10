@@ -5,8 +5,8 @@
 import type { Rot } from './state/types';
 import type { Spot } from './forestMap';
 
-export type MineOre = 'copper_ore' | 'tin' | 'coal';
-export const MINE_ORES: MineOre[] = ['copper_ore', 'tin', 'coal'];
+export type MineOre = 'copper_ore' | 'iron_ore' | 'tin' | 'coal';
+export const MINE_ORES: MineOre[] = ['copper_ore', 'tin', 'coal', 'iron_ore'];
 
 /** What can stand on the cave floor. The cart, bedroll and crushing stone do the work; the lantern and the prop only light and shore it up. */
 export type MineKind = 'cart' | 'bedroll' | 'sorter' | 'lantern' | 'prop';
@@ -91,7 +91,7 @@ export interface Vein {
 }
 
 /** Ore faces round the cave wall, in a fixed order so every load looks the same: mostly copper, some tin, a little coal. */
-const ORDER: MineOre[] = ['copper_ore', 'tin', 'copper_ore', 'coal', 'copper_ore', 'tin', 'copper_ore', 'coal', 'copper_ore', 'tin', 'copper_ore', 'coal'];
+const ORDER: MineOre[] = ['copper_ore', 'tin', 'copper_ore', 'coal', 'iron_ore', 'tin', 'copper_ore', 'coal', 'copper_ore', 'tin', 'iron_ore', 'coal'];
 export const VEINS: Vein[] = ORDER.map((ore, id) => {
   const a = (id / ORDER.length) * Math.PI * 2 + 0.2;
   return { id, x: Math.cos(a) * (CAVE.rx + 0.7), y: Math.sin(a) * (CAVE.ry + 0.7), ore, size: 0.9 + ((id * 37) % 5) / 10 };

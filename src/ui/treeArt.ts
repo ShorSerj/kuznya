@@ -124,7 +124,7 @@ const PICS: Record<string, Pic> = {
   lumber: { icon: MATERIAL_ICONS.wood },
   // the furnace line (game/treeFurnaces.ts)
   lining: { station: 'smelter', lvl: 2 },
-  bloomery: { icon: FURNACE },
+  bloomery: { station: 'bloomery' },
   slag: { icon: FURNACE },
   treadle: { station: 'smelter', bellows: true },
   waterwheel: { icon: WATERWHEEL },
