@@ -743,8 +743,10 @@ input.wi-name { outline: 2px solid var(--ember); }
 }
 .window-grow .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; text-transform: uppercase; color: var(--text); }
 .window-grow .window-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-.tree { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #16120f; }
-.tree-top { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px; }
+.tree { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #16120f; }
+/* the goal floats over the top of the graph, as in Ser's sample */
+.tree-top { position: absolute; z-index: 2; top: 0; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px; pointer-events: none; }
+.tree-top > * { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); }
 .tree-goal { padding: 4px 18px; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; background: #241d17; border: 1px solid #3e3328; }
 .tree-goal b { color: #fff; }
 .tree-goal-n { font-size: 17px; }
