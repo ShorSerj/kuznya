@@ -14,3 +14,5 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 ## Station booking
 
 A smith books a station (`job.stationUid`, one smith per station) for each step: the nearest free one of the needed kind, re-picked every tick while none is free. He books only while at the step or waiting for a helper's delivery; while he walks to the stores himself (fetch phase) the booking is dropped, so a free anvil never looks taken (`jobs.ts` stepWorker; test in `workshop.test.ts`). Heating at the only forge is a legitimate queue.
+
+Two stations facing each other share the work tile between them (`canPlace` allows shared work tiles). A station whose work tile (`standSpot`) is the one of another smith's booked station counts as taken too (`freeStation`): otherwise a smith booked the "free" anvil, walked to the tile where someone already worked and stood in a queue. He waits aside instead, and takes a really free anvil as soon as there is one.
