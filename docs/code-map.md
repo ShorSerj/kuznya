@@ -52,6 +52,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths and chests, build/move ghost
   models.ts               low-poly station models from primitives (incl. grindstoneModel), shared materials
   storeModels.ts          3D ingot pallet, wood rack, big 3x3 ore crate (stock piece by piece), chest
+  storeModels2.ts         level-2 trim (steel, brass) for storages and chests
   lightModels.ts          «Освещение» fixtures: candle on a block, torch, lantern on a post, oil lamp, candelabrum; LIGHT_LOOK (flame height, colour, power, flicker)
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
   room.ts                 the smith rig (limbs on pivots)
@@ -90,6 +91,7 @@ src/ui/                   React
   panels/ForestShop.tsx   «Мастерская леса»: the forest's shop (replaces the forge's tabs while in the forest)
   LocationBar.tsx         bottom-left icons (forest, mine), «В кузню» and the forest/mine card (cart, workers)
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
+  UpgradeButton.tsx       arrow in storage/chest windows: upgrade to level 2
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
   HelperChores.tsx        a helper's chores in that card (line + «Изменить» like a smith's work box) and the «Задачи помощника» window
   WorkerStatRow.tsx       stat rows of that card: «−»/«+» for free points, pips, speed or seconds per material, planned change in green

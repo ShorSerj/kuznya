@@ -28,6 +28,8 @@ export interface Station {
    * a smith left there for a helper to carry to a chest (helpers.ts).
    */
   goods?: Record<string, number>;
+  /** For a resource storage or a chest: 2 for a level-2 one (holds twice as much); missing is level 1. */
+  lvl?: 2;
   /** Which side the smith stands on; missing means 0 (in front, below). */
   rot?: Rot;
 }

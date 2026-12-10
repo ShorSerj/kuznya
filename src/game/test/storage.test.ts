@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { binCap, buyUpgrade, chestCap, storageCap, build, canPlace, footprint, load, standSpot, tilesOf, newGame as freshGame } from '../state';
+import { binCap, buyUpgrade, chestCap, storageCap, upgradeBlocker, upgradeStation, build, canPlace, footprint, load, standSpot, tilesOf, newGame as freshGame } from '../state';
 import { newGame } from './setup';
 
 function reload(old: object) {
@@ -65,17 +65,32 @@ describe('ore crates', () => {
 });
 
 describe('storages II', () => {
-  it('the upgrade doubles what a storage and a chest hold', () => {
+  it('level-2 storages and chests need the tree node, cost more and hold twice as much', () => {
     const s = newGame();
     s.coins = 1000;
-    const bins = storageCap(s, 'coal');
-    const chests = storageCap(s, 'axe');
-    expect(binCap(s)).toBe(30);
-    expect(chestCap(s)).toBe(20);
+    expect(build(s, 'bin', 1, 4, 'coal', 0, 2)).toBe(false);
     expect(buyUpgrade(s, 'storage2')).toBe(true);
-    expect(binCap(s)).toBe(60);
-    expect(chestCap(s)).toBe(40);
-    expect(storageCap(s, 'coal')).toBe(bins * 2);
-    expect(storageCap(s, 'axe')).toBe(chests * 2);
+    const before = s.coins;
+    expect(build(s, 'bin', 1, 4, 'wood', 0, 2)).toBe(true);
+    expect(s.coins).toBe(before - 90);
+    const bin = s.stations.at(-1)!;
+    expect(bin.lvl).toBe(2);
+    expect(binCap(bin)).toBe(60);
+    expect(storageCap(s, 'wood')).toBe(30 + 60);
+  });
+
+  it('upgrading a placed storage pays the difference and keeps it in place', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const chest = s.stations.find((x) => x.kind === 'chest')!;
+    expect(upgradeBlocker(s, chest.uid)).toMatch(/Хранилища II/);
+    buyUpgrade(s, 'storage2');
+    const before = s.coins;
+    const goods = storageCap(s, 'axe');
+    expect(upgradeStation(s, chest.uid)).toBe(true);
+    expect(s.coins).toBe(before - 40);
+    expect(chestCap(chest)).toBe(40);
+    expect(storageCap(s, 'axe')).toBe(goods + 20);
+    expect(upgradeStation(s, chest.uid)).toBe(false);
   });
 });

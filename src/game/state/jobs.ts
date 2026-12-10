@@ -207,7 +207,7 @@ function dropFor(s: GameState, w: Worker, job: Job, item: ItemId, n: number) {
   if (!isGood(item)) return nearest(w, storesFor(s, item));
   if (hasWindow(s) && !viaShowcase(s) && orderTakes(s, job.orderId, job.quality ?? 1)) return nearest(w, showcases(s));
   const box = chests(s);
-  return nearest(w, box.filter((st) => chestCount(st) + n <= chestCap(s))) ?? nearest(w, box);
+  return nearest(w, box.filter((st) => chestCount(st) + n <= chestCap(st))) ?? nearest(w, box);
 }
 
 /** Input items the smith still has to pick up for a job. */

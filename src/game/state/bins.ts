@@ -31,7 +31,7 @@ export function retypeBlocker(s: GameState, uid: number, to: ItemId): string | n
   if (!binKind(from).items.includes(to)) return 'сюда это не положить';
   if (!knownMaterial(s, to)) return `${ITEMS[to].name.toLowerCase()} пока не продают`;
   // the material it held must still fit in its other storages, so nothing is thrown away
-  if (count(s, from) > storageCap(s, from) - binCap(s)) return 'сначала израсходуйте то, что лежит: остальным складам не хватит места';
+  if (count(s, from) > storageCap(s, from) - binCap(st)) return 'сначала израсходуйте то, что лежит: остальным складам не хватит места';
   return null;
 }
 
@@ -49,7 +49,7 @@ export function binRoom(s: GameState, uid: number) {
   const st = binOf(s, uid);
   if (!st) return 0;
   const item = st.item!;
-  return Math.max(0, Math.min(binCap(s) - binStock(s, st), storageCap(s, item) - count(s, item)));
+  return Math.max(0, Math.min(binCap(st) - binStock(s, st), storageCap(s, item) - count(s, item)));
 }
 
 /**

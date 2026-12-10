@@ -444,7 +444,7 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'storage2',
     name: 'Хранилища II',
-    desc: 'Хранилища вмещают вдвое больше, сундуки тоже.',
+    desc: 'Открывает хранилища и сундуки 2 ур. (вмещают вдвое больше) и улучшение уже построенных.',
     cost: 150,
   },
   {
@@ -594,9 +594,13 @@ export const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper
 export const STORAGE_CAP = 20;
 /** How much one resource storage adds for its material. */
 export const BIN_CAP = 30;
-/** Capacity once «Хранилища II» is learned (upgrade storage2): sturdier racks and bigger chests. */
+/** Level-2 storages (need the upgrade storage2): sturdier, hold twice as much, cost more. */
 export const BIN_CAP_2 = 60;
 export const CHEST_CAP_2 = 40;
+export const STORE2_COST = { bin: 90, chest: 70 } as const;
+/** Price of a storage or chest of the given level (level 1 is the STATION_DEFS price). */
+export const storeCost = (kind: StationKind, lvl?: number) =>
+  lvl === 2 && (kind === 'bin' || kind === 'chest') ? STORE2_COST[kind] : STATION_DEFS[kind].cost;
 /** How many finished pieces (any kind, any quality) one chest holds. */
 export const CHEST_CAP = 20;
 /** Share of the price returned when equipment is taken down. */

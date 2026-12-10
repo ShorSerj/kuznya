@@ -16,9 +16,9 @@ export function parseKey(key: string): { item: ItemId; quality?: Quality } {
 /** Finished goods (anything that is not a material) are kept in chests. */
 export const isGood = (item: ItemId) => !MATERIALS.includes(item);
 
-/** What one resource storage / one chest holds: doubled by the upgrade «Хранилища II». */
-export const binCap = (s: GameState) => (s.upgrades.includes('storage2') ? BIN_CAP_2 : BIN_CAP);
-export const chestCap = (s: GameState) => (s.upgrades.includes('storage2') ? CHEST_CAP_2 : CHEST_CAP);
+/** What one resource storage / one chest holds: a level-2 one (`Station.lvl`) holds twice as much. */
+export const binCap = (st: Station) => (st.lvl === 2 ? BIN_CAP_2 : BIN_CAP);
+export const chestCap = (st: Station) => (st.lvl === 2 ? CHEST_CAP_2 : CHEST_CAP);
 
 export const chests = (s: GameState) => s.stations.filter((st) => st.kind === 'chest');
 
@@ -63,7 +63,7 @@ export function add(s: GameState, key: string, n: number) {
   const box = chests(s);
   if (!isGood(parseKey(key).item) || box.length === 0) return bump(s.inv, key, n);
   if (n > 0) {
-    const st = box.find((c) => chestCount(c) + n <= chestCap(s)) ?? box[box.length - 1];
+    const st = box.find((c) => chestCount(c) + n <= chestCap(c)) ?? box[box.length - 1];
     return putInChest(st, key, n);
   }
   let left = -n;

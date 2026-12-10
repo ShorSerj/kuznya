@@ -7,6 +7,7 @@ import { STATION_DEFS, isLightKind, type ItemId, type StationKind } from '../gam
 import { binCap, binStock, chestCap, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
+import { addLevel2 } from './storeModels2';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from './storeModels';
 import { anvilModel, barrelModel, box, draftingModel, forgeModel, grindstoneModel, mat, smelterModel, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
@@ -61,18 +62,18 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       // ingots and logs are shown piece by piece, other materials as a heap in a crate
       const item = st.item as ItemId;
       const n = binStock(s, st);
-      if (item.endsWith('_ingot')) return [`pallet:${item}:${Math.min(n, 30)}`, () => ({ group: palletModel(item, n) })];
+      if (item.endsWith('_ingot')) return [`pallet${st.lvl ?? ''}:${item}:${Math.min(n, 30)}`, () => ({ group: (st.lvl === 2 ? addLevel2(palletModel(item, n), 'pallet') : palletModel(item, n)) })];
       if (item === 'wood') {
-        const logs = Math.ceil(Math.min(n, binCap(s)) / 2);
-        return [`rack:${logs}`, () => ({ group: rackModel(logs) })];
+        const logs = Math.ceil(Math.min(n, binCap(st)) / 2);
+        return [`rack${st.lvl ?? ''}:${logs}`, () => ({ group: st.lvl === 2 ? addLevel2(rackModel(logs), 'rack') : rackModel(logs) })];
       }
-      const fill = Math.round(Math.min(1, n / binCap(s)) * 10) / 10;
-      return [`bin:${item}:${fill}`, () => ({ group: crateModel(item, fill) })];
+      const fill = Math.round(Math.min(1, n / binCap(st)) * 10) / 10;
+      return [`bin${st.lvl ?? ''}:${item}:${fill}`, () => ({ group: st.lvl === 2 ? addLevel2(crateModel(item, fill), 'crate') : crateModel(item, fill) })];
     }
     case 'chest': {
       const n = chestCount(st);
-      const f = n === 0 ? 0 : n >= chestCap(s) ? 2 : 1;
-      return [`chest:${f}`, () => ({ group: chestModel(f) })];
+      const f = n === 0 ? 0 : n >= chestCap(st) ? 2 : 1;
+      return [`chest${st.lvl ?? ''}:${f}`, () => ({ group: st.lvl === 2 ? addLevel2(chestModel(f), 'chest') : chestModel(f) })];
     }
     case 'showcase': {
       const n = chestCount(st);

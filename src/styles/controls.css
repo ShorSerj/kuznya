@@ -95,6 +95,10 @@
   position: absolute; left: 4px; top: 2px; display: flex; align-items: center; gap: 2px; font-family: Georgia, 'Times New Roman', serif;
   font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000;
 }
+.shop-lvl {
+  position: absolute; left: 4px; top: 2px; padding: 0 5px; border-radius: 3px; background: #c9a24a; color: #20160c;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 12px; font-weight: 700;
+}
 .seat-icon { width: 10px; height: 10px; fill: #e8dcc8; filter: drop-shadow(0 1px 0 #000); }
 .shop-tile.soon { filter: grayscale(0.4) brightness(0.45); }
 
@@ -120,3 +124,8 @@
 /* beside the workshop panel, like the scene */
 .stage:has(.window-build) .dayend { right: 368px; }
 
+
+/* upgrade arrow at the top of a storage / chest window, and the level tag */
+.window-head .upgrade-btn { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; margin-right: 8px; color: #c9a24a; }
+.window-head .upgrade-btn.off { opacity: 0.45; cursor: not-allowed; }
+.lvl-tag { margin-left: auto; margin-right: 8px; padding: 1px 6px; border-radius: 3px; background: #c9a24a; color: #20160c; font-size: 12px; font-weight: 700; }
