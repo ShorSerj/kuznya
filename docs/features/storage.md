@@ -28,3 +28,7 @@ so selling and orders take goods out of the chests on their own (`add` puts good
 A smith carries a finished piece to the nearest chest with room (`jobs.ts` dropFor -> finishJob putInChest). Goods room is shared:
 `storageCap` for a good = chests × `CHEST_CAP`, and `hasRoom` counts all goods plus queued goods. A chest with goods, or the last one,
 cannot be taken down. Clicking a chest or a resource storage (`edit3d.ts` chestUnder via `store.ts` opensWindow) sets `store.ts` openStore; `App.tsx` shows `ChestWindow` top right, `BinWindow` in the middle of the screen. New games have one chest (`DEFAULT_LAYOUT`); `load()` gives old saves one via `giveChest`.
+
+Storages II (tree node `storage2`, upgrade `storage2`, 150 coins in `data.ts` UPGRADES): every storage holds `BIN_CAP_2` (60) instead of
+`BIN_CAP` (30) and every chest `CHEST_CAP_2` (40) instead of `CHEST_CAP` (20). It is an upgrade of the placed ones, not new items.
+Read the capacity only through `inventory.ts` `binCap(s)` / `chestCap(s)` (never the constants), so UI, 3D fill and carrying follow it.

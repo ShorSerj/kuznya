@@ -2,10 +2,10 @@
 // the stores, work the steps at booked stations, carry the result back.
 // Walking itself is in ../movement.ts.
 
-import { CHEST_CAP, ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
+import { ITEMS, QUALITY_NAMES, HARDEN_CRACK, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef, type StationId } from '../data';
 import { emit } from '../events';
 import { giveWay, idleSpot, walkTo } from '../movement';
-import { add, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
+import { add, chestCap, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
 import { isStore, standSpot } from './layout';
 import { checkLevel } from './levelup';
 import { blueprintLevel } from './blueprints';
@@ -207,7 +207,7 @@ function dropFor(s: GameState, w: Worker, job: Job, item: ItemId, n: number) {
   if (!isGood(item)) return nearest(w, storesFor(s, item));
   if (hasWindow(s) && !viaShowcase(s) && orderTakes(s, job.orderId, job.quality ?? 1)) return nearest(w, showcases(s));
   const box = chests(s);
-  return nearest(w, box.filter((st) => chestCount(st) + n <= CHEST_CAP)) ?? nearest(w, box);
+  return nearest(w, box.filter((st) => chestCount(st) + n <= chestCap(s))) ?? nearest(w, box);
 }
 
 /** Input items the smith still has to pick up for a job. */

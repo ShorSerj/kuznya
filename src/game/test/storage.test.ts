@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { build, canPlace, footprint, load, standSpot, tilesOf, newGame as freshGame } from '../state';
+import { binCap, buyUpgrade, chestCap, storageCap, build, canPlace, footprint, load, standSpot, tilesOf, newGame as freshGame } from '../state';
 import { newGame } from './setup';
 
 function reload(old: object) {
@@ -61,5 +61,21 @@ describe('ore crates', () => {
     }
     expect(r.coins).toBe(full.coins);
     expect(r.inv).toEqual(full.inv);
+  });
+});
+
+describe('storages II', () => {
+  it('the upgrade doubles what a storage and a chest hold', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const bins = storageCap(s, 'coal');
+    const chests = storageCap(s, 'axe');
+    expect(binCap(s)).toBe(30);
+    expect(chestCap(s)).toBe(20);
+    expect(buyUpgrade(s, 'storage2')).toBe(true);
+    expect(binCap(s)).toBe(60);
+    expect(chestCap(s)).toBe(40);
+    expect(storageCap(s, 'coal')).toBe(bins * 2);
+    expect(storageCap(s, 'axe')).toBe(chests * 2);
   });
 });

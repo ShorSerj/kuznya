@@ -1,8 +1,8 @@
 // Window with a chest's contents, opened by clicking a chest on the scene.
 // It stands top right, so it never covers or moves the section window on the left.
 
-import { CHEST_CAP, ITEMS, QUALITY_NAMES } from '../game/data';
-import { chestCount, parseKey, sellFromChest, sellPrice, type GameState } from '../game/state';
+import { ITEMS, QUALITY_NAMES } from '../game/data';
+import { chestCap, chestCount, parseKey, sellFromChest, sellPrice, type GameState } from '../game/state';
 import { act, openStore } from '../game/store';
 
 export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
@@ -31,8 +31,8 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
         {shop ? (
           <p className="muted">Окно в стене: здесь торговцы забирают заказы. Кузнецы (или помощники, если они есть) приносят сюда изделия для заказов.</p>
         ) : (
-          <p className={`muted ${n >= CHEST_CAP ? 'warn' : ''}`}>
-            Занято {n} из {CHEST_CAP}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
+          <p className={`muted ${n >= chestCap(s) ? 'warn' : ''}`}>
+            Занято {n} из {chestCap(s)}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
           </p>
         )}
         {keys.length === 0 && <p className="muted">{shop ? 'Пусто: всё принесённое забрали заказчики.' : 'Пусто. Кузнецы кладут сюда готовые изделия.'}</p>}
