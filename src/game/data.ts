@@ -376,7 +376,7 @@ export const GRID_H = 9;
  * One working day, 09:00 to 19:00, in real seconds. At its end the clock stops until every worker
  * has sat down and the player starts the next day (state/workday.ts).
  */
-export const DAY_SECONDS = 300;
+export const DAY_SECONDS = 600;
 /** Day length against the old 120 s day: order timers below are written in old seconds and scaled by this. */
 const DAY_SCALE = DAY_SECONDS / 120;
 export const WORK_START_HOUR = 9;
