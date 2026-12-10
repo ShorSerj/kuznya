@@ -43,7 +43,8 @@ wall, a door in the front one. The pickup window sits against a plain outer wall
 outer walls, and its wall can't be changed or taken down.
 
 Scene: the ground (`walls3d.ts` Building3D) is flags in the hall, cobbles outside. Wall pieces: stone plinth, plaster,
-timber frame; a door stands ajar, a window is glazed. Walls across the view (front and inner) stand low (cut away), back
-and side walls full. In wall mode the scene shows the tile grid and bold 4×4 block lines (`wallEdit3d.ts`); the edge
+timber frame; a door stands ajar, a window is glazed. Every wall is full height: Ser does not want them cut away (the
+camera turns). One corner post per node, shared by the walls meeting there, and the top beam stands proud of the plaster:
+coplanar faces flickered. Walls take no shadows (grazing sun drew stair-steps); the sun's shadow box follows the hall. In wall mode the scene shows the tile grid and bold 4×4 block lines (`wallEdit3d.ts`); the edge
 under the pointer (wall face first, then floor) gets a green or red ghost, or a red X to take down; the hint box says why not.
 The camera starts over the middle of the hall and zooms out far enough to see the whole plot.

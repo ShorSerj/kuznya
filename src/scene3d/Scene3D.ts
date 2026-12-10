@@ -89,10 +89,25 @@ export function createScene3D(host: HTMLElement) {
   sun.position.set(room.window.x + 2, 9, -4);
   sun.target.position.set(room.window.x - 1, 0, 6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 40 });
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.001;
+  // keeps wall tops and beams free of shadow acne (the stair-step dark pixels)
+  sun.shadow.normalBias = 0.03;
+  const sunFrom = sun.position.clone().sub(sun.target.position);
+  let shadowFor = '';
+  /** The shadow map covers the hall only, however it grows: no wider than needed, so it stays sharp. */
+  const fitSun = () => {
+    const b = building.hallBox();
+    const k = `${b.x0},${b.x1},${b.z0},${b.z1}`;
+    if (k === shadowFor) return;
+    shadowFor = k;
+    const r = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 + 2;
+    sun.target.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2);
+    sun.position.copy(sun.target.position).add(sunFrom);
+    Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: sunFrom.length() + r + 4 });
+    sun.shadow.camera.updateProjectionMatrix();
+  };
+  fitSun();
   scene.add(sun, sun.target);
   const fx = new Effects3D(room.window);
   scene.add(fx.group);
@@ -121,6 +136,7 @@ export function createScene3D(host: HTMLElement) {
     if (!paused) advance(s, dt);
     const m = getMode();
     building.sync(s);
+    fitSun();
     syncStations(scene, stations, views, s, m?.type === 'move' ? m.uid : null);
     drawGhost(s);
     fitFog();
