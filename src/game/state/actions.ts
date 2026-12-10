@@ -210,7 +210,7 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
     s.bpPoints += BP_POINTS_PER_SKILL;
     log(s, id === 'helpers' || id === 'engineers' ? `Изучено: «${u.name}». Их можно нанять в окне «Работники».` : id === 'lumber' ? 'Изучено: «Лесорубы». В левом нижнем углу открылся лес; лесорубов нанимают в окне «Работники».' : id === 'mining' ? 'Изучено: «Шахтёры». В левом нижнем углу открылась шахта (пока шахтёры добывают только медь); шахтёров нанимают в окне «Работники».' : id === 'mineTin' || id === 'mineCoal' ? `Изучено: «${u.name}». Шахтёры добывают новую руду.` : `Куплено: ${u.name}.`);
     // helpers start asking for work at once
-    if (id === 'helpers' || id === 'engineers' || id === 'lumber' || id === 'mining') fillCandidates(s, Math.random);
+    if (id === 'helpers' || id === 'engineers' || id === 'lumber' || id === 'mining' || id === 'hiring2') fillCandidates(s, Math.random);
   }
   return true;
 }
