@@ -2,11 +2,16 @@
 // React re-renders at most a few times a second via useGame().
 
 import { useSyncExternalStore } from 'react';
-import { HELPERS_OPEN, type ItemId, type StationKind, type WallKind } from './data';
+import { HELPERS_OPEN, TEST_COINS, type ItemId, type StationKind, type WallKind } from './data';
 import { load, openHelpers, save, tick, type GameState, type Rot } from './state';
 
 // playtest: helpers come learned (data.ts HELPERS_OPEN)
-let state: GameState = HELPERS_OPEN ? openHelpers(load()) : load();
+// playtest: coins topped up (data.ts TEST_COINS)
+function playtest(s: GameState) {
+  if (TEST_COINS > 0 && s.coins < TEST_COINS) s.coins = TEST_COINS;
+  return HELPERS_OPEN ? openHelpers(s) : s;
+}
+let state: GameState = playtest(load());
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -15,7 +20,7 @@ export function getState() {
 }
 
 export function replaceState(s: GameState) {
-  state = HELPERS_OPEN ? openHelpers(s) : s;
+  state = playtest(s);
   notify();
 }
 

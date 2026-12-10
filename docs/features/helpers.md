@@ -1,5 +1,7 @@
 # Helpers («Помощники»)
 
+Playtest flag `data.ts` TEST_COINS = 100000: `store.ts` tops coins up to it on every load/new game (0 = off, delete when testing ends).
+
 Helper role, chores (restock, items, smelt), trips, chores window. Order handover: `orders.md`.
 
 Helpers («Помощники», `state/helpers.ts`, Ser's sample text): the tree node is the upgrade `helpers` (coins; for Ser's
