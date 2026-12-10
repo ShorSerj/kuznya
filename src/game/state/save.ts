@@ -120,6 +120,8 @@ export function load(): GameState {
         giveBench(s);
         // saves from before the pickup window: it is in the right wall from the start
         giveShowcase(s);
+        // saves from before bellows were a forge upgrade: every forge gets them if the skill was learned
+        if (s.upgrades.includes('bellows')) for (const st of s.stations) if (st.kind === 'forge') st.lvl ??= 2;
         // saves from before the smelter: a smithy that smelted in the forge gets one
         giveSmelter(s);
         return s;

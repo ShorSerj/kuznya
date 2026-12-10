@@ -149,10 +149,11 @@ export function removeBlocker(s: GameState, uid: number): string | null {
 /** Why a storage, chest or smelter cannot be upgraded to level 2 (a smelter: lined), or null if it can. */
 export function upgradeBlocker(s: GameState, uid: number): string | null {
   const st = s.stations.find((x) => x.uid === uid);
-  if (!st || (st.kind !== 'bin' && st.kind !== 'chest' && st.kind !== 'smelter')) return 'нечего улучшать';
+  if (!st || (st.kind !== 'bin' && st.kind !== 'chest' && st.kind !== 'smelter' && st.kind !== 'forge')) return 'нечего улучшать';
   if (st.lvl === 2) return 'уже 2 ур.';
   if (st.kind === 'smelter' && !s.upgrades.includes('lining')) return 'сначала изучите «Огнеупорную обмазку» в «Дереве мастерства»';
-  if (st.kind !== 'smelter' && !s.upgrades.includes('storage2')) return 'сначала изучите «Хранилища II» в «Дереве мастерства»';
+  if (st.kind === 'forge' && !s.upgrades.includes('bellows')) return 'сначала изучите «Меха для горна» в «Дереве мастерства»';
+  if (st.kind !== 'smelter' && st.kind !== 'forge' && !s.upgrades.includes('storage2')) return 'сначала изучите «Хранилища II» в «Дереве мастерства»';
   const price = storeCost(st.kind, 2) - storeCost(st.kind);
   if (s.coins < price) return `не хватает ${price - s.coins} мон.`;
   return null;
