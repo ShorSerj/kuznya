@@ -93,12 +93,35 @@ function walk(w: Worker, p: Spot, dt: number) {
 
 const standing = (s: GameState, id: number) => s.mine.worked[id] === undefined && !s.mine.taken.includes(id);
 
-/** The face to break next: of the ore the smithy has least of (weighed by use), the nearest free one; null when all are worked out. */
-function nextVein(s: GameState, m: Miner) {
+/** The ores the miners know to find: copper from the start, tin and coal once learned in the tree. Old saves keep what they had (save.ts). */
+export function openOres(s: GameState): MineOre[] {
+  return MINE_ORES.filter((o) => o === 'copper_ore' || s.upgrades.includes(o === 'tin' ? 'mineTin' : 'mineCoal'));
+}
+
+/** The ore a miner is told to dig, or null for «авто» (and when that ore is not open yet). */
+export function mineTargetOf(s: GameState, w: Worker): MineOre | null {
+  const t = minerOf(w).target;
+  return t && openOres(s).includes(t) ? t : null;
+}
+
+/** «Авто — чего меньше» (null) or one ore. */
+export function setMineTarget(s: GameState, id: number, ore: MineOre | null) {
+  const w = s.workers.find((x) => x.id === id);
+  if (!w || w.role !== 'miner') return false;
+  if (ore !== null && !openOres(s).includes(ore)) return false;
+  const m = minerOf(w);
+  if (ore === null) delete m.target;
+  else m.target = ore;
+  return true;
+}
+
+/** The face to break next: of the ore the smithy has least of (weighed by use) among the open ones, or only his chosen ore; the nearest free one; null when none is left. */
+function nextVein(s: GameState, m: Miner, only: MineOre | null = null) {
   let best: number | null = null;
   let bestScore = Infinity;
+  const open = openOres(s);
   for (const v of VEINS) {
-    if (!standing(s, v.id)) continue;
+    if (!standing(s, v.id) || !open.includes(v.ore) || (only && v.ore !== only)) continue;
     const stock = count(s, v.ore) + (s.mine.cart[v.ore] ?? 0) + (s.mine.rubble[v.ore] ?? 0) * MINE.yield;
     // the ore comes first, the distance only breaks ties
     const score = stock / MINE.weight[v.ore] + Math.hypot(v.x - m.x, v.y - m.y) * 0.01;
@@ -145,7 +168,7 @@ function nextWork(s: GameState, w: Worker, m: Miner): 'crush' | 'dig' | null {
   const stacked = sum(mn.rubble) + held;
   // ore is made of every load: do not break rock for a full cart, or when the loads pile up
   const room = cartTotal(s) + stacked * MINE.yield < MINE.cart;
-  if (tasks.includes('dig') && room && stacked < MINE.buffer && nextVein(s, m) !== null) return 'dig';
+  if (tasks.includes('dig') && room && stacked < MINE.buffer && nextVein(s, m, mineTargetOf(s, w)) !== null) return 'dig';
   return null;
 }
 
@@ -175,7 +198,7 @@ export function stepMiner(s: GameState, w: Worker, dt: number) {
         mn.rubble[ore]! -= 1;
         Object.assign(m, { phase: 'toSorter', t: 0, carry: 'rock', ore });
       } else {
-        const v = nextVein(s, m)!;
+        const v = nextVein(s, m, mineTargetOf(s, w))!;
         m.vein = v;
         m.ore = VEIN_BY_ID[v].ore;
         mn.taken.push(v);

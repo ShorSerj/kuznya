@@ -23,6 +23,9 @@ top is the current milestone (`GameState.goal` {i, n}, `goalAt(i)`: pieces of at
 `ideas` and the next one starts, endless) and «Число навыков, которые можно разблокировать» = `learnableCount` (also the dock badge).
 Unlocks still cost ideas (and coins for upgrades); milestones are one more source of ideas, so the old economy holds.
 
+Two raw-material branches on the left (Ser): mining, up from «Помощники» («Шахтёры» → «Оловянные жилы», «Угольные пласты» → «Железная руда» soon; see mine.md), and forestry,
+down-left («Лесорубы» → «Пилорама», «Угольная яма» soon).
+
 Furnace line (Ser, all `soon` for now, `game/treeFurnaces.ts` FURNACE_NODES spread into TREE, icons in `ui/furnaceIcons.ts`):
 up the left of the smelting column, x = -1: «Огнеупорная обмазка» → «Сыродутный горн» (with «Меха II»; iron needs it) →
 «Выпуск шлака» → «Ножные меха» → «Водяное колесо» → «Каталонский горн» / «Штюкофен» → «Блауофен» → «Доменная печь» →

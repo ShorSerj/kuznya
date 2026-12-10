@@ -6,9 +6,11 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, tasksOf, setLumberTask, type LumberTask, mineTasksOf, setMineTask, type MineTask, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
+  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, tasksOf, setLumberTask, type LumberTask, mineTasksOf, setMineTask, openOres, mineTargetOf, setMineTarget, type MineTask, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
+import { ITEMS } from '../game/data';
+import type { MineOre } from '../game/mineMap';
 import { shirtFor } from '../scene3d/palette';
 import { HelperChores } from './HelperChores';
 import { useEsc } from './escape';
@@ -226,6 +228,14 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                     {label}
                   </label>
                 ))}
+              </div>
+              <div className="wi-tasks">
+                <span>Добывать:</span>
+                <Dropdown
+                  value={(mineTargetOf(s, w) ?? 'auto') as string}
+                  options={[{ id: 'auto', label: 'Авто — чего меньше' }, ...openOres(s).map((o) => ({ id: o as string, label: ITEMS[o].name }))]}
+                  onChange={(id) => act((g) => setMineTarget(g, w.id, id === 'auto' ? null : (id as MineOre)))}
+                />
               </div>
             </div>
           ) : role === 'lumberjack' ? (

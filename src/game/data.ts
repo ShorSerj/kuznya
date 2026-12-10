@@ -383,7 +383,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -431,9 +431,21 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'mining',
     name: 'Шахтёры',
-    desc: 'Открывает шахту: шахтёры добывают медную и оловянную руду и уголь и каждый день привозят их в кузню.',
+    desc: 'Открывает шахту: шахтёры добывают медную руду и каждый день привозят её в кузню.',
     cost: 180,
     after: 'copper_ingot',
+  },
+  {
+    id: 'mineTin',
+    name: 'Оловянные жилы',
+    desc: 'Шахтёры научатся находить и добывать олово для бронзы.',
+    cost: 120,
+  },
+  {
+    id: 'mineCoal',
+    name: 'Угольные пласты',
+    desc: 'Шахтёры научатся добывать каменный уголь для плавки.',
+    cost: 120,
   },
   {
     id: 'apprentice',
