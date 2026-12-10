@@ -1,11 +1,13 @@
 // What a worker holds and is doing, in words: for the scene, the queue panel and the worker cards.
 
 import { AIR_COOL, ITEMS, RECIPE_BY_ID, type ItemId } from '../data';
-import { loadOf, tripActivity } from './helpers';
-import { isGood, parseKey } from './inventory';
+import { anyHelperDoes, isSmelting, loadOf, tripActivity } from './helpers';
+import { count, isGood, parseKey } from './inventory';
 import { lumberActivity } from './forest';
 import { minerActivity } from './mine';
-import { skipsStep } from './rules';
+import { hasInputs, skipsStep } from './rules';
+import { takesJob } from './work';
+import { isHelper, isSmith } from './workers';
 import type { GameState, Worker } from './types';
 
 /** What a smith holds in his hands right now: item and amount, for the scene and the queue panel. */
@@ -37,7 +39,12 @@ export function activity(s: GameState, w: Worker): string {
     const list = carrying(s, w).map((x) => `${ITEMS[x.item].name.toLowerCase()} ×${x.n}`).join(', ');
     return tripActivity(s, w, list) ?? 'работает';
   }
-  if (!job) return w.state === 'resting' ? (w.seat ? 'отдыхает на скамье' : 'отдыхает стоя: не хватило места') : 'идёт отдыхать';
+  if (!job) {
+    if (w.state !== 'resting') return 'идёт отдыхать';
+    const where = w.seat ? 'отдыхает на скамье' : 'отдыхает стоя: не хватило места';
+    const why = restReason(s, w);
+    return why ? `${where} (${why})` : where;
+  }
   const r = RECIPE_BY_ID[job.recipeId];
   const held = carrying(s, w);
   const list = held.map((x) => (x.n > 0 ? `${ITEMS[x.item].name.toLowerCase()} ×${x.n}` : 'заготовку')).join(', ');
@@ -57,4 +64,24 @@ export function coolingOnAir(s: GameState, w: Worker) {
   const step = r.steps[job.stepIndex];
   const prev = r.steps[job.stepIndex - 1];
   return !!step?.harden && !!prev?.cool && skipsStep(s, prev) && job.progress < AIR_COOL;
+}
+
+/** Why a worker who sits has no job: the day is over, the queue is empty, or what waits in it is not for him yet. */
+export function restReason(s: GameState, w: Worker): string | null {
+  if (s.dayOver) return 'рабочий день окончен';
+  const mine = s.jobs.filter((j) => j.workerId === null && (j.assignee === w.id || (j.assignee === null && (w.isPlayer || !j.manual))));
+  if (mine.length === 0) return 'нет задач в очереди';
+  const lacks = new Set<string>();
+  let other = false;
+  for (const j of mine) {
+    const r = RECIPE_BY_ID[j.recipeId];
+    if (!hasInputs(s, r)) {
+      for (const [it, n] of Object.entries(r.inputs) as [ItemId, number][]) if (count(s, it) < n) lacks.add(ITEMS[it].name.toLowerCase());
+    } else if (isHelper(w) ? !isSmelting(r) : isSmith(w) && isSmelting(r) && anyHelperDoes(s, 'smelt')) {
+      other = true;
+    } else if (!takesJob(w, j)) other = true;
+  }
+  if (lacks.size > 0 && !other) return `в очереди ждут материалы, не хватает: ${[...lacks].join(', ')}`;
+  if (other) return 'остальное в очереди не по его части (плавит помощник или заданы правила работы)';
+  return null;
 }
