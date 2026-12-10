@@ -8,7 +8,8 @@ import { giveWay, idleSpot, walkTo } from '../movement';
 import { add, chestCount, chests, count, invKey, isGood, log, parseKey, putInChest, takeAny } from './inventory';
 import { isStore, standSpot } from './layout';
 import { checkLevel } from './levelup';
-import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime } from './rules';
+import { blueprintLevel } from './blueprints';
+import { hasInputs, needsMinigame, skipsStep, stepTime } from './rules';
 import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece, planOrder } from './orders';
@@ -106,7 +107,8 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (job.progress < stepTime(s, r, job.stepIndex, w)) return;
   if ((step.forging || step.shaping) && job.quality === null) {
     if (!w.isPlayer && r.level > w.level && rng() < spoilChance(w)) job.spoiled = true;
-    job.quality = autoQuality(w, r, rng);
+    // quality comes from the blueprint (bought with ideas), not from the smith's experience
+    job.quality = (1 + blueprintLevel(s, r.id)) as Quality;
   }
   if (step.cool) emit({ type: 'quench' });
   if (step.harden) hardenEdge(s, w, job, r, rng);

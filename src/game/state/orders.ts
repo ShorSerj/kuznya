@@ -3,9 +3,10 @@
 // A craft queued for an order carries its orderId: the finished piece goes to that very order,
 // never to another one that happens to want the same item. The order completes by itself.
 
-import { ITEMS, MAX_TAKEN_ORDERS, RECIPES, RECIPE_BY_ID, URGENT_TTL, type ItemId } from '../data';
+import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, RECIPES, RECIPE_BY_ID, URGENT_TTL, type ItemId } from '../data';
 import { emit } from '../events';
 import { enqueue, freeStock, hasStations } from './actions';
+import { canMeetQuality } from './blueprints';
 import { add, log, parseKey, stock } from './inventory';
 import { goalOrder } from './tree';
 import { handOverAtShowcase, hasWindow, orderOnWay } from './showcase';
@@ -126,6 +127,11 @@ export function acceptOrder(s: GameState, orderId: number) {
   const o = s.orders.find((x) => x.id === orderId);
   if (!o || o.accepted) return false;
   if (s.orders.filter((x) => x.accepted).length >= MAX_TAKEN_ORDERS) return false;
+  // the blueprint decides the quality: an order for better than it gives cannot be taken
+  if (!canMeetQuality(s, o)) {
+    log(s, `Заказ «${ITEMS[o.item].name}» не взять: нужен чертёж с качеством «${QUALITY_NAMES[o.minQuality].toLowerCase()}». Улучшите чертёж в «Чертежах».`);
+    return false;
+  }
   o.accepted = true;
   o.expiresAt = o.urgent ? s.time + URGENT_TTL : null;
   log(s, `Заказ принят: ${ITEMS[o.item].name} × ${o.qty}.`);

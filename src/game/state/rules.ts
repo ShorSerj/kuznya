@@ -5,7 +5,7 @@ import {
   AIR_COOL, MATERIALS, MINIGAMES, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPES, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
 } from '../data';
 import { count } from './inventory';
-import type { GameState, Job, Rng, Worker } from './types';
+import type { GameState, Job, Worker } from './types';
 import { statFor, workFactor, type StatId } from './workers';
 
 export function xpForNext(level: number) {
@@ -71,13 +71,6 @@ export function scoreToQuality(score: number): Quality {
   if (score < 0.75) return 2;
   if (score < 0.92) return 3;
   return 4;
-}
-
-/** Quality when a worker forges on their own. */
-export function autoQuality(w: Worker, r: RecipeDef, rng: Rng): Quality {
-  const gap = w.level - r.level;
-  const roll = 1 + gap * 0.5 + (rng() * 1.6 - 0.7);
-  return Math.max(0, Math.min(gap >= 2 ? 4 : 3, Math.round(roll))) as Quality;
 }
 
 /** Seconds a smith spends on one piece at the stations that use this stat (forge and anvil, or the workbench); 0 when none do. */

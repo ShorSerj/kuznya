@@ -200,6 +200,7 @@ describe('economy', () => {
     expect(urgent.urgent).toBe(true);
     expect(urgent.reward).toBeGreaterThan(plain.reward * (urgent.qty / plain.qty));
     expect(fulfill(s, plain.id)).toBe(false); // not taken yet
+    plain.minQuality = urgent.minQuality = 1; // the blueprints give plain quality only
     expect(acceptOrder(s, plain.id)).toBe(true);
     expect(plain.expiresAt).toBeNull();
     expect(acceptOrder(s, urgent.id)).toBe(true);
