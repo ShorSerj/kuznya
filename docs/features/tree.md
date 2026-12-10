@@ -22,3 +22,11 @@ opens the info card (title, `info` text, big picture from `treeArt.ts`, «Изу
 top is the current milestone (`GameState.goal` {i, n}, `goalAt(i)`: pieces of at least a quality, or orders done; reaching it pays
 `ideas` and the next one starts, endless) and «Число навыков, которые можно разблокировать» = `learnableCount` (also the dock badge).
 Unlocks still cost ideas (and coins for upgrades); milestones are one more source of ideas, so the old economy holds.
+
+Furnace line (Ser, all `soon` for now, `game/treeFurnaces.ts` FURNACE_NODES spread into TREE, icons in `ui/furnaceIcons.ts`):
+up the left of the smelting column, x = -1: «Огнеупорная обмазка» → «Сыродутный горн» (with «Меха II»; iron needs it) →
+«Выпуск шлака» → «Ножные меха» → «Водяное колесо» → «Каталонский горн» / «Штюкофен» → «Блауофен» → «Доменная печь» →
+«Кричный передел», «Горячее дутьё», «Коксовая плавка». Iron's process per Ser (in the «Железо» card; use it for the iron recipe
+and `process.ts` when iron is made): wash, roast and crush bog ore, burn charcoal; charge coal and ore in layers into the hot
+bloomery and blow for hours; iron does not melt but gathers as a porous bloom with slag; the hot bloom is hammered to squeeze
+out slag into bars.
