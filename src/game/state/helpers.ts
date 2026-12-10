@@ -44,7 +44,8 @@ export const doesChore = (w: Worker, c: Chore) => isHelper(w) && (w.chores ?? CH
 export const anyHelperDoes = (s: GameState, c: Chore) => s.workers.some((w) => doesChore(w, c));
 
 /** Smelting: a recipe that makes a material (an ingot) out of other materials. */
-export const isSmelting = (r: RecipeDef) => r.output !== null && MATERIALS.includes(r.output) && Object.keys(r.inputs).length > 0;
+export const isSmelting = (r: RecipeDef) =>
+  r.output !== null && MATERIALS.includes(r.output) && Object.keys(r.inputs).length > 0 && r.steps.every((st) => st.station === 'smelter' || st.station === 'bloomery');
 
 const units = (load: Record<string, number> | undefined) => Object.values(load ?? {}).reduce((a, n) => a + n, 0);
 

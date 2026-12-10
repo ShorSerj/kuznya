@@ -76,6 +76,7 @@ export function WorkTab({ s }: { s: GameState }) {
             </div>
             <div className="muted">
               {r.output === null ? `чертёжный стол · ${r.steps[0].time} с работы` : inputsText(r.inputs)}
+              {r.output !== null && r.level === 0 && ` · ${STATION_DEFS[r.steps[0].station].name.toLowerCase()}`}
               {r.level > 0 && ` · сложность ${r.level} · освоение ${Math.min(s.mastery[r.id] ?? 0, MASTERY_CRAFTS)}/${MASTERY_CRAFTS}`}
             </div>
             {!stations && lacking && (
