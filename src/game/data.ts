@@ -239,8 +239,10 @@ export const UPGRADES: UpgradeDef[] = [
   },
 ];
 
+/** Where workers rest («Места») and what they eat there («Еда и напитки»): no recipe uses them. */
+export type RestKind = 'bench' | 'stool' | 'backbench' | 'armchair' | 'bread' | 'feast';
 /** What can be built in the workshop. 'bin' is a storage for one resource, 'chest' holds finished goods. */
-export type StationKind = StationId | 'bin' | 'chest';
+export type StationKind = StationId | 'bin' | 'chest' | RestKind;
 
 export interface StationDef {
   kind: StationKind;
@@ -249,7 +251,14 @@ export interface StationDef {
   /** Footprint width in tiles; every station is one tile deep. */
   w: number;
   cost: number;
+  /** Rest furniture: how many workers sit on it. */
+  seats?: number;
+  /** Rest furniture and food: «Уровень комфорта», lifts the workers' mood (mood.ts). */
+  comfort?: number;
 }
+
+const REST_DESC = 'Здесь работники отдыхают в перерывах.';
+const FOOD_DESC = 'Работники перекусывают в перерывах: им уютнее в кузне.';
 
 export const STATION_DEFS: Record<StationKind, StationDef> = {
   forge: { kind: 'forge', name: 'Горн', desc: 'Нагрев металла, а после изучения плавки — слитки из руды.', w: 2, cost: 120 },
@@ -290,7 +299,19 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
     w: 1,
     cost: 30,
   },
+  bench: { kind: 'bench', name: 'Скамья для работников', desc: REST_DESC, w: 2, cost: 50, seats: 2, comfort: 0 },
+  stool: { kind: 'stool', name: 'Табурет', desc: REST_DESC, w: 1, cost: 200, seats: 1, comfort: 1 },
+  backbench: { kind: 'backbench', name: 'Скамья со спинкой', desc: REST_DESC, w: 3, cost: 400, seats: 3, comfort: 2 },
+  armchair: { kind: 'armchair', name: 'Кресло с подушкой', desc: REST_DESC, w: 1, cost: 800, seats: 1, comfort: 3 },
+  bread: { kind: 'bread', name: 'Корзина с хлебом', desc: FOOD_DESC, w: 1, cost: 500, comfort: 2 },
+  feast: { kind: 'feast', name: 'Стол с угощением', desc: FOOD_DESC, w: 2, cost: 1000, comfort: 4 },
 };
+
+/** Seats in the order the «Места» tiles show them, then food. */
+export const SEAT_KINDS: RestKind[] = ['bench', 'stool', 'backbench', 'armchair'];
+export const FOOD_KINDS: RestKind[] = ['bread', 'feast'];
+export const isSeat = (k: StationKind) => (STATION_DEFS[k].seats ?? 0) > 0;
+export const isRestKind = (k: StationKind): k is RestKind => STATION_DEFS[k].comfort !== undefined;
 
 /**
  * The general storage (all materials in one) is switched off: each material has its own
@@ -314,7 +335,7 @@ export const REFUND = 0.5;
 export const STARTING_BINS: ItemId[] = ['copper_ingot', 'bronze_ingot', 'wood'];
 
 /** Starting layout: top-left tile of each station (14 x 9 grid). */
-export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: ItemId }[] = [
+export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: ItemId; rot?: 1 | 2 | 3 }[] = [
   { kind: 'forge', x: 2, y: 2 },
   { kind: 'anvil', x: 6, y: 3 },
   { kind: 'workbench', x: 10, y: 2 },
@@ -324,11 +345,19 @@ export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: I
   { kind: 'drafting', x: 6, y: 7 },
   // finished goods go here, next to the material storages
   { kind: 'chest', x: 13, y: 6 },
+  // workers sit here after work or while there is nothing to do
+  { kind: 'bench', x: 0, y: 7, rot: 3 },
 ];
 
 export const GRID_W = 14;
 export const GRID_H = 9;
-export const DAY_SECONDS = 60;
+/**
+ * One working day, 09:00 to 19:00, in real seconds. At its end the clock stops until every worker
+ * has sat down and the player starts the next day (state/workday.ts).
+ */
+export const DAY_SECONDS = 120;
+export const WORK_START_HOUR = 9;
+export const WORK_END_HOUR = 19;
 export const APPRENTICE_WAGE = 5;
 /** Most smiths the workshop takes, the player included. */
 export const MAX_WORKERS = 3;

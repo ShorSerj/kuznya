@@ -9,6 +9,7 @@ import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
 import { chestModel, palletModel, rackModel } from './storeModels';
 import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
+import { restModel } from './restModels';
 
 export interface View {
   group: THREE.Group;
@@ -61,6 +62,10 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       const n = chestCount(st);
       const f = n === 0 ? 0 : n >= CHEST_CAP ? 2 : 1;
       return [`chest:${f}`, () => ({ group: chestModel(f) })];
+    }
+    default: {
+      const kind = st.kind;
+      return [kind, () => ({ group: restModel(kind) })];
     }
   }
 }

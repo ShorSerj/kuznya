@@ -4,6 +4,7 @@ import { STATION_DEFS } from '../game/data';
 import { createScene3D } from '../scene3d/Scene3D';
 import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
+import { DayEndBanner } from './DayEndBanner';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
 import { TopBar } from './TopBar';
@@ -72,6 +73,7 @@ export function App() {
             Пауза
           </button>
         )}
+        <DayEndBanner s={s} />
         {noGl && <div className="hint3d">Мастерская не рисуется: браузер не дал WebGL. Включите аппаратное ускорение.</div>}
         {!noGl && !modeText && !section && (
           <div className="hint3d">Левая кнопка — повернуть, колесо — приблизить, правая — сдвинуть</div>

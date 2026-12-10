@@ -292,6 +292,17 @@ export function playBell() {
   tone(c, t, 1318 * 2.4, 0.03, 0.5, 'sine');
 }
 
+/** 19:00: a low bell strikes twice, the day's work is done. */
+export function playDayEnd() {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime;
+  for (const d of [0, 0.7]) {
+    tone(c, t + d, 523, 0.12, 1.6, 'sine');
+    tone(c, t + d, 523 * 2.7, 0.03, 0.8, 'sine');
+  }
+}
+
 export function playFail() {
   const c = ready();
   if (!c) return;
@@ -333,6 +344,9 @@ export function playEvent(e: GameEvent) {
       break;
     case 'orderLost':
       playFail();
+      break;
+    case 'dayEnd':
+      playDayEnd();
       break;
   }
 }

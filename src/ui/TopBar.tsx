@@ -3,7 +3,7 @@
 // Each of the four buttons drops down its own panel (TopMenus.tsx).
 
 import { useEffect, useState } from 'react';
-import { DAY_SECONDS } from '../game/data';
+import { DAY_SECONDS, WORK_END_HOUR, WORK_START_HOUR } from '../game/data';
 import type { GameState } from '../game/state';
 import { getSpeed, isPaused, setSpeed, togglePause, type Speed } from '../game/store';
 import { PixelIcon } from './PixelIcon';
@@ -11,13 +11,12 @@ import { Materials, Resource } from './ResourceBar';
 import { TOP_ICONS } from './topIcons';
 import { TopMenu, type Menu } from './TopMenus';
 
-/** The working day starts at six in the morning; one game day is a full 24 hours. */
-const DAY_START_HOUR = 6;
-
-export function clockText(time: number) {
+/** One game day is the working day, 09:00 to 19:00; after 19:00 the clock stands until the next day starts. */
+export function clockText(time: number, dayOver = false) {
+  if (dayOver) return `${WORK_END_HOUR}:00`;
   const frac = (time % DAY_SECONDS) / DAY_SECONDS;
   // ten-minute steps: a minute-by-minute clock would flicker at this pace
-  const mins = Math.floor((frac * 24 * 60) / 10) * 10 + DAY_START_HOUR * 60;
+  const mins = Math.floor((frac * (WORK_END_HOUR - WORK_START_HOUR) * 60) / 10) * 10 + WORK_START_HOUR * 60;
   const h = Math.floor(mins / 60) % 24;
   const m = mins % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
@@ -69,7 +68,7 @@ export function TopBar({ s }: { s: GameState }) {
           <polygon points={tri(6)} fill="currentColor" />
         </SpeedBtn>
         <span className="tb-mult" aria-live="polite">{!paused && speed > 1 ? `×${speed}` : ''}</span>
-        <span className="tb-clock" title="Время в кузне">{clockText(s.time)}</span>
+        <span className="tb-clock" title="Время в кузне">{clockText(s.time, s.dayOver)}</span>
         <span className="tb-day" title="Текущий день">
           <PixelIcon icon={TOP_ICONS.calendar} className="tb-icon" />
           День {Math.floor(s.time / DAY_SECONDS) + 1}

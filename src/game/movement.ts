@@ -8,7 +8,7 @@
 // first re-plans around the others; a stuck smith that stands idle is asked to
 // step aside; two smiths facing each other let the one with the larger id yield.
 
-import { GRID_H, GRID_W } from './data';
+import { GRID_H, GRID_W, isSeat } from './data';
 import { standSpot, tilesOf } from './state/layout';
 import type { GameState, Station, Worker } from './state/types';
 import { walkFactor } from './state/workers';
@@ -48,14 +48,19 @@ function sweep(a: P, b: P): string[] {
 /** Tiles covered by equipment bodies. */
 function bodyTiles(s: GameState) {
   const set = new Set<string>();
-  for (const st of s.stations) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot).body) set.add(key(x, y));
+  // a seat's tile can be walked: its front half is the gap where a worker sits down
+  for (const st of s.stations) if (!isSeat(st.kind)) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot).body) set.add(key(x, y));
   return set;
 }
 
 /** Tiles on the work side of equipment, where smiths stand to work. */
 function frontTiles(s: GameState) {
   const set = new Set<string>();
-  for (const st of s.stations) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot).front) set.add(key(x, y));
+  for (const st of s.stations) {
+    const t = tilesOf(st.kind, st.x, st.y, st.rot);
+    // seats count as work tiles: walked through only when needed, never waited on
+    for (const [x, y] of isSeat(st.kind) ? t.body : t.front) set.add(key(x, y));
+  }
   return set;
 }
 
@@ -267,7 +272,7 @@ function stuck(s: GameState, w: Worker, by: Worker, dt: number) {
   w.waitT = (w.waitT ?? 0) + dt;
   w.blockedBy = by.id;
   // someone standing about (not at work) is asked to step aside
-  const standing = !by.seg && !by.detour && (by.state === 'idle' || by.state === 'waiting');
+  const standing = !by.seg && !by.detour && (by.state === 'idle' || by.state === 'waiting' || by.state === 'resting');
   if (standing) by.yieldFor = w.id;
   // head-on that re-planning did not solve, or a long jam: get off his route
   // (if the one who should give way is in a dead end, the other one does)
@@ -351,7 +356,7 @@ export function giveWay(s: GameState, w: Worker, dt: number): boolean {
   if (w.yieldFor == null) return false;
   const asker = s.workers.find((o) => o.id === w.yieldFor);
   w.yieldFor = null;
-  if (!asker || (w.state !== 'idle' && w.state !== 'waiting')) return false;
+  if (!asker || (w.state !== 'idle' && w.state !== 'waiting' && w.state !== 'resting')) return false;
   if (!makeWay(s, w, routeOf(asker))) return false;
   w.idleAt = null;
   return followDetour(s, w, dt);

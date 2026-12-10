@@ -7,6 +7,7 @@ import { APPRENTICE_WAGE } from '../data';
 import { fireWorker } from './actions';
 import { log } from './inventory';
 import { wageTraitFactor, type TraitId } from './traits';
+import { restMood } from './workday';
 import type { GameState, Worker, WorkerStats } from './types';
 
 export const MOOD_MAX = 100;
@@ -28,9 +29,9 @@ export function fairWage(p: { stats: WorkerStats; level: number; traits: TraitId
   return Math.max(2, Math.round((APPRENTICE_WAGE + value) * wageTraitFactor(p.traits)));
 }
 
-/** Where his mood settles at his present wage. */
-export function moodTarget(w: Worker) {
-  return Math.max(0, Math.min(MOOD_MAX, 65 + (w.wage - fairWage(w)) * MOOD_PER_COIN));
+/** Where his mood settles at his present wage; `rest` is what the seats and food add (workday.ts restMood). */
+export function moodTarget(w: Worker, rest = 0) {
+  return Math.max(0, Math.min(MOOD_MAX, 65 + (w.wage - fairWage(w)) * MOOD_PER_COIN + rest));
 }
 
 export function moodOf(w: Worker) {
@@ -57,9 +58,10 @@ export function teamMood(s: GameState) {
 /** A new day, after the wages are paid. */
 export function dailyMood(s: GameState) {
   const debt = s.coins < 0;
+  const rest = restMood(s);
   for (const w of s.workers.filter((x) => !x.isPlayer)) {
     const was = moodOf(w);
-    const step = Math.max(-MOOD_STEP, Math.min(MOOD_STEP, moodTarget(w) - was));
+    const step = Math.max(-MOOD_STEP, Math.min(MOOD_STEP, moodTarget(w, rest) - was));
     w.mood = Math.max(0, Math.min(MOOD_MAX, was + step - (debt ? MOOD_DEBT : 0)));
     if (w.mood <= 0) {
       fireWorker(s, w.id);

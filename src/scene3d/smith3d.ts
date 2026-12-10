@@ -7,6 +7,7 @@ import { RECIPE_BY_ID } from '../game/data';
 import { carrying, coolingOnAir, footprint, queueOf, stepTime, type GameState, type Station, type Worker } from '../game/state';
 import { box, itemColor, mat } from './models';
 import { smithModel, type SmithRig } from './room';
+import { SEAT_Y, SEAT_Z } from './restModels';
 
 /** The station a smith has booked for his current step. */
 export function stationOf(s: GameState, w: Worker): Station | undefined {
@@ -14,6 +15,14 @@ export function stationOf(s: GameState, w: Worker): Station | undefined {
   if (!job || job.stationUid === null) return undefined;
   return s.stations.find((st) => st.uid === job.stationUid);
 }
+
+/** Which way a seat faces (towards its work tiles) for each rot: 0 below (+z), 1 left, 2 above, 3 right. */
+const SEAT_DIR = [
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+];
 
 /** Shortest signed turn from angle a to b. */
 const angleTo = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -65,10 +74,16 @@ export class Smith3D {
     this.lastX = w.x;
     this.lastY = w.y;
 
+    // sitting: he stands in the gap in front of the seat; move him back onto it, facing out
+    const seat = !moved && w.state === 'resting' && w.seat ? s.stations.find((x) => x.uid === w.seat!.uid) : undefined;
+    const out = seat ? SEAT_DIR[seat.rot ?? 0] : null;
+    if (out) root.position.set(w.x + 0.5 + out.x * SEAT_Z, 0, w.y + 0.5 + out.y * SEAT_Z);
+
     // face where he walks, or the station he works at
     const st = stationOf(s, w);
     let want = this.heading;
     if (moved) want = Math.atan2(dx, dy);
+    else if (out) want = Math.atan2(out.x, out.y);
     else if (st && (w.state === 'working' || w.state === 'minigame')) {
       const c = stationCentre(st);
       want = Math.atan2(c.x - root.position.x, c.z - root.position.z);
@@ -83,6 +98,11 @@ export class Smith3D {
       legL.rotation.x = k * 0.6;
       legR.rotation.x = -k * 0.6;
       body.position.y = Math.abs(Math.cos(this.walkT * 11)) * 0.04;
+    } else if (out) {
+      // thighs on the seat, hips down to its height (the body is scaled 1.25, hips at 0.45)
+      this.walkT = 0;
+      legL.rotation.x = legR.rotation.x = -1.4;
+      body.position.y = SEAT_Y - 0.45 * 1.25 + 0.06;
     } else {
       this.walkT = 0;
       legL.rotation.x = legR.rotation.x = 0;
@@ -113,6 +133,8 @@ export class Smith3D {
       const k = Math.sin(this.walkT * 11);
       armL.rotation.x = -k * 0.5;
       armR.rotation.x = k * 0.5;
+    } else if (out) {
+      armL.rotation.x = armR.rotation.x = -0.5; // hands on his knees
     } else {
       armL.rotation.x = armR.rotation.x = 0;
     }
