@@ -248,7 +248,7 @@ export const UPGRADES: UpgradeDef[] = [
 /** Where workers rest («Места») and what they eat there («Еда и напитки»): no recipe uses them. */
 export type RestKind = 'bench' | 'stool' | 'backbench' | 'armchair' | 'bread' | 'feast';
 /** What can be built in the workshop. 'bin' is a storage for one resource, 'chest' holds finished goods. */
-export type StationKind = StationId | 'bin' | 'chest' | RestKind;
+export type StationKind = StationId | 'bin' | 'chest' | 'showcase' | RestKind;
 
 export interface StationDef {
   kind: StationKind;
@@ -304,6 +304,13 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
     desc: 'Кузнецы кладут сюда готовые изделия, отсюда их продают и отдают по заказам. Клик по сундуку покажет, что в нём.',
     w: 1,
     cost: 30,
+  },
+  showcase: {
+    kind: 'showcase',
+    name: 'Витрина',
+    desc: 'Окошко, где торговцы забирают заказанный товар. Помощники носят сюда изделия для заказов из сундуков; без витрины или без помощников заказ отдают прямо из рук кузнеца и из сундуков.',
+    w: 2,
+    cost: 100,
   },
   bench: { kind: 'bench', name: 'Скамья для работников', desc: REST_DESC, w: 2, cost: 50, seats: 2, comfort: 0 },
   stool: { kind: 'stool', name: 'Табурет', desc: REST_DESC, w: 1, cost: 200, seats: 1, comfort: 1 },

@@ -107,3 +107,56 @@ export function chestModel(fill: 0 | 1 | 2) {
   g.add(box(0.12, 0.12, 0.02, mat('#c9a24a', 0.4, 0.8), 0, 0.24, 0.26));
   return g;
 }
+
+/**
+ * «Витрина», two tiles wide: a counter under an open window frame with a striped awning, the
+ * shutters swung out. The helper stands in front (+z); the traders come to the other side.
+ * `fill` 0..2: nothing, a few, many pieces on the counter.
+ */
+export function showcaseModel(fill: 0 | 1 | 2) {
+  const g = new THREE.Group();
+  const wood = mat(PAL.wood);
+  const dark = mat(PAL.woodDark);
+  const light = mat(PAL.woodLight);
+  const body = box(1.8, 0.7, 0.5, wood, 0, 0, -0.1);
+  body.castShadow = true;
+  g.add(body);
+  // planks on the front and the counter board
+  for (const x of [-0.6, 0, 0.6]) g.add(box(0.03, 0.66, 0.02, dark, x, 0.02, 0.155));
+  g.add(box(1.9, 0.06, 0.62, light, 0, 0.7, -0.08));
+  // posts and the lintel of the window
+  for (const x of [-0.9, 0.9]) {
+    const post = box(0.09, 1.0, 0.09, dark, x, 0.73, -0.36);
+    post.castShadow = true;
+    g.add(post);
+  }
+  g.add(box(1.9, 0.1, 0.1, dark, 0, 1.73, -0.36));
+  // an awning in two colours, slanting toward the customer side
+  const awning = new THREE.Group();
+  awning.position.set(0, 1.78, -0.36);
+  awning.rotation.x = -0.45;
+  const red = mat('#8c3a2a');
+  const cloth = mat('#cbb98f');
+  for (let i = 0; i < 6; i++) awning.add(box(0.32, 0.03, 0.5, i % 2 ? cloth : red, -0.8 + i * 0.32, 0, -0.25));
+  g.add(awning);
+  // shutters swung out beside the window
+  for (const sx of [-1, 1]) {
+    const sh = box(0.05, 0.85, 0.42, wood, sx * 0.98, 1.16, -0.62);
+    sh.rotation.y = sx * 0.3;
+    g.add(sh);
+  }
+  // goods laid out on the counter
+  const pieces: [number, string][] = [
+    [-0.6, PAL.metal],
+    [-0.25, PAL.copper],
+    [0.15, PAL.bronze],
+    [0.5, PAL.metal],
+    [0.75, PAL.copper],
+  ];
+  pieces.slice(0, fill === 0 ? 0 : fill === 1 ? 2 : 5).forEach(([x, c], i) => {
+    const p = box(0.22, 0.04, 0.09, mat(c, 0.45, 0.7), x, 0.75, -0.05 + (i % 2) * 0.12);
+    p.rotation.y = (i % 3) * 0.4 - 0.4;
+    g.add(p);
+  });
+  return g;
+}

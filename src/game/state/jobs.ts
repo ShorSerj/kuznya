@@ -15,7 +15,8 @@ import { deliverPiece } from './orders';
 import { goalPiece } from './tree';
 import { byPreference, takesJob } from './work';
 import { jobStarted, putJobBack, rest } from './workday';
-import { anyHelperDoes, callPorter, doesChore, helperTrip, isSmelting, leavesAtStation } from './helpers';
+import { anyHelperDoes, callPorter, doesChore, helperTrip, isSmelting } from './helpers';
+import { viaShowcase } from './showcase';
 import { isHelper } from './workers';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
@@ -235,7 +236,6 @@ function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
 
 export function advanceStep(s: GameState, w: Worker, job: Job) {
   const r = RECIPE_BY_ID[job.recipeId];
-  const at = job.stationUid;
   job.stepIndex += 1;
   job.progress = 0;
   job.stationUid = null;
@@ -260,12 +260,6 @@ export function advanceStep(s: GameState, w: Worker, job: Job) {
     log(s, `${w.name}: брак, ${r.name} не получился. Рецепт ему пока не по силам.`);
     return;
   }
-  // a helper carries finished pieces to the chests: the smith leaves this one on the station
-  if (isGood(r.output) && job.orderId == null && leavesAtStation(s)) {
-    const kind = r.steps[r.steps.length - 1].station;
-    const st = s.stations.find((x) => x.uid === at && x.kind === kind) ?? nearest(w, s.stations.filter((x) => x.kind === kind));
-    if (st) return finishJob(s, w, job, r, st);
-  }
   job.phase = 'deliver';
 }
 
@@ -283,14 +277,17 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station
   const q = job.quality ?? 1;
   const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
   // a piece made for an order goes to that customer; a poor one, or one whose order is gone, to the chest
-  if (job.orderId != null && deliverPiece(s, job.orderId, q, r.qty)) {
+  // with a showcase and a helper to carry, the piece goes to the chest and the customer gets it at the showcase
+  const shop = viaShowcase(s);
+  if (job.orderId != null && !shop && deliverPiece(s, job.orderId, q, r.qty)) {
     log(s, `${w.name}: готово — ${r.name}${qText}, отдал заказчику.`);
   } else {
     // into the chest he walked to; without one (cannot happen in play) wherever add() puts it
     if (at && isGood(r.output)) putInChest(at, invKey(r.output, q), r.qty);
     else add(s, invKey(r.output, q), r.qty);
-    const poor = job.orderId != null && s.orders.some((o) => o.id === job.orderId) ? ' Для заказа не годится.' : '';
-    const where = !isGood(r.output) ? 'отнёс на склад' : at && at.kind !== 'chest' ? 'оставил помощнику' : 'положил в сундук';
+    const forOrder = job.orderId != null && s.orders.some((o) => o.id === job.orderId);
+    const poor = forOrder ? (shop ? ' Помощник отнесёт на витрину.' : ' Для заказа не годится.') : '';
+    const where = isGood(r.output) ? 'положил в сундук' : 'отнёс на склад';
     log(s, `${w.name}: готово — ${r.name}${qText}, ${where}.${poor}`);
   }
   goalPiece(s, r.output, q, r.qty);

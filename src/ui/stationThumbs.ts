@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import type { ItemId, StationKind } from '../game/data';
 import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
-import { chestModel, palletModel, rackModel } from '../scene3d/storeModels';
+import { chestModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 
 /** A «скоро» piece of the rest corner, for its greyed shop tile. */
@@ -100,6 +100,8 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
       return url('barrel', barrelModel);
     case 'chest':
       return url('chest', () => chestModel(1));
+    case 'showcase':
+      return url('showcase', () => showcaseModel(2));
     case 'storage':
       return url('storage', () => storageModel({ ore: 6, coal: 6, wood: 6, ingots: 6 }));
     case 'bin': {

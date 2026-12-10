@@ -30,7 +30,8 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     workers.ts            worker stats (speed, smithing, carpentry 1..STAT_MAX), walkFactor/workFactor, wages (totalWage), HIRES
     traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
     hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
-    helpers.ts            «Помощники»: chores (items/restock/smelt), callPorter (Job.porter), helperTrip (bring inputs to a smith, carry pieces left at stations to chests), setChore(s), loadOf
+    helpers.ts            «Помощники»: chores (items/restock/smelt), callPorter (Job.porter), helperTrip (bring inputs to a smith; items trip in showcase.ts), setChore(s), loadOf, reach
+    showcase.ts           «Витрина»: viaShowcase, orderOnWay (pieces in chests count for planOrder), carryToShowcase (chests -> showcase), handOverAtShowcase
     work.ts               what shared work a smith takes (Worker.work: all/orders/stock/research, takesJob) and which first (Worker.pick, byPreference)
     mood.ts               «Удовлетворённость»: fairWage (hiring asks the same), daily mood toward moodTarget, moodFactor on work time, leaving at 0, setWage
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
@@ -72,6 +73,7 @@ src/ui/                   React
   ProcessCard.tsx         small ⚒ button beside a product (Работа, Развитие) and the «Техпроцесс» card it opens
   ItemInfo.tsx            ItemTile: framed item picture, hover tooltip (name, inputs), click opens «Информация о предмете»
   orderArt.ts             pixel icons of goods (ITEM_ICONS = goods + materials), customer portraits, customer lines (customerOf)
+ Tooltip.tsx             TooltipLayer: the one hover hint for every `.has-tip[data-tip]`, fixed-position, kept inside the screen
   escape.ts               useEsc: Esc closes only the topmost card over the screen (process card, item info, order picker, worker info)
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
@@ -107,7 +109,7 @@ both ways, drags like a map and opens centred on «Кузня»; the goal banner
 passive tree): the wheel zooms toward the cursor (native non-passive wheel listener), «−»/«+», «Всё дерево» fits it
 (`ZOOM_MIN`..`ZOOM_MAX`); a sizer div takes the scaled size, the canvas inside is CSS-scaled. Our own nodes (Ser asked to copy
 another game's tree; we keep our own). Node kinds: `base` (what the smithy has from the start:
-forge, barrel, forging, drafting, orders, storages, chests, smiths, rest; always learned, shown so the player can read what
+forge, barrel, forging, drafting, orders, showcase, storages, chests, smiths, rest; always learned, shown so the player can read what
 it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows, helpers),
 `soon` (planned: iron, steel, oil, casting, whetstone, hiring II, scientist, cashier, routes, storages II, second floor, miners, lumberjacks; greyed «скоро»).
 A node needs all its `after` nodes learned (a test checks the recipes' own after/requires lie on that path). Learned nodes and
@@ -234,12 +236,20 @@ playtest `data.ts` HELPERS_OPEN = true makes `store.ts` learn it for free in eve
 (`HELPER_TRAITS`). Chores (`Worker.chores`, any mix, switches in `HelperChores.tsx`, or drag the card to a column of the
 «Помощник» tab: «Все задачи», one chore, «Без задач»): `restock` — when a smith takes a job, `callPorter` sends the nearest free
 helper (`Job.porter`, `Worker.task`, bag in `Worker.load`); the smith walks straight to the first station and waits (`awaitPorter`),
-the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — a finished piece not for an
-order is left on its last station (`Station.goods` on a non-chest = tray, counted by `stock()`, taken first by `add(-n)`, a tag over it
-in `stations3d.ts` syncTray) and a helper carries trays to chests; `smelt` — helpers take smelting jobs (`isSmelting`) and smiths
+the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — see «Витрина» below; `smelt` — helpers take smelting jobs (`isSmelting`) and smiths
 leave those to them. XP: `XP_PER_UNIT` per unit carried. No trips after 19:00; a trip whose job went back drops the bag back
 (`dropTask`, also on firing). Ser's «Переноска слитков между хранилищами» is not needed: stock is pooled per material. Model: `room.ts`
 smithModel(shirt, helper) — no apron or beard, felt cap, sack on the back, ochre `SHIRT_HELPER` (`palette.ts` shirtFor).
+«Витрина» (`state/showcase.ts`, station `showcase`, 2 tiles, «Мастерская» group «Торговля», tree base node; Ser 2026-12-10):
+the window where traders get their orders. Smiths always carry a finished piece to a chest (chests = temporary keeping). When
+the smithy has a showcase and a helper with the `items` chore (`viaShowcase`), an order's piece is not handed over at once:
+it goes to the chest, a helper takes what taken orders wait for (`chestToEmpty`, worst passing quality first, a bagful) to the
+showcase, and it is handed over there (`deliverPiece`, earliest order first); a piece no order wants stays on the showcase
+(`Station.goods`, counted by `stock()`, sold first by `add(-n)`, tag `stations3d.ts` syncTray; click opens `ChestWindow`).
+`planOrder` subtracts `orderOnWay` (pieces in chests, bags, showcase) so nothing is made twice; «В работу»/accepting hands over
+what lies on the showcase (`handOverAtShowcase`). Without a showcase or such a helper, orders work as before (straight from the
+smith, `handOverStock` from chests). `load()` moves goods left on stations by PR #62 into the chests. Model: `storeModels.ts`
+showcaseModel (counter, window frame, striped awning, shutters, goods by fill).
 Walking (`movement.ts`, Ser): a person takes one small cell, a quarter of a tile (the dashed half-tile lines of the placement
 grid), so two pass each other in a one-tile aisle and idle smiths stand up to four to a tile. Positions stay in tile
 coordinates (renderers unchanged); inside the file they become cell coordinates (`toCell`: cell c is centred at tile
@@ -268,7 +278,8 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree («Дерево мастерства»), milestones | `tree.ts` TREE/goalAt; `state/tree.ts`; `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade; goal hooks in `jobs.ts` finishJob, `orders.ts` completeOrder | `panels/GrowTab.tsx`, `treeArt.ts`, `stationThumbs.ts` stationShot |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Helpers: chores, hauling, smelting | `state/helpers.ts`; `jobs.ts` stepWorker (helperTrip, callPorter/awaitPorter, tray in advanceStep); `inventory.ts` trays; `hiring.ts` role; `data.ts` MAX_HELPERS/HELPER_WAGE, UPGRADES helpers | `HelperChores.tsx`, `panels/WorkersTab.tsx` (tab «Помощник»), `HireWindow.tsx` role, `helperIcons.ts` CHORE_ICONS, `workerIcons.ts` SPECIALTIES.helper, `room.ts` smithModel helper, `stations3d.ts` syncTray |
+| Showcase («Витрина») | `state/showcase.ts`; `jobs.ts` finishJob (viaShowcase); `orders.ts` planOrder/startOrder; `data.ts` STATION_DEFS.showcase | `storeModels.ts` showcaseModel, `stations3d.ts`, `BuildTab.tsx` «Торговля», `ChestWindow.tsx`, `OrdersTab.tsx` «несут на витрину» |
+| Helpers: chores, hauling, smelting | `state/helpers.ts`; `jobs.ts` stepWorker (helperTrip, callPorter/awaitPorter); `inventory.ts` trays; `hiring.ts` role; `data.ts` MAX_HELPERS/HELPER_WAGE, UPGRADES helpers | `HelperChores.tsx`, `panels/WorkersTab.tsx` (tab «Помощник»), `HireWindow.tsx` role, `helperIcons.ts` CHORE_ICONS, `workerIcons.ts` SPECIALTIES.helper, `room.ts` smithModel helper, `stations3d.ts` syncTray |
 | Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Working day, rest, seats, comfort | `state/workday.ts`; `sim.ts` endDay/startNextDay; `jobs.ts` stepWorker (rest, putJobBack); `data.ts` seats/comfort, WORK_*_HOUR; `hiring.ts` noSeatForHire; `mood.ts` moodTarget(w, rest) | `DayEndBanner.tsx`, `BuildTab.tsx` REST_GROUPS, `restModels.ts`, `smith3d.ts` sitting, `edit3d.ts` seat strip |
@@ -316,7 +327,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
 - Rules live in `src/game` and never touch Three.js, React or the DOM (except `save.ts`/`store.ts` for localStorage). UI calls rules via `act((s) => ...)`.
 - Every rule change gets a test in `state.test.ts`. Randomness goes through the `rng` parameter so tests are deterministic.
 - A new field in `GameState`/`Job`/`Worker`/`Station` needs a migration in `load()` for old saves (`??=` default).
-- Hover hints in windows that redraw every tick: `className="has-tip" data-tip="…"` (CSS tooltip in `styles.css`), not `title`:
+- Hover hints in windows that redraw every tick: `className="has-tip" data-tip="…"` (`ui/Tooltip.tsx` draws it inside the screen), not `title`:
   the browser's title tooltip waits and drops out on each redraw (Ser noticed in «Нанять кузнеца»).
 - No browser `<select>` in game windows (Ser: looks foreign): use `ui/Dropdown.tsx`.
 - Player-facing text is Russian; code, comments and identifiers are English. Comments explain why, briefly.
