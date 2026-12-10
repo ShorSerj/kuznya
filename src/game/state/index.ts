@@ -20,3 +20,4 @@ export * from './orders';
 export { tick, startNextDay } from './sim';
 export { carrying, activity, coolingOnAir, ideasWord } from './jobs';
 export * from './save';
+export { isLearned, nodeCost, nodeBlocker, nodeState, learnableCount, learnNode, goalText, type NodeState } from './tree';

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AIR_COOL, DAY_SECONDS, ITEMS, RECIPES, RECIPE_BY_ID, STAT_MAX, WAGE_PER_LEVEL } from './data';
 import { PROCESS } from './process';
+import { NODE_BY_ID, TREE, goalAt } from './tree';
+import { goalOrder, goalPiece } from './state/tree';
 import { makeWorker } from './state/newgame';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import { ITEM_ICONS, customerOf } from '../ui/orderArt';
@@ -10,6 +12,7 @@ import {
   retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes,
   hireCandidate, hireBlocker, refreshCandidates, TRAITS, orderComing, byPreference, takesJob, setWorkMode, setPickOrder, planOrder,
   checkLevel, setLevelUp, spendStatPoint, xpForNext, fairWage, moodTarget, moodFactor, setWage, teamMood,
+  nodeState, nodeBlocker, learnNode, learnableCount, goalText,
   startNextDay, nextDayBlocker, jobStarted, offDuty, seatCount, restComfort, restMood, noSeatForHire,
   type GameState,
 } from './state';
@@ -1438,5 +1441,73 @@ describe('working day and rest', () => {
     const s = load();
     expect(s.dayOver).toBe(false);
     expect(seatCount(s)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('«Дерево мастерства»', () => {
+  it('every node grows from known nodes, and recipe/upgrade nodes follow the old rules', () => {
+    for (const n of TREE) {
+      for (const p of n.after) expect(NODE_BY_ID[p], `${n.id} <- ${p}`).toBeDefined();
+      if (n.kind === 'recipe') expect(RECIPE_BY_ID[n.recipe!]).toBeDefined();
+      // a recipe's own `after` and `requires` sit on the path to its node
+      const r = n.recipe ? RECIPE_BY_ID[n.recipe] : undefined;
+      const path = new Set<string>();
+      const walk = (id: string) => NODE_BY_ID[id].after.forEach((p) => (path.add(p), walk(p)));
+      walk(n.id);
+      if (r?.after) expect([...path].some((id) => NODE_BY_ID[id].recipe === r.after)).toBe(true);
+      if (r?.requires) expect([...path].some((id) => NODE_BY_ID[id].upgrade === r.requires)).toBe(true);
+    }
+    // every recipe to learn and every upgrade on sale has a node
+    for (const r of RECIPES.filter((x) => x.unlockCost > 0)) expect(TREE.some((n) => n.recipe === r.id)).toBe(true);
+    expect(TREE.some((n) => n.upgrade === 'bellows')).toBe(true);
+  });
+
+  it('nodes are learned for ideas (recipes) or coins (upgrades), in order', () => {
+    const s = freshGame();
+    expect(nodeState(s, NODE_BY_ID.smithy)).toBe('learned');
+    expect(nodeState(s, NODE_BY_ID.copper)).toBe('open');
+    expect(nodeState(s, NODE_BY_ID.bellows)).toBe('locked');
+    expect(nodeState(s, NODE_BY_ID.helpers)).toBe('soon');
+    expect(learnableCount(s)).toBe(0); // no ideas yet
+    s.knowledge = 4;
+    expect(learnableCount(s)).toBe(2); // copper and knife cost 4 and 3
+    expect(learnNode(s, 'helpers')).toBe(false);
+    expect(learnNode(s, 'bellows')).toBe(false);
+    expect(learnNode(s, 'copper')).toBe(true);
+    expect(s.unlocked).toContain('copper_ingot');
+    expect(s.knowledge).toBe(0);
+    s.coins = 150;
+    expect(nodeBlocker(s, NODE_BY_ID.bellows)).toBe(null);
+    expect(learnNode(s, 'bellows')).toBe(true);
+    expect(s.upgrades).toContain('bellows');
+    expect(nodeBlocker(s, NODE_BY_ID.bronze)).toBe('Не хватает идей');
+  });
+
+  it('the milestone counts pieces of the asked quality, pays ideas and moves on', () => {
+    const s = freshGame();
+    expect(goalText(0).join('')).toBe('Изготовление предметов обычного или более высокого качества');
+    goalPiece(s, 'knife', 0); // poor
+    goalPiece(s, 'copper_ingot', 1); // no quality
+    expect(s.goal.n).toBe(0);
+    for (let i = 0; i < 9; i++) goalPiece(s, 'nails', 1);
+    expect(s.goal).toEqual({ i: 0, n: 9 });
+    goalPiece(s, 'axe', 3);
+    expect(s.goal).toEqual({ i: 1, n: 0 });
+    expect(s.knowledge).toBe(3);
+    // the next one asks for orders
+    goalPiece(s, 'nails', 1);
+    expect(s.goal.n).toBe(0);
+    goalOrder(s);
+    expect(s.goal.n).toBe(1);
+    expect(goalAt(50).n).toBeGreaterThan(goalAt(10).n);
+  });
+
+  it('old saves start at the first milestone', () => {
+    const old = freshGame() as Partial<GameState>;
+    delete old.goal;
+    const saved = JSON.stringify(old);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    expect(load()?.goal).toEqual({ i: 0, n: 0 });
+    delete (globalThis as { localStorage?: unknown }).localStorage;
   });
 });

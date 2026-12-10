@@ -86,7 +86,7 @@ export function TopBar({ s }: { s: GameState }) {
         <Resource id="coins" label="Монеты" value={s.coins} big />
         <Resource
           id="idea"
-          label="Идеи: за инженерные чертежи, первые изделия и заказы. Нужны для «Развития»"
+          label="Идеи: за инженерные чертежи, первые изделия, заказы и цели. Нужны для «Дерева мастерства»"
           value={s.knowledge}
           big
         />

@@ -1,7 +1,7 @@
 // Bottom icon dock: each icon opens its section in a window over the scene.
 // A second click on the same icon, the × or Esc closes it.
 
-import type { GameState } from '../../game/state';
+import { learnableCount, type GameState } from '../../game/state';
 import { getMode, isAssigning, setAssigning } from '../../game/store';
 import { PixelIcon, type Icon } from '../PixelIcon';
 import { QueuePanel, SmithChips } from '../QueuePanel';
@@ -117,13 +117,17 @@ const TITLES: Record<Section, string> = {
 };
 
 /** Window headings that say more than the dock label. */
-const HEADINGS: Partial<Record<Section, string>> = { orders: 'Заказы торговцев' };
+const HEADINGS: Partial<Record<Section, string>> = { orders: 'Заказы торговцев', grow: 'Дерево мастерства' };
 
 export const SECTIONS = Object.keys(TITLES) as Section[];
 
 export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; onOpen: (x: Section | null) => void }) {
   // the badge counts offers waiting for an answer
-  const badges: Partial<Record<Section, number>> = { orders: s.orders.filter((o) => !o.accepted).length };
+  const badges: Partial<Record<Section, number>> = {
+    orders: s.orders.filter((o) => !o.accepted).length,
+    // skills that can be learned right now
+    grow: learnableCount(s),
+  };
   // while placing equipment other windows step aside so the floor is free; the workshop
   // panel stays (it is placing from it), the scene fits beside it
   const hidden = getMode() !== null && open !== 'build';

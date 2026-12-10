@@ -1,83 +1,220 @@
-// «Развитие»: blueprints, upgrades, smith skills.
+// «Дерево мастерства»: the skills of the smithy as a graph that scrolls sideways.
+// Learned nodes and the lines between them are green; a node's hover shows
+// «НАЗВАНИЕ – описание», a click opens its card (what it gives, a picture, «Изучить»).
 
-import { MAX_WORKERS, RECIPES, RECIPE_BY_ID, UPGRADES } from '../../game/data';
-import { buyUpgrade, canUnlock, count, ideasWord, unlock, xpForNext, type GameState } from '../../game/state';
-import { act, select } from '../../game/store';
-import { inputsText } from './common';
+import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { NODE_BY_ID, TREE, goalAt, type TreeNode } from '../../game/tree';
+import {
+  goalText,
+  ideasWord,
+  isLearned,
+  learnNode,
+  learnableCount,
+  nodeBlocker,
+  nodeCost,
+  nodeState,
+  type GameState,
+} from '../../game/state';
+import { act } from '../../game/store';
+import { useEsc } from '../escape';
+import { PixelIcon } from '../PixelIcon';
 import { ProcessButton } from '../ProcessCard';
+import { ICONS as RES_ICONS } from '../ResourceBar';
+import { nodeArt, nodeShot, type Art } from '../treeArt';
 
-const studyName = (id: string) => RECIPE_BY_ID[id].study ?? RECIPE_BY_ID[id].name;
+const COL_W = 210;
+const ROW_H = 78;
+const NODE = 56;
+const PAD = 28;
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+
+const pos = (n: TreeNode) => ({ x: PAD + n.col * COL_W, y: PAD / 2 + n.row * ROW_H });
+
+function ArtView({ art, className }: { art: Art; className: string }) {
+  return 'img' in art ? <img className={className} src={art.img} alt="" draggable={false} /> : <PixelIcon icon={art.icon} className={className} />;
+}
+
+/** Price line: ideas for a recipe, coins for an upgrade. */
+function Cost({ n }: { n: TreeNode }) {
+  const c = nodeCost(n);
+  if (c.ideas > 0)
+    return (
+      <span className="tree-cost">
+        {c.ideas} <PixelIcon icon={RES_ICONS.idea} className="tree-cost-icon" />
+      </span>
+    );
+  if (c.coins > 0)
+    return (
+      <span className="tree-cost">
+        {c.coins} <PixelIcon icon={RES_ICONS.coins} className="tree-cost-icon" />
+      </span>
+    );
+  return null;
+}
 
 export function GrowTab({ s }: { s: GameState }) {
-  const locked = RECIPES.filter((r) => !s.unlocked.includes(r.id));
+  const [tip, setTip] = useState<{ id: string; r: DOMRect } | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+
+  const cols = Math.max(...TREE.map((n) => n.col)) + 1;
+  const rows = Math.max(...TREE.map((n) => n.row)) + 1;
+  const width = PAD * 2 + (cols - 1) * COL_W + NODE;
+  const height = PAD + (rows - 1) * ROW_H + NODE;
+
+  const goal = goalAt(s.goal.i);
+  const [before, bold, after] = goalText(s.goal.i);
+  const free = learnableCount(s);
+
+  // lines: grey first, green (both ends learned) on top
+  const edges = TREE.flatMap((n) =>
+    n.after.map((pid) => {
+      const p = NODE_BY_ID[pid];
+      const a = pos(p);
+      const b = pos(n);
+      const x1 = a.x + NODE;
+      const y1 = a.y + NODE / 2;
+      const x2 = b.x;
+      const y2 = b.y + NODE / 2;
+      const mx = (x1 + x2) / 2;
+      return { key: `${pid}-${n.id}`, d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, on: isLearned(s, p) && isLearned(s, n) };
+    }),
+  ).sort((e1, e2) => Number(e1.on) - Number(e2.on));
+
   return (
-    <>
-      <h3>Кузнецы</h3>
-      {s.workers.map((w) => (
-        <div key={w.id} className="queue-row clickable" onClick={() => select(w.id)}>
-          <span>
-            {w.name} <span className="muted">· ковка {w.level}</span>
-          </span>
-          <span className="muted">
-            опыт {w.xp}/{xpForNext(w.level)}
-          </span>
+    <div className="tree">
+      <div className="tree-top">
+        <div className="tree-goal">
+          {before}
+          <b>{bold}</b>
+          {after}
+          <div className="tree-goal-n">
+            {s.goal.n}/{goal.n} <span className="muted">· награда {goal.ideas} {ideasWord(goal.ideas)}</span>
+          </div>
         </div>
-      ))}
-
-      <h3>Улучшения</h3>
-      {/* hiring moved to «Работники»: choosing among candidates */}
-      {UPGRADES.filter((u) => u.id !== 'apprentice').map((u) => {
-        const owned = u.id !== 'apprentice' && s.upgrades.includes(u.id);
-        const full = u.id === 'apprentice' && s.workers.length >= MAX_WORKERS;
-        const early = u.after && !s.unlocked.includes(u.after) ? studyName(u.after) : null;
-        return (
-          <div key={u.id} className="card">
-            <div className="card-head">
-              <strong>{u.name}</strong>
-              <span className="tag">{owned ? 'есть' : `${u.cost} мон.`}</span>
-            </div>
-            <div className="muted">{u.desc}</div>
-            {!owned && (
+        <div className={`tree-free ${free > 0 ? 'on' : ''}`}>
+          Число навыков, которые можно разблокировать: <b>{free}</b>
+        </div>
+      </div>
+      <div
+        className="tree-scroll"
+        ref={scroll}
+        // the wheel scrolls sideways, and the graph can be dragged like a map
+        onWheel={(e) => {
+          if (scroll.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) scroll.current.scrollLeft += e.deltaY;
+        }}
+        onPointerDown={(e) => {
+          drag.current = { x: e.clientX, left: scroll.current!.scrollLeft, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || !scroll.current) return;
+          if (Math.abs(e.clientX - d.x) > 4) d.moved = true;
+          if (d.moved) scroll.current.scrollLeft = d.left - (e.clientX - d.x);
+        }}
+        onPointerUp={() => setTimeout(() => (drag.current = null))}
+        onPointerLeave={() => (drag.current = null)}
+      >
+        <div className="tree-canvas" style={{ width, height }}>
+          <svg className="tree-lines" width={width} height={height} aria-hidden>
+            {edges.map((e) => (
+              <path key={e.key} d={e.d} className={e.on ? 'on' : ''} />
+            ))}
+          </svg>
+          {TREE.map((n) => {
+            const p = pos(n);
+            const st = nodeState(s, n);
+            const ready = st === 'open' && nodeBlocker(s, n) === null;
+            return (
               <button
-                disabled={s.coins < u.cost || full || !!early}
-                onClick={() => act((g) => buyUpgrade(g, u.id))}
+                key={n.id}
+                className={`tree-node ${st} ${ready ? 'ready' : ''}`}
+                style={{ left: p.x, top: p.y }}
+                aria-label={n.name}
+                onMouseEnter={(e) => setTip({ id: n.id, r: e.currentTarget.getBoundingClientRect() })}
+                onMouseLeave={() => setTip(null)}
+                onClick={() => {
+                  if (drag.current?.moved) return;
+                  setTip(null);
+                  setInfo(n.id);
+                }}
               >
-                {full ? 'Мест нет' : early ? `Сначала «${early}»` : 'Купить'}
+                <ArtView art={nodeArt(n.id)} className="tree-node-art" />
+                {n.tier && <span className="tree-tier">{ROMAN[n.tier]}</span>}
+                {st === 'learned' && <span className="tree-check">✓</span>}
+                {st === 'soon' && <span className="tree-soon">скоро</span>}
               </button>
-            )}
-          </div>
-        );
-      })}
-
-      <h3>Древо развития</h3>
-      {locked.length === 0 && <p className="muted">Все чертежи прототипа открыты.</p>}
-      {locked.map((r) => {
-        const why = r.requires && !s.upgrades.includes(r.requires)
-          ? `нужны ${UPGRADES.find((u) => u.id === r.requires)!.name.toLowerCase()}`
-          : r.after && !s.unlocked.includes(r.after)
-            ? `сначала «${studyName(r.after)}»`
-            : null;
-        return (
-          <div key={r.id} className="card">
-            <div className="card-head">
-              <span>
-                <strong>{r.study ?? r.name}</strong>
-                <ProcessButton s={s} recipeId={r.id} />
-              </span>
-              <span className="tag">{r.unlockCost} {ideasWord(r.unlockCost)}</span>
-            </div>
-            {r.desc && <div className="muted">{r.desc}</div>}
-            <div className="muted">{why ?? inputsText(r.inputs)}</div>
-            <button disabled={!canUnlock(s, r)} onClick={() => act((g) => unlock(g, r.id))}>
-              Изучить
-            </button>
-          </div>
-        );
-      })}
-      <p className="muted">
-        Медь на складе: {count(s, 'copper_ingot')} слитк. Идеи приносят инженерные чертежи за чертёжным столом, первые изделия и выполненные заказы.
-      </p>
-    </>
+            );
+          })}
+        </div>
+      </div>
+      {tip &&
+        createPortal(
+          <div className="tree-tip" style={{ left: tip.r.right + 8, top: tip.r.top }}>
+            <b>{NODE_BY_ID[tip.id].name.toUpperCase()}</b> – {NODE_BY_ID[tip.id].desc}
+            <TipStatus s={s} n={NODE_BY_ID[tip.id]} />
+          </div>,
+          document.body,
+        )}
+      {info && createPortal(<NodeInfo s={s} n={NODE_BY_ID[info]} onClose={() => setInfo(null)} />, document.body)}
+    </div>
   );
 }
 
+function TipStatus({ s, n }: { s: GameState; n: TreeNode }) {
+  const st = nodeState(s, n);
+  if (st === 'learned') return <div className="tree-tip-state ok">Изучено</div>;
+  if (st === 'soon') return <div className="tree-tip-state muted">Скоро</div>;
+  const why = nodeBlocker(s, n);
+  return (
+    <div className="tree-tip-state">
+      <Cost n={n} /> {why ? <span className="muted">· {why}</span> : <span className="ok">· можно изучить</span>}
+    </div>
+  );
+}
+
+/** The card of one node: what it gives and a picture; «Изучить» while it is not learned. */
+function NodeInfo({ s, n, onClose }: { s: GameState; n: TreeNode; onClose: () => void }) {
+  useEsc(onClose);
+  const st = nodeState(s, n);
+  const why = nodeBlocker(s, n);
+  const title = n.tier ? `${n.name} ${ROMAN[n.tier]}` : n.name;
+  return (
+    <div className="process-overlay" onClick={onClose}>
+      <div className="tree-info" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="window-head">
+          <h2>{title}</h2>
+          <button className="small ghost" onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+        <p className="tree-info-text">{n.info}</p>
+        <div className="tree-info-pic">
+          <ArtView art={nodeShot(n.id)} className="tree-info-art" />
+        </div>
+        <div className="tree-info-foot">
+          {n.recipe && (
+            <span className="tree-info-process">
+              Техпроцесс <ProcessButton s={s} recipeId={n.recipe} />
+            </span>
+          )}
+          {st === 'learned' && <span className="ok">✓ Изучено</span>}
+          {st === 'soon' && <span className="muted">Скоро: появится в следующих версиях</span>}
+          {(st === 'open' || st === 'locked') && (
+            <>
+              <span>
+                Цена: <Cost n={n} />
+                {why && <span className="muted"> · {why}</span>}
+              </span>
+              <button disabled={why !== null} onClick={() => act((g) => learnNode(g, n.id))}>
+                Изучить
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
