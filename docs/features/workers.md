@@ -7,6 +7,7 @@ five columns by the work a smith takes (`Worker.work`): «Все задачи»,
 стоек» (for sale), «Разработка» (blueprints only), «Торговые маршруты» (greyed «скоро»); drag a card to another column to change it (`work.ts` setWorkMode), footer with the day's total wage, «Настройки» (disabled, later) and «Нанять».
 A card: level badge top left, specialty badge top right (`workerIcons.ts` SPECIALTIES, only `smith` so far), portrait (the
 scene's smith model, `stationThumbs.ts` smithPortrait, shirt from `palette.ts` shirtOf), name ribbon, pips for the three stats.
+The card is a fixed 620 px tall; its right column (`.wi-right`) scrolls if content (miner: four stats, place of work with two flags and an ore dropdown) still doesn't fit, so nothing overlaps; the place-of-work box wraps (`.wi-lumber`) instead of squeezing labels.
 A click selects the smith in the scene and opens «Информация о работнике» (`WorkerInfo.tsx`, portalled into `.stage`,
 centred over the window, Esc closes only it): full-height portrait (`smithFull`), name with a pencil to rename
 (`actions.ts` renameWorker), level and an XP bar, wage, the three stats with pips; smithing/carpentry rows show one value per material
