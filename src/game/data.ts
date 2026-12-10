@@ -497,6 +497,10 @@ export function orderQtyRange(day: number): [number, number] {
   const grow = Math.floor(Math.max(0, day) / ORDER_QTY_DAYS_PER_STEP);
   return [Math.min(ORDER_QTY_CAP[0], ORDER_QTY_START[0] + grow), Math.min(ORDER_QTY_CAP[1], ORDER_QTY_START[1] + grow)];
 }
+/** Share of orders that also pay ideas (rare, Ser 2026-12-10). */
+export const ORDER_IDEAS_CHANCE = 0.15;
+/** Ideas such an order pays: one per this many pieces, at least one. */
+export const ORDER_IDEAS_PER_QTY = 4;
 /** Share of orders that come with a deadline. */
 export const URGENT_CHANCE = 0.35;
 /** Urgent orders pay this much more. */

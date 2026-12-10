@@ -142,12 +142,13 @@ export function declineOrder(s: GameState, orderId: number) {
   return true;
 }
 
-/** Gives the customer his money and an idea, and he leaves. */
+/** Gives the customer his money (and ideas, if the order pays them), and he leaves. */
 function completeOrder(s: GameState, o: Order) {
   s.coins += o.reward;
-  s.knowledge += 1;
+  const ideas = o.ideas ?? 0;
+  s.knowledge += ideas;
   s.orders = s.orders.filter((x) => x !== o);
-  log(s, `Заказ выполнен: ${ITEMS[o.item].name} × ${o.qty}, +${o.reward} монет, +1 идея.`);
+  log(s, `Заказ выполнен: ${ITEMS[o.item].name} × ${o.qty}, +${o.reward} монет${ideas > 0 ? `, +${ideas} ${ideas === 1 ? 'идея' : 'идей'}` : ''}.`);
   emit({ type: 'coins', amount: o.reward });
   goalOrder(s);
 }

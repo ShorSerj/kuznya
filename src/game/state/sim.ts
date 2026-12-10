@@ -3,7 +3,7 @@
 
 import { dailyMood } from './mood';
 import {
-  DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, orderQtyRange, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
+  DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, orderQtyRange, ORDER_EVERY, ORDER_IDEAS_CHANCE, ORDER_IDEAS_PER_QTY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
 } from '../data';
 import { emit } from '../events';
 import { log } from './inventory';
@@ -79,7 +79,8 @@ function updateOrders(s: GameState, rng: Rng) {
   const minQuality: Quality = rng() < 0.3 ? 2 : 1;
   const urgent = rng() < URGENT_CHANCE;
   const reward = Math.round(ITEMS[item].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
-  s.orders.push({ id: s.nextId++, item, qty, minQuality, reward, urgent, accepted: false, expiresAt: s.time + OFFER_TTL, delivered: 0 });
+  const ideas = rng() < ORDER_IDEAS_CHANCE ? Math.max(1, Math.round(qty / ORDER_IDEAS_PER_QTY)) : 0;
+  s.orders.push({ id: s.nextId++, item, qty, minQuality, reward, ideas, urgent, accepted: false, expiresAt: s.time + OFFER_TTL, delivered: 0 });
   log(s, `${urgent ? 'Срочный заказ' : 'Новый заказ'}: ${ITEMS[item].name} × ${qty}. Ждёт ответа.`);
   emit({ type: 'order' });
 }

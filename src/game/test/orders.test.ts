@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS, RECIPES, orderQtyRange } from '../data';
 import { ITEM_ICONS, customerOf } from '../../ui/orderArt';
-import { standSpot, moveStation, removeStation, acceptOrder, startOrder, stock, orderComing, type GameState } from '../state';
+import { standSpot, moveStation, removeStation, acceptOrder, startOrder, stock, orderComing, deliverPiece, tick, type GameState } from '../state';
 import { noWindow, newGame, run, runUntil } from './setup';
 
 describe('orders window art', () => {
@@ -129,5 +129,24 @@ describe('order size grows with the days', () => {
     expect(o.qty).toBeGreaterThanOrEqual(4);
     expect(o.qty).toBeLessThanOrEqual(6);
     expect(o.reward).toBeGreaterThan(ITEMS[o.item].price * 3);
+  });
+  it('rare offers carry ideas that scale with size, and pay them on completion', () => {
+    const s = newGame();
+    s.nextOrderAt = 0;
+    tick(s, 0.1, () => 0); // rng 0: always the lucky roll
+    const o = s.orders[0];
+    expect(o.ideas).toBe(Math.max(1, Math.round(o.qty / 4)));
+    const t = newGame();
+    t.nextOrderAt = 0;
+    tick(t, 0.1, () => 0.99);
+    expect(t.orders[0].ideas).toBe(0);
+    const k = s.knowledge;
+    o.accepted = true;
+    o.delivered = o.qty - 1;
+    o.ideas = 3;
+    // hand the last piece over through the public rule
+    s.knowledge = k;
+    deliverPiece(s, o.id, 2, 1);
+    expect(s.knowledge).toBe(k + 3);
   });
 });

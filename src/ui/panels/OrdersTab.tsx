@@ -69,12 +69,14 @@ function Customer({ o }: { o: Order }) {
 
 function Reward({ o }: { o: Order }) {
   return (
-    <div className="order-reward" title={`${o.reward} монет и 1 идея`}>
+    <div className="order-reward" title={o.ideas ? `${o.reward} монет и ${o.ideas} идей` : `${o.reward} монет`}>
       <PixelIcon icon={ICONS.coins} className="order-coin" />
       <b>x{o.reward}</b>
-      <small>
-        +1 <PixelIcon icon={TOP_ICONS.idea} className="order-idea" />
-      </small>
+      {!!o.ideas && (
+        <small>
+          +{o.ideas} <PixelIcon icon={TOP_ICONS.idea} className="order-idea" />
+        </small>
+      )}
     </div>
   );
 }

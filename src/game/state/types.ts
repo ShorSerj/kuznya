@@ -149,6 +149,8 @@ export interface Order {
   qty: number;
   minQuality: Quality;
   reward: number;
+  /** Ideas paid on top of coins; absent or 0 = coins only. */
+  ideas?: number;
   /** Urgent orders pay more but must be done by a deadline once taken. */
   urgent: boolean;
   /** Offers wait for the player's answer; only taken orders can be handed over. */
