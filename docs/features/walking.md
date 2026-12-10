@@ -10,3 +10,7 @@ centre and so takes all four of its cells; he walks to the nearest of them (`goa
 Idle spots and new hires get a cell centre. Jams: re-plan, ask an idle one to step aside, head-on yield, as before.
 A helper reaching someone who stands where he goes takes a free cell beside him (`besideSpot`, `tileTaken`).
 Planned next (Ser, 2026-12-10): settings, «Взять управление на себя», trade routes.
+
+## Station booking
+
+A smith books a station (`job.stationUid`, one smith per station) for each step: the nearest free one of the needed kind, re-picked every tick while none is free. He books only while at the step or waiting for a helper's delivery; while he walks to the stores himself (fetch phase) the booking is dropped, so a free anvil never looks taken (`jobs.ts` stepWorker; test in `workshop.test.ts`). Heating at the only forge is a legitimate queue.

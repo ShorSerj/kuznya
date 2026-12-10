@@ -64,6 +64,8 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (job.phase === 'fetch') {
     // a free helper brings the materials: the smith goes straight to his station and waits there
     if (job.porter != null || callPorter(s, w, job)) return awaitPorter(s, w, job, r, dt);
+    // on his own way to the stores he is at no station: a booking held now would block the others for nothing
+    job.stationUid = null;
     return fetchInputs(s, w, job, r, dt);
   }
   if (job.phase === 'deliver') return deliver(s, w, job, r, dt);
