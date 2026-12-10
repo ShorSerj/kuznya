@@ -31,4 +31,4 @@ and `process.ts` when iron is made): wash, roast and crush bog ore, burn charcoa
 bloomery and blow for hours; iron does not melt but gathers as a porous bloom with slag; the hot bloom is hammered to squeeze
 out slag into bars.
 
-Playtest flag `data.ts` TREE_OPEN = true: `store.ts` runs `openTree` on every load/new game, so every implemented node (recipes, upgrades) is learned for free, old saves too; «скоро» nodes stay grey. Set to false (or delete with TEST_COINS/HELPERS_OPEN) when testing ends.
+Test mode (`s.mode === 'test'`, see helpers.md «Режимы игры»): `store.ts` runs `openTree` on every load/new game, so every implemented node is learned for free; «скоро» nodes stay grey. Normal mode learns nodes for ideas/coins.

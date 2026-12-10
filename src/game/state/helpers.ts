@@ -52,7 +52,7 @@ function free(s: GameState, w: Worker) {
   return !s.dayOver && !w.task && w.jobId === null && w.state !== 'minigame';
 }
 
-/** Playtest (HELPERS_OPEN): «Помощники» learned for free, and helpers ask for work at once. */
+/** Test mode (s.mode): «Помощники» learned for free, and helpers ask for work at once. */
 export function openHelpers(s: GameState, rng: Rng = Math.random) {
   if (!s.upgrades.includes('helpers')) s.upgrades.push('helpers');
   fillCandidates(s, rng);

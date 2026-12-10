@@ -108,10 +108,11 @@ function Help() {
 
 function Settings({ onClose }: { onClose: () => void }) {
   const muted = useSyncExternalStore(onMuteChange, isMuted);
-  const restart = () => {
-    if (!window.confirm('Начать заново? Прогресс будет удалён.')) return;
+  const restart = (mode: 'test' | 'normal') => {
+    const name = mode === 'test' ? 'тестовый режим' : 'обычную игру';
+    if (!window.confirm(`Начать заново (${name})? Прогресс будет удалён.`)) return;
     resetSave();
-    replaceState(newGame());
+    replaceState(newGame(Math.random, mode));
     onClose();
   };
   return (
@@ -120,8 +121,11 @@ function Settings({ onClose }: { onClose: () => void }) {
         <input type="checkbox" checked={!muted} onChange={(e) => setMuted(!e.target.checked)} />
         Звук
       </label>
-      <button className="small" onClick={restart}>
-        Начать заново
+      <button className="small has-tip" data-tip="Всё открыто, много монет, идей и очков чертежей" onClick={() => restart('test')}>
+        Заново: тестовый режим
+      </button>
+      <button className="small has-tip" data-tip="Обычный баланс: мало денег, всё изучается" onClick={() => restart('normal')}>
+        Заново: обычная игра
       </button>
     </div>
   );
