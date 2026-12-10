@@ -376,7 +376,9 @@ export const GRID_H = 9;
  * One working day, 09:00 to 19:00, in real seconds. At its end the clock stops until every worker
  * has sat down and the player starts the next day (state/workday.ts).
  */
-export const DAY_SECONDS = 120;
+export const DAY_SECONDS = 300;
+/** Day length against the old 120 s day: order timers below are written in old seconds and scaled by this. */
+const DAY_SCALE = DAY_SECONDS / 120;
 export const WORK_START_HOUR = 9;
 export const WORK_END_HOUR = 19;
 export const APPRENTICE_WAGE = 5;
@@ -403,9 +405,9 @@ export const MASTERY_SKILL_GAP = 2;
 
 // Orders: customers offer, the player takes or turns them down.
 /** Seconds between customers. */
-export const ORDER_EVERY = 25;
+export const ORDER_EVERY = 25 * DAY_SCALE;
 /** How long a customer waits for an answer to an offer. */
-export const OFFER_TTL = 60;
+export const OFFER_TTL = 60 * DAY_SCALE;
 /** Unanswered offers at once; no new customers beyond this. */
 export const MAX_OFFERS = 3;
 /** Taken orders at once. */
@@ -415,4 +417,4 @@ export const URGENT_CHANCE = 0.35;
 /** Urgent orders pay this much more. */
 export const URGENT_BONUS = 1.6;
 /** Seconds to finish an urgent order after taking it. */
-export const URGENT_TTL = 150;
+export const URGENT_TTL = 150 * DAY_SCALE;

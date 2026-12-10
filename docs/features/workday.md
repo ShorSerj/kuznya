@@ -2,7 +2,7 @@
 
 09:00–19:00 day, end of day, sitting, comfort.
 
-Working day (`state/workday.ts`, Ser's sample): a game day is 09:00–19:00 in `DAY_SECONDS` (120 s; `TopBar.tsx` clockText).
+Working day (`state/workday.ts`, Ser's sample): a game day is 09:00–19:00 in `DAY_SECONDS` (300 s, 5 min; order timers `ORDER_EVERY`/`OFFER_TTL`/`URGENT_TTL` scale with it via `DAY_SCALE`, wages stay per day; `TopBar.tsx` clockText).
 At 19:00 `sim.ts` endDay stops the clock (`s.dayOver`; orders and deadlines wait too). A job not begun (fetching, or materials
 not yet in the fire: `jobStarted`) goes back to its queue with its materials (`putJobBack`); a begun piece is finished and put
 in the chest. No new jobs after 19:00. A smith with no job, at any hour, walks to the nearest free seat and sits (`rest`,
