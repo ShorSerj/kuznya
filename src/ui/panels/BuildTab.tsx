@@ -186,7 +186,7 @@ export function BuildTab({ s }: { s: GameState }) {
           <div className="shop-chosen">
             <div className="shop-chosen-pic">
               <img src={stationThumb(chosen.kind, chosen.item, bellows)} alt="" draggable={false} />
-              <span className="shop-size">{STATION_DEFS[chosen.kind].w}×1</span>
+              <span className="shop-size">{STATION_DEFS[chosen.kind].w}×{STATION_DEFS[chosen.kind].d ?? 1}</span>
             </div>
             <div className="shop-chosen-text">
               <strong>{entryName(chosen)}</strong>

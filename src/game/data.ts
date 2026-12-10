@@ -254,8 +254,10 @@ export interface StationDef {
   kind: StationKind;
   name: string;
   desc: string;
-  /** Footprint width in tiles; every station is one tile deep. */
+  /** Footprint width in tiles. */
   w: number;
+  /** Footprint depth in tiles; 1 when missing (the big smelter is 2). */
+  d?: number;
   cost: number;
   /** Rest furniture: how many workers sit on it. */
   seats?: number;
@@ -273,9 +275,10 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   smelter: {
     kind: 'smelter',
     name: 'Плавильня',
-    desc: 'Глиняная печь: здесь выплавляют медь из руды с углём и сплавляют бронзу.',
-    w: 1,
-    cost: 100,
+    desc: 'Большая глиняная печь выше человеческого роста: здесь выплавляют медь из руды с углём и сплавляют бронзу.',
+    w: 2,
+    d: 2,
+    cost: 200,
   },
   anvil: { kind: 'anvil', name: 'Наковальня', desc: 'Ковка изделий.', w: 1, cost: 80 },
   workbench: { kind: 'workbench', name: 'Верстак', desc: 'Рукояти и доводка.', w: 2, cost: 60 },

@@ -8,8 +8,8 @@ import { seatCount } from './workday';
 
 /** Width and height in tiles of a station turned this way. */
 export function footprint(kind: StationKind, rot: Rot = 0) {
-  const w = STATION_DEFS[kind].w;
-  return rot % 2 === 0 ? { w, h: 1 } : { w: 1, h: w };
+  const { w, d = 1 } = STATION_DEFS[kind];
+  return rot % 2 === 0 ? { w, h: d } : { w: d, h: w };
 }
 
 /** Where a worker stands to use a station: centred on its work side. */
@@ -18,10 +18,10 @@ export function standSpot(st: Station) {
   const f = footprint(st.kind, rot);
   const cx = st.x + (f.w - 1) / 2;
   const cy = st.y + (f.h - 1) / 2;
-  if (rot === 0) return { x: cx, y: st.y + 1 };
+  if (rot === 0) return { x: cx, y: st.y + f.h };
   if (rot === 2) return { x: cx, y: st.y - 1 };
   if (rot === 1) return { x: st.x - 1, y: cy };
-  return { x: st.x + 1, y: cy };
+  return { x: st.x + f.w, y: cy };
 }
 
 export function stationName(st: Station) {
@@ -37,10 +37,10 @@ export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
   // rest furniture has no work line: a bench fills the back half of its tiles, the front half is
   // the gap a worker steps into to sit (seatSpot), so it stands one tile deep in all (Ser's sample)
   for (let i = 0; i < (isRestKind(kind) ? 0 : STATION_DEFS[kind].w); i++) {
-    if (rot === 0) front.push([x + i, y + 1]);
+    if (rot === 0) front.push([x + i, y + f.h]);
     else if (rot === 2) front.push([x + i, y - 1]);
     else if (rot === 1) front.push([x - 1, y + i]);
-    else front.push([x + 1, y + i]);
+    else front.push([x + f.w, y + i]);
   }
   return { body, front };
 }
@@ -256,6 +256,14 @@ export function giveBench(s: GameState) {
 
 /** Old saves that smelted in the forge: a smelter beside the first forge (or as near as fits), free. */
 export function giveSmelter(s: GameState) {
+  // a smelter from when it took one tile, now 2x2: where it no longer fits, it moves to the nearest place that does
+  for (const st of s.stations.filter((x) => x.kind === 'smelter')) {
+    if (canPlace(s, 'smelter', st.x, st.y, st.uid, st.rot)) continue;
+    s.stations = s.stations.filter((x) => x !== st);
+    const spot = nearestFree(s, st.x, st.y, 'smelter');
+    if (spot) s.stations.push({ ...st, x: spot.x, y: spot.y, rot: undefined });
+    else s.coins += STATION_DEFS.smelter.cost;
+  }
   if (!s.unlocked.includes('copper_ingot') || s.stations.some((st) => st.kind === 'smelter')) return;
   const forge = s.stations.find((st) => st.kind === 'forge');
   const spot = nearestFree(s, forge ? forge.x + 2 : 0, forge?.y ?? 2, 'smelter');

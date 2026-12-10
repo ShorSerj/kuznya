@@ -136,7 +136,7 @@ export function createScene3D(host: HTMLElement) {
         v.smokeT -= dt;
         if (on && v.smokeT <= 0) {
           v.smokeT = 0.25;
-          fx.smokeAt(stationCentre(st).setY(1.6));
+          fx.smokeAt(stationCentre(st).setY(2.3).add(new THREE.Vector3(0, 0, -0.25).applyAxisAngle(THREE.Object3D.DEFAULT_UP, v.group.rotation.y)));
         }
       } else if (st.kind === 'anvil') {
         v.light!.intensity = on ? 2.5 * flicker : 0;

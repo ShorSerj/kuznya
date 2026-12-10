@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { build, canBuild, enqueue, acceptOrder, startOrder, load, newGame as freshGame, unlock, buyUpgrade, stepTime } from '../state';
+import { build, canBuild, canPlace, footprint, standSpot, tilesOf, enqueue, acceptOrder, startOrder, load, newGame as freshGame, unlock, buyUpgrade, stepTime } from '../state';
 import { RECIPE_BY_ID } from '../data';
 import { newGame, runUntil } from './setup';
 
@@ -19,12 +19,24 @@ describe('smelter', () => {
     const s = freshGame();
     s.coins = 500;
     expect(canBuild(s, 'smelter')).toBe(false);
-    expect(build(s, 'smelter', 4, 2)).toBe(false);
+    expect(build(s, 'smelter', 4, 1)).toBe(false);
     s.knowledge = 4;
     expect(unlock(s, 'copper_ingot')).toBe(true);
     expect(enqueue(s, 'copper_ingot')).toBe(false); // known, but nowhere to smelt yet
-    expect(build(s, 'smelter', 4, 2)).toBe(true);
-    expect(s.coins).toBe(400);
+    expect(build(s, 'smelter', 4, 1)).toBe(true);
+    expect(s.coins).toBe(300);
+  });
+
+  it('is big: 2x2 tiles, the smith stands before its front', () => {
+    const s = freshGame();
+    expect(footprint('smelter')).toEqual({ w: 2, h: 2 });
+    expect(footprint('smelter', 1)).toEqual({ w: 2, h: 2 });
+    const t = tilesOf('smelter', 4, 1);
+    expect(t.body).toHaveLength(4);
+    expect(t.front).toEqual([[4, 3], [5, 3]]);
+    expect(tilesOf('smelter', 4, 1, 3).front).toEqual([[6, 1], [6, 2]]);
+    expect(standSpot({ uid: 1, kind: 'smelter', x: 4, y: 1 })).toEqual({ x: 4.5, y: 3 });
+    expect(canPlace(s, 'smelter', 12, 7)).toBe(false); // the front would be off the floor
   });
 
   it('ore is smelted at the smelter, not in the forge', () => {
@@ -62,5 +74,15 @@ describe('smelter', () => {
     expect(enqueue(s, 'copper_ingot')).toBe(true);
     // a smithy that never learned smelting gets none
     expect(reload(freshGame()).stations.some((x) => x.kind === 'smelter')).toBe(false);
+  });
+
+  it('a one-tile smelter from an old save that no longer fits moves', () => {
+    const old = newGame();
+    const st = old.stations.find((x) => x.kind === 'smelter')!;
+    st.x = 5; // as a 2x2 it would cover the anvil at (6, 3)
+    st.y = 2;
+    const s = reload(old);
+    const moved = s.stations.find((x) => x.kind === 'smelter')!;
+    expect(canPlace(s, 'smelter', moved.x, moved.y, moved.uid)).toBe(true);
   });
 });

@@ -89,43 +89,67 @@ export function forgeModel(bellows: boolean) {
 }
 
 /**
- * Smelter: a tapered clay shaft furnace on a stone plinth, a glowing tap hole at the front
- * (returned to animate its glow), a clay pipe for the blast, an ingot mould on the floor.
+ * Smelter, 2x2 tiles: a big tapered clay shaft furnace taller than a man on a stone plinth, a glowing
+ * tap hole at the front (returned to animate its glow), a channel down to the ingot moulds,
+ * a clay pipe for the blast and a basket of ore and coal for charging.
  */
 export function smelterModel(bellows: boolean) {
   const g = new THREE.Group();
   const clay = mat('#8a5a3c');
   const clayDark = mat('#6a4330');
-  g.add(box(0.86, 0.14, 0.8, mat(PAL.stoneDark), 0, 0, -0.06));
-  const shaft = cyl(0.25, 0.37, 1.25, clay, 8);
-  shaft.position.set(0, 0.14 + 0.625, -0.1);
+  const stoneDark = mat(PAL.stoneDark);
+  g.add(box(1.7, 0.18, 1.5, stoneDark, 0, 0, -0.15));
+  const shaft = cyl(0.42, 0.68, 1.9, clay, 10);
+  shaft.position.set(0, 0.18 + 0.95, -0.25);
   g.add(shaft);
+  // clay hoops that bind the shaft
+  for (const [y, r] of [[0.7, 0.62], [1.35, 0.52]] as const) {
+    const hoop = cyl(r, r, 0.07, clayDark, 10);
+    hoop.position.set(0, y, -0.25);
+    g.add(hoop);
+  }
   // soot-black throat at the top, where ore and coal go in
-  const rim = cyl(0.27, 0.27, 0.08, clayDark, 8);
-  rim.position.set(0, 1.43, -0.1);
+  const rim = cyl(0.46, 0.46, 0.1, clayDark, 10);
+  rim.position.set(0, 2.13, -0.25);
   g.add(rim);
-  const throat = cyl(0.17, 0.17, 0.02, mat(PAL.soot), 8);
-  throat.position.set(0, 1.47, -0.1);
+  const throat = cyl(0.3, 0.3, 0.02, mat(PAL.soot), 10);
+  throat.position.set(0, 2.19, -0.25);
   g.add(throat);
   // the tap hole: molten copper shows through it
-  const coals = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.06), mat('#ff7030', 0.8, 0, '#ff5010'));
-  coals.position.set(0, 0.3, 0.24);
+  const coals = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.08), mat('#ff7030', 0.8, 0, '#ff5010'));
+  coals.position.set(0, 0.36, 0.38);
   g.add(coals);
-  g.add(box(0.3, 0.06, 0.1, clayDark, 0, 0.38, 0.24));
+  g.add(box(0.42, 0.08, 0.14, clayDark, 0, 0.47, 0.38));
+  // channel from the tap hole down to two ingot moulds at the front edge
+  g.add(box(0.14, 0.05, 0.4, clayDark, 0, 0.18, 0.6));
+  for (const x of [-0.22, 0.22]) {
+    g.add(box(0.32, 0.07, 0.18, IRON(), x, 0, 0.82), box(0.24, 0.04, 0.1, mat(PAL.copper, 0.5, 0.6), x, 0.05, 0.82));
+  }
   // clay pipe into the side for the blast
-  const pipe = cyl(0.05, 0.05, 0.36, clayDark, 6);
+  const pipe = cyl(0.07, 0.07, 0.5, clayDark, 6);
   pipe.rotation.z = Math.PI / 2;
-  pipe.position.set(-0.4, 0.4, -0.1);
+  pipe.position.set(-0.75, 0.5, -0.25);
   g.add(pipe);
   if (bellows) {
-    const b = new THREE.Group();
-    b.add(box(0.22, 0.05, 0.36, mat(PAL.wood)), box(0.2, 0.1, 0.34, mat(PAL.leatherDark), 0, 0.05));
-    b.add(box(0.22, 0.04, 0.36, mat(PAL.wood), 0, 0.15));
-    b.position.set(-0.45, 0.16, 0.18);
-    g.add(b);
+    // a pair of big leather bellows worked by hand
+    for (const z of [-0.5, 0.02]) {
+      const b = new THREE.Group();
+      b.add(box(0.3, 0.06, 0.42, mat(PAL.wood)), box(0.28, 0.14, 0.4, mat(PAL.leatherDark), 0, 0.06));
+      b.add(box(0.3, 0.05, 0.42, mat(PAL.wood), 0, 0.2));
+      b.position.set(-0.68, 0.18, z);
+      g.add(b);
+    }
   }
-  // ingot mould on the floor in front, with a cast ingot in it
-  g.add(box(0.3, 0.06, 0.16, IRON(), 0.18, 0, 0.36), box(0.22, 0.04, 0.09, mat(PAL.copper, 0.5, 0.6), 0.18, 0.04, 0.36));
+  // basket of ore and coal on the right, ready to charge
+  const basket = cyl(0.22, 0.17, 0.32, mat(PAL.woodLight), 8);
+  basket.position.set(0.66, 0.34, 0.2);
+  g.add(basket);
+  const rnd = seeded(11);
+  for (let i = 0; i < 5; i++) {
+    const r = rock(0.07, i % 2 ? mat(PAL.soot) : mat('#5d6b5a'), rnd);
+    r.position.set(0.66 + (rnd() - 0.5) * 0.22, 0.52, 0.2 + (rnd() - 0.5) * 0.22);
+    g.add(r);
+  }
   return { group: g, coals };
 }
 

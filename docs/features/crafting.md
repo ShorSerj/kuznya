@@ -9,9 +9,9 @@ not hardened by quenching: real quench and temper come with steel. Every step ha
 
 ## Smelter («Плавильня»)
 
-Ingots are smelted at their own station, `smelter` (a clay shaft furnace, 1 tile, 100 coins): copper from ore and coal,
+Ingots are smelted at their own station, `smelter` (a clay shaft furnace taller than a man, 2×2 tiles, 200 coins; Ser: real ones were big, bigger than the forge): copper from ore and coal,
 bronze from copper and tin in a crucible. The forge only heats blanks. It is built in «Мастерская» once «Плавка меди» is
 learned (`data.ts` STATION_AFTER, `layout.ts` canBuild; locked tile with a hint in `BuildTab.tsx`). The bellows speed both forge and
 smelter (`rules.ts` stepTime). Without a smelter `orders.ts` planOrder asks for ingots instead of ore (`hasStations`).
 Old saves that knew smelting get one beside the forge for free (`layout.ts` giveSmelter). Model: `models.ts` smelterModel
-(glowing tap hole as `coals`, light and smoke in `Scene3D.ts`). Tests: `test/smelter.test.ts`.
+(glowing tap hole as `coals`, light and smoke in `Scene3D.ts`). Its depth comes from `StationDef.d` (missing = 1): `layout.ts` footprint/standSpot/tilesOf put the work line past it. Tests: `test/smelter.test.ts`.
