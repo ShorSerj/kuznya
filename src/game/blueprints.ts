@@ -4,11 +4,10 @@
 import { ITEMS, RECIPES, type ItemId, type RecipeDef } from './data';
 import { blueprintPrice, canUpgradeBlueprint, type GameState } from './state';
 
-export type BlueprintCategory = 'all' | 'ingots' | 'inventory' | 'weapons' | 'shields' | 'tools' | 'ceramics' | 'jewelry';
+export type BlueprintCategory = 'all' | 'inventory' | 'weapons' | 'shields' | 'tools' | 'ceramics' | 'jewelry';
 
 export const BLUEPRINT_CATEGORIES: { id: BlueprintCategory; name: string; soon?: boolean }[] = [
   { id: 'all', name: 'Все' },
-  { id: 'ingots', name: 'Слитки' },
   { id: 'inventory', name: 'Инвентарь' },
   { id: 'weapons', name: 'Оружие', soon: true },
   { id: 'shields', name: 'Щиты', soon: true },
@@ -17,10 +16,8 @@ export const BLUEPRINT_CATEGORIES: { id: BlueprintCategory; name: string; soon?:
   { id: 'jewelry', name: 'Украшения', soon: true },
 ];
 
-/** Which shelf an item lies on. Raw materials have no blueprint. */
+/** Which shelf an item lies on. Only finished goods have a blueprint card: materials and ingots (semi-finished) stay out. */
 const CATEGORY_OF: Partial<Record<ItemId, BlueprintCategory>> = {
-  copper_ingot: 'ingots',
-  bronze_ingot: 'ingots',
   nails: 'inventory',
   horseshoe: 'inventory',
   knife: 'inventory',

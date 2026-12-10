@@ -8,15 +8,20 @@ describe('blueprints catalogue', () => {
   it('lists every item recipe, known ones first', () => {
     const s = newGame();
     const all = blueprintCards(s, 'all', 'price');
-    expect(all.map((c) => c.item).sort()).toEqual(['axe', 'bronze_ingot', 'copper_ingot', 'horseshoe', 'knife', 'nails']);
+    expect(all.map((c) => c.item).sort()).toEqual(['axe', 'horseshoe', 'knife', 'nails']);
     const firstUnknown = all.findIndex((c) => !c.known);
     expect(all.slice(firstUnknown).every((c) => !c.known)).toBe(true);
     expect(all[0].known).toBe(true);
   });
 
+  it('keeps semi-finished ingots out of the catalogue', () => {
+    const items = blueprintCards(newGame(), 'all', 'price').map((c) => c.item);
+    expect(items).not.toContain('copper_ingot');
+    expect(items).not.toContain('bronze_ingot');
+  });
+
   it('filters by category and sorts by name', () => {
     const s = newGame();
-    expect(blueprintCards(s, 'ingots', 'price').map((c) => c.item)).toEqual(['copper_ingot', 'bronze_ingot']) // the learned one first;
     expect(blueprintCards(s, 'weapons', 'price')).toEqual([]);
     const names = blueprintCards(s, 'inventory', 'name').map((c) => c.item);
     expect(names).toEqual(['nails', 'horseshoe', 'knife']); // known by name (Гвозди, Подкова), then the locked Нож
