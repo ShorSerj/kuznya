@@ -40,7 +40,7 @@ speed ±10% walking per point (`movement.ts` advance), smithing −8% time per p
 Hiring (Ser's sample): «Нанять» pops a list of specialties above it (Кузнец (N) live; Помощник, Учёный, Кассир, Шахтёр,
 Лесоруб greyed; now Помощник, Инженер and Лесоруб are live once learned, see forest.md), Кузнец opens `HireWindow.tsx`: `GameState.candidates` holds `HIRE_SLOTS` people (null = hired from, refilled
 on a new day in `sim.ts` payWages, or all three anew by «Обновить» for `HIRE_REFRESH_COST`). A candidate has level 1–2, stats
-1–3, exactly two traits (a strength and a weakness, 10% two strengths; never a trait and its opposite), wage and price from his stats, level and traits (`hiring.ts`
+1–3, exactly two traits (a strength and a weakness, 10% two strengths; never a trait and its opposite), wage and price from his stats, level and traits (`hiring.ts`; three candidates per role, four once the tree node «Найм II» is learned: upgrade `hiring2`, 130 coins, `hireSlots(s)`, `HIRE_SLOTS_II`;
 rollCandidate). Traits (`state/traits.ts` rollTraits; old saves topped up to two, the player has none): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
 careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. Engineers («Инженер», `Worker.role` 'engineer', Ser's sample «Учёный»; docs below): hired once the tree node «Инженеры» (upgrade `engineers`, 100 coins, after «Чертёжный стол»; `hiring.ts` roleOpen) is learned, `GameState.engineerCandidates`, `MAX_ENGINEERS` = 3 apart from smiths and helpers, traits as a helper's plus
 `draftsman`. Stats: speed, «Исследование» (`research`: −8% drawing time a point, shown as ideas a day `workers.ts`

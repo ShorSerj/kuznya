@@ -119,6 +119,17 @@ describe('worker info card', () => {
 });
 
 describe('traits and hiring', () => {
+  it('«Найм II» (130 coins) brings a fourth candidate to every open role', () => {
+    const s = freshGame();
+    s.coins = 500;
+    expect(s.candidates).toHaveLength(3);
+    expect(buyUpgrade(s, 'hiring2')).toBe(true);
+    expect(s.coins).toBe(370);
+    expect(s.candidates.filter(Boolean)).toHaveLength(4);
+    expect(refreshCandidates(s, rng)).toBe(true);
+    expect(s.candidates.filter(Boolean)).toHaveLength(4);
+    expect(new Set(s.candidates.map((c) => c!.name)).size).toBe(4);
+  });
 
   it('a new game has three people asking for work, with traits that are never opposites', () => {
     for (let k = 0; k < 20; k++) {

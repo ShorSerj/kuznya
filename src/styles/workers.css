@@ -181,7 +181,7 @@ input.wi-name { outline: 2px solid var(--ember); }
   position: absolute; z-index: 16; left: 50%; top: 50%; transform: translate(-50%, calc(-50% - 30px));
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
-.stage .window-hire { position: relative; left: auto; bottom: auto; width: 620px; max-height: none; }
+.stage .window-hire { position: relative; left: auto; bottom: auto; width: 700px; max-height: none; }
 .window-hire .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; color: var(--text); }
 .hire-body { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .hire-slots { display: flex; justify-content: center; gap: 36px; padding: 18px 20px 16px; background: rgba(14, 11, 9, 0.6); border: 1px solid #3a2f25; }

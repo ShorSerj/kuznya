@@ -3,7 +3,7 @@
 // (paid), which brings a new three.
 
 import { seatCount } from './workday';
-import { HIRE_REFRESH_COST, HIRE_SLOTS, MAX_ENGINEERS, MAX_HELPERS, MAX_LUMBERJACKS, MAX_MINERS, MAX_WORKERS } from '../data';
+import { HIRE_REFRESH_COST, HIRE_SLOTS, HIRE_SLOTS_II, MAX_ENGINEERS, MAX_HELPERS, MAX_LUMBERJACKS, MAX_MINERS, MAX_WORKERS } from '../data';
 import { freeTile } from '../movement';
 import { log } from './inventory';
 import { makeWorker } from './newgame';
@@ -52,7 +52,10 @@ export function rollCandidate(s: GameState, rng: Rng, role: Role = 'smith'): Can
 export const roleOpen = (s: GameState, role: Role) =>
   role === 'smith' || s.upgrades.includes(role === 'helper' ? 'helpers' : role === 'lumberjack' ? 'lumber' : role === 'miner' ? 'mining' : 'engineers');
 
-/** The three slots of a role. */
+/** How many people ask for work at a time: three, four after «Найм II». */
+export const hireSlots = (s: GameState) => (s.upgrades.includes('hiring2') ? HIRE_SLOTS_II : HIRE_SLOTS);
+
+/** The slots of a role. */
 export function candidatesOf(s: GameState, role: Role = 'smith') {
   if (role === 'helper') return (s.helperCandidates ??= []);
   if (role === 'engineer') return (s.engineerCandidates ??= []);
@@ -66,7 +69,7 @@ export function fillCandidates(s: GameState, rng: Rng) {
   const roles = (['smith', 'helper', 'engineer', 'lumberjack', 'miner'] as Role[]).filter((r) => roleOpen(s, r));
   for (const role of roles) {
     const list = candidatesOf(s, role);
-    for (let i = 0; i < HIRE_SLOTS; i++) if (!list[i]) list[i] = rollCandidate(s, rng, role);
+    for (let i = 0; i < hireSlots(s); i++) if (!list[i]) list[i] = rollCandidate(s, rng, role);
   }
 }
 
@@ -77,7 +80,7 @@ export function refreshCandidates(s: GameState, rng: Rng = Math.random, role: Ro
   s.coins -= HIRE_REFRESH_COST;
   const list = candidatesOf(s, role);
   list.length = 0;
-  for (let i = 0; i < HIRE_SLOTS; i++) list[i] = rollCandidate(s, rng, role);
+  for (let i = 0; i < hireSlots(s); i++) list[i] = rollCandidate(s, rng, role);
   return true;
 }
 

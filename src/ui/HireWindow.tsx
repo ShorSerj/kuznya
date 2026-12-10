@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HIRE_REFRESH_COST } from '../game/data';
-import { NO_SEAT_TEXT, TRAITS, candidatesOf, fullText, hireBlocker, hireCandidate, noSeatForHire, refreshCandidates, roleFull, type GameState, type Role, type TraitId } from '../game/state';
+import { NO_SEAT_TEXT, TRAITS, candidatesOf, fullText, hireSlots, hireBlocker, hireCandidate, noSeatForHire, refreshCandidates, roleFull, type GameState, type Role, type TraitId } from '../game/state';
 import { act } from '../game/store';
 import { useEsc } from './escape';
 import { PixelIcon } from './PixelIcon';
@@ -72,7 +72,7 @@ export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?
         </div>
         <div className="hire-body">
           <div className="hire-slots">
-            {candidatesOf(s, role).map((c, i) => {
+            {Array.from({ length: hireSlots(s) }, (_, i) => candidatesOf(s, role)[i]).map((c, i) => {
               if (!c) {
                 return (
                   <div key={i} className="hire-slot">

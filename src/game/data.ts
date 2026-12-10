@@ -383,7 +383,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'storage2' | 'lining';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'storage2' | 'lining' | 'hiring2';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -440,6 +440,12 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Оловянные жилы',
     desc: 'Шахтёры научатся находить и добывать олово для бронзы.',
     cost: 120,
+  },
+  {
+    id: 'hiring2',
+    name: 'Найм II',
+    desc: 'В окне найма появляется четвёртый кандидат.',
+    cost: 130,
   },
   {
     id: 'storage2',
@@ -759,6 +765,8 @@ export const HELPER_WAGE = 3;
 export const STAT_MAX = 5;
 /** People asking for work at a time, and what «Обновить» costs to bring a new lot. */
 export const HIRE_SLOTS = 3;
+/** Candidates per role once «Найм II» is learned. */
+export const HIRE_SLOTS_II = 4;
 export const HIRE_REFRESH_COST = 15;
 export const STAT_BASE = 2;
 /** A hired smith asks this much more a day with each new level. */
