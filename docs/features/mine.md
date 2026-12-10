@@ -28,3 +28,5 @@ Tin only arrives once there is a tin crate.
 a bedroll per miner), pointer in `scene3d/mineEdit3d.ts`, `EditMode` `{ type: 'mine' }`. Greyed «скоро»: rails for the wagon, drainage.
 
 Save: `mine` and `minerCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/mine.test.ts`.
+
+**Visibility.** The camera looks from the south, so faces, wall rocks and shoring on that side are drawn low (or left out), and a miner stands 1.4 tiles in front of his face: he is never hidden behind the ore.
