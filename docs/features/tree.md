@@ -23,11 +23,11 @@ top is the current milestone (`GameState.goal` {i, n}, `goalAt(i)`: pieces of at
 `ideas` and the next one starts, endless) and «Число навыков, которые можно разблокировать» = `learnableCount` (also the dock badge).
 Unlocks still cost ideas (and coins for upgrades); milestones are one more source of ideas, so the old economy holds.
 
-Two raw-material branches on the left (Ser): mining, up from «Помощники» («Шахтёры» → «Оловянные жилы», «Угольные пласты» → «Железная руда» soon; see mine.md), and forestry,
+Two raw-material branches on the left (Ser): mining, up from «Помощники» («Шахтёры» → «Оловянные жилы», «Угольные пласты» → «Железная руда» (`mineIron`, 150 coins); see mine.md), and forestry,
 down-left («Лесорубы» → «Пилорама», «Угольная яма» soon).
 
-Furnace line (Ser, all `soon` for now, `game/treeFurnaces.ts` FURNACE_NODES spread into TREE, icons in `ui/furnaceIcons.ts`):
-up the left of the smelting column, x = -1: «Огнеупорная обмазка» → «Сыродутный горн» (with «Меха II»; iron needs it) →
+Furnace line (Ser, «Огнеупорная обмазка» and «Сыродутный горн» work, the rest `soon`, `game/treeFurnaces.ts` FURNACE_NODES spread into TREE, icons in `ui/furnaceIcons.ts`):
+up the left of the smelting column, x = -1: «Огнеупорная обмазка» → «Сыродутный горн» (recipe `iron_bloom`, after «Плавка бронзы» too; «Железо» still needs «Меха II») →
 «Выпуск шлака» → «Ножные меха» → «Водяное колесо» → «Каталонский горн» / «Штюкофен» → «Блауофен» → «Доменная печь» →
 «Кричный передел», «Горячее дутьё», «Коксовая плавка». Iron's process per Ser (in the «Железо» card; use it for the iron recipe
 and `process.ts` when iron is made): wash, roast and crush bog ore, burn charcoal; charge coal and ore in layers into the hot

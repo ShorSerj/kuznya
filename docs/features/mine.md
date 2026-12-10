@@ -28,7 +28,7 @@ Tin only arrives once there is a tin crate.
 a bedroll per miner), pointer in `scene3d/mineEdit3d.ts`, `EditMode` `{ type: 'mine' }`. Greyed «скоро»: rails for the wagon, drainage.
 
 **Stages (Ser).** At first a miner digs only copper. «Оловянные жилы» (`mineTin`, 120) and «Угольные пласты» (`mineCoal`, 120) are upgrades in the mining branch of the
-tree (left, up: «Шахтёры» → both → «Железная руда» `soon`); `openOres(s)` lists the ores he may dig. Old saves with `mining` get both in `save.ts`. On the info card the
+tree (left, up: «Шахтёры» → both → «Железная руда» = upgrade `mineIron`, 150, iron ore for the bloomery); `openOres(s)` lists the ores he may dig. Old saves with `mining` get tin and coal in `save.ts`; iron is learned in the tree. Iron faces: two of the 12 veins (`mineMap.ts` ORDER). On the info card the
 dropdown «Добывать» picks «Авто — чего меньше» (default, as before) or one open ore (`Miner.target`, `setMineTarget`); with a chosen ore and no free face of it he rests.
 
 Save: `mine` and `minerCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/mine.test.ts`.

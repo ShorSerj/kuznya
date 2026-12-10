@@ -24,7 +24,7 @@ export const PICK_TEXT: Record<PickOrder, string> = {
   wood: 'Деревянные предметы',
 };
 
-const METALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'copper_ingot', 'bronze_ingot'];
+const METALS: ItemId[] = ['copper_ore', 'iron_ore', 'tin', 'coal', 'copper_ingot', 'bronze_ingot', 'iron_bloom'];
 
 /** How hard a recipe is: its level, then its working time. */
 function difficulty(r: RecipeDef) {

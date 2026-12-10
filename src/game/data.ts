@@ -3,6 +3,8 @@
 
 export type ItemId =
   | 'copper_ore'
+  | 'iron_ore'
+  | 'iron_bloom'
   | 'tin'
   | 'coal'
   | 'wood'
@@ -22,7 +24,7 @@ export type ItemId =
   | 'shovel'
   | 'casket';
 
-export type StationId = 'forge' | 'smelter' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel' | 'grindstone';
+export type StationId = 'forge' | 'smelter' | 'bloomery' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel' | 'grindstone';
 
 export interface ItemDef {
   id: ItemId;
@@ -36,6 +38,8 @@ export interface ItemDef {
 export const ITEMS: Record<ItemId, ItemDef> = {
   copper_ore: { id: 'copper_ore', name: 'Медная руда', price: 1, hasQuality: false },
   tin: { id: 'tin', name: 'Олово', price: 3, hasQuality: false },
+  iron_ore: { id: 'iron_ore', name: 'Железная руда', price: 2, hasQuality: false },
+  iron_bloom: { id: 'iron_bloom', name: 'Железная крица', price: 14, hasQuality: false },
   coal: { id: 'coal', name: 'Уголь', price: 1, hasQuality: false },
   wood: { id: 'wood', name: 'Дерево', price: 1, hasQuality: false },
   copper_ingot: { id: 'copper_ingot', name: 'Медный слиток', price: 5, hasQuality: false },
@@ -217,6 +221,21 @@ export const RECIPES: RecipeDef[] = [
     desc: 'Сплав меди с оловом: дешевле покупной бронзы. Торговец начнёт продавать олово.',
   },
   {
+    // bloomery iron: a spongy bloom of iron and slag, still to be forged into bars (later)
+    id: 'iron_bloom',
+    name: 'Железная крица',
+    output: 'iron_bloom',
+    qty: 1,
+    inputs: { iron_ore: 3, coal: 2 },
+    steps: [{ station: 'bloomery', time: 30, label: 'Выплавить крицу в сыродутном горне' }],
+    level: 0,
+    unlockCost: 8,
+    requires: 'lining',
+    after: 'bronze_ingot',
+    study: 'Сыродутный горн',
+    desc: 'Железная крица из руды и угля. Торговец начнёт продавать железную руду.',
+  },
+  {
     id: 'axe',
     name: 'Топор',
     output: 'axe',
@@ -374,6 +393,7 @@ export const SHOP: Partial<Record<ItemId, number>> = {
   copper_ore: 1,
   coal: 1,
   tin: 4,
+  iron_ore: 3,
 };
 
 /** Raw materials the merchant sells only once the smithy knows the recipe that uses them. */
@@ -381,9 +401,10 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   copper_ore: 'copper_ingot',
   coal: 'copper_ingot',
   tin: 'bronze_ingot',
+  iron_ore: 'iron_bloom',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'storage2' | 'lining' | 'hiring2';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining' | 'mineTin' | 'mineCoal' | 'mineIron' | 'storage2' | 'lining' | 'hiring2';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -466,6 +487,12 @@ export const UPGRADES: UpgradeDef[] = [
     cost: 120,
   },
   {
+    id: 'mineIron',
+    name: 'Железная руда',
+    desc: 'Шахтёры научатся добывать бурый железняк для сыродутного горна.',
+    cost: 150,
+  },
+  {
     id: 'apprentice',
     name: 'Нанять подмастерье',
     desc: 'Работает сам по очереди заказов. Плата 5 монет в день.',
@@ -511,6 +538,14 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
     w: 2,
     d: 2,
     cost: 200,
+  },
+  bloomery: {
+    kind: 'bloomery',
+    name: 'Сыродутный горн',
+    desc: 'Низкая глиняная шахта с фурмами и мехами: из железной руды и угля здесь получают крицу.',
+    w: 2,
+    d: 2,
+    cost: 260,
   },
   anvil: { kind: 'anvil', name: 'Наковальня', desc: 'Ковка изделий.', w: 1, cost: 80 },
   workbench: { kind: 'workbench', name: 'Верстак', desc: 'Рукояти и доводка.', w: 2, cost: 60 },
@@ -578,7 +613,7 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
 };
 
 /** Equipment that can be built only once the smithy knows this recipe. */
-export const STATION_AFTER: Partial<Record<StationKind, string>> = { smelter: 'copper_ingot' };
+export const STATION_AFTER: Partial<Record<StationKind, string>> = { smelter: 'copper_ingot', bloomery: 'iron_bloom' };
 /** Equipment that waits for a bought upgrade («Дерево мастерства»). */
 export const STATION_UPGRADE: Partial<Record<StationKind, UpgradeId>> = { grindstone: 'whetstone' };
 
@@ -601,7 +636,7 @@ export const isFurnishing = (k: StationKind) => isRestKind(k) || isLightKind(k);
 export const GENERAL_STORAGE = false;
 
 /** Materials that have storage limits and can get their own storage. */
-export const MATERIALS: ItemId[] = ['copper_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot'];
+export const MATERIALS: ItemId[] = ['copper_ore', 'iron_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot', 'iron_bloom'];
 /** How much of each material one general storage holds. */
 export const STORAGE_CAP = 20;
 /** How much one resource storage adds for its material. */
@@ -626,7 +661,7 @@ export const CHEST_CAP = 20;
 export const REFUND = 0.5;
 
 /** Ore, coal and tin lie in a big crate (Ser: 3x3 tiles); other storages take one tile. */
-export const CRATE_ITEMS: ItemId[] = ['copper_ore', 'coal', 'tin'];
+export const CRATE_ITEMS: ItemId[] = ['copper_ore', 'iron_ore', 'coal', 'tin'];
 export const CRATE_SIZE = 3;
 
 /** Materials a new smithy has a storage for: what it starts buying and forging. */
@@ -754,7 +789,7 @@ export const MINE = {
   /** Loads of broken rock waiting at the crushing stone stop the digging when they pile up this high. */
   buffer: 6,
   /** Which ore a miner takes next is the one the smithy has least of, weighed by how much of it the recipes eat. */
-  weight: { copper_ore: 1, tin: 0.5, coal: 0.7 } as Record<'copper_ore' | 'tin' | 'coal', number>,
+  weight: { copper_ore: 1, tin: 0.5, coal: 0.7, iron_ore: 0.8 } as Record<'copper_ore' | 'tin' | 'coal' | 'iron_ore', number>,
 };
 /** Each point of «Сотрудничество» adds this share to the ideas when there are other engineers. */
 export const COOP_PER_POINT = 0.1;

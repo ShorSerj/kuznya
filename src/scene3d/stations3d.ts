@@ -9,6 +9,7 @@ import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
 import { addLevel2 } from './storeModels2';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from './storeModels';
+import { bloomeryModel } from './bloomery';
 import { anvilModel, barrelModel, box, draftingModel, forgeModel, grindstoneModel, mat, smelterModel, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 import { restModel } from './restModels';
@@ -39,6 +40,8 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       const lined = st.lvl === 2;
       return [`smelter:${lined}`, () => smelterModel(false, lined)];
     }
+    case 'bloomery':
+      return ['bloomery', () => bloomeryModel()];
     case 'anvil':
       return ['anvil', () => ({ group: anvilModel() })];
     case 'workbench':
@@ -116,7 +119,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
         v.light.castShadow = [...views.values()].filter((x) => x.light?.castShadow).length < 2;
         v.light.shadow.mapSize.set(256, 256);
         scene.add(v.light);
-      } else if (st.kind === 'smelter') {
+      } else if (st.kind === 'smelter' || st.kind === 'bloomery') {
         v.light = new THREE.PointLight('#ff7a2e', 0, 5, 1.6);
         scene.add(v.light);
       } else if (st.kind === 'anvil') {
@@ -184,7 +187,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
 
 function lightY(kind: StationKind) {
   if (isLightKind(kind)) return LIGHT_LOOK[kind].y + 0.08;
-  return kind === 'forge' ? 1.3 : kind === 'smelter' ? 0.5 : 1.1;
+  return kind === 'forge' ? 1.3 : kind === 'smelter' || kind === 'bloomery' ? 0.5 : 1.1;
 }
 
 /** Pieces lying on a showcase (no order wants them yet), or on a station in an old save: a small tag while any lie there. */

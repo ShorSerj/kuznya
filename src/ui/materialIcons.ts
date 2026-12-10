@@ -37,6 +37,36 @@ export const MATERIAL_ICONS: Record<string, Icon> = {
       '..........',
     ],
   },
+  iron_ore: {
+    pal: { o: OUT, s: '#4f4540', l: '#6a5d56', c: '#9a5632', h: '#c27a4c' },
+    rows: [
+      '..........',
+      '...oooo...',
+      '..olslso..',
+      '.olschsso.',
+      '.osscsslo.',
+      'oslsssccso',
+      'osshcsssso',
+      'osssslssco',
+      '.oooooooo.',
+      '..........',
+    ],
+  },
+  iron_bloom: {
+    pal: { o: OUT, g: '#6f7377', h: '#9aa0a5', d: '#44484c' },
+    rows: [
+      '..........',
+      '...oooo...',
+      '..ohgggo..',
+      '.ohggdggo.',
+      'ohgdgggdgo',
+      'ogggdgggdo',
+      'ogdgggdddo',
+      '.odgdddddo',
+      '..oooooooo',
+      '..........',
+    ],
+  },
   tin: {
     pal: { o: OUT, t: '#a9b0b6', h: '#d4d9dd', d: '#6c7177' },
     rows: [
