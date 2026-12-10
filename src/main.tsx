@@ -11,6 +11,7 @@ import './styles/orders.css';
 import './styles/workers.css';
 import './styles/controls.css';
 import './styles/tree.css';
+import './styles/blueprints.css';
 
 initSound();
 onGameEvent(playEvent);
