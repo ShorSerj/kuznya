@@ -88,7 +88,7 @@ const SHIRT_HIRE = '#6b3f5a';
 /** A node's picture: a rendered image or a pixel icon. */
 export type Art = { img: string } | { icon: Icon };
 
-type Pic = { station: StationKind; item?: ItemId; bellows?: boolean } | { smith: string } | { icon: Icon };
+type Pic = { station: StationKind; item?: ItemId; bellows?: boolean; lvl?: 2 } | { smith: string } | { icon: Icon };
 
 const PICS: Record<string, Pic> = {
   smithy: { station: 'anvil' },
@@ -123,7 +123,7 @@ const PICS: Record<string, Pic> = {
   miner: { icon: PICK },
   lumber: { icon: MATERIAL_ICONS.wood },
   // the furnace line (game/treeFurnaces.ts)
-  lining: { station: 'smelter' },
+  lining: { station: 'smelter', lvl: 2 },
   bloomery: { icon: FURNACE },
   slag: { icon: FURNACE },
   treadle: { station: 'smelter', bellows: true },
@@ -143,7 +143,7 @@ const FALLBACK: Icon = TOP_ICONS.idea;
 export function nodeArt(id: string): Art {
   const p = PICS[id];
   if (!p) return { icon: FALLBACK };
-  if ('station' in p) return { img: stationThumb(p.station, p.item, p.bellows) };
+  if ('station' in p) return { img: stationThumb(p.station, p.item, p.bellows, undefined, p.lvl) };
   if ('smith' in p) return { img: smithPortrait(p.smith, p.smith === SHIRT_HELPER) };
   return { icon: p.icon };
 }
@@ -152,7 +152,7 @@ export function nodeArt(id: string): Art {
 export function nodeShot(id: string): Art {
   const p = PICS[id];
   if (!p) return { icon: FALLBACK };
-  if ('station' in p) return { img: stationShot(p.station, p.item, p.bellows) };
+  if ('station' in p) return { img: stationShot(p.station, p.item, p.bellows, p.lvl) };
   if ('smith' in p) return { img: smithFull(p.smith, p.smith === SHIRT_HELPER) };
   return { icon: p.icon };
 }

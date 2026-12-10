@@ -1,14 +1,14 @@
 // The furnace line of «Дерево мастерства» (Ser): from the clay smelter to the blast furnace,
-// with the steps between them. Planned work for now: every node is 'soon'.
+// with the steps between them. «Огнеупорная обмазка» works; the rest is planned ('soon').
 // It grows up the left of the smelting column (x = -1), beside copper, bronze and iron.
 
 import type { TreeNode } from './tree';
 
 export const FURNACE_NODES: TreeNode[] = [
   {
-    id: 'lining', kind: 'soon', name: 'Огнеупорная обмазка', x: -1, y: -3, after: ['copper'],
-    desc: 'стенки плавильни из глины с песком и шамотом: меньше руды уходит в шлак.',
-    info: 'Шахту обмазывают изнутри жирной глиной с песком и толчёными черепками. Такая обмазка держит жар и не прогорает, печь служит дольше, а из той же руды выходит больше металла.',
+    id: 'lining', kind: 'upgrade', upgrade: 'lining', name: 'Огнеупорная обмазка', x: -1, y: -3, after: ['copper'],
+    desc: 'стенки плавильни из глины с песком и шамотом: плавка быстрее, меньше руды уходит в шлак.',
+    info: 'Шахту обмазывают изнутри жирной глиной с песком и толчёными черепками. Такая обмазка держит жар и не прогорает, печь служит дольше, а из той же руды выходит больше металла. Построенную плавильню обмазывают по клику на неё: она плавит на 20% быстрее, и каждый четвёртый слиток выходит лишним.',
   },
   {
     id: 'bloomery', kind: 'soon', name: 'Сыродутный горн', x: -1, y: -5, after: ['lining', 'bellows2'],

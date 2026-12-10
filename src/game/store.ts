@@ -195,7 +195,7 @@ export function setAssigning(on: boolean) {
 let chest: number | null = null;
 
 /** What a click on the scene opens a window for. */
-export const opensWindow = (kind: string) => kind === 'chest' || kind === 'bin' || kind === 'showcase';
+export const opensWindow = (kind: string) => kind === 'chest' || kind === 'bin' || kind === 'showcase' || kind === 'smelter';
 
 export function getOpenStore() {
   if (chest !== null && !state.stations.some((st) => st.uid === chest && opensWindow(st.kind))) chest = null;

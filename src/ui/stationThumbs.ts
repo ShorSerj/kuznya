@@ -114,8 +114,8 @@ export function wallThumb(kind: WallKind) {
 }
 
 /** A big picture of a station for the «Дерево мастерства» info card. */
-export function stationShot(kind: StationKind, item?: ItemId, bellows = false) {
-  return stationThumb(kind, item, bellows, { w: 420, h: 300 });
+export function stationShot(kind: StationKind, item?: ItemId, bellows = false, lvl?: 2) {
+  return stationThumb(kind, item, bellows, { w: 420, h: 300 }, lvl);
 }
 
 /** Picture of a station as it stands in the workshop; storages are shown part full. */
@@ -125,7 +125,7 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
     case 'forge':
       return url(`forge:${bellows}`, () => forgeModel(bellows).group);
     case 'smelter':
-      return url(`smelter:${bellows}`, () => smelterModel(bellows).group);
+      return url(`smelter:${bellows}:${lvl === 2}`, () => smelterModel(bellows, lvl === 2).group);
     case 'anvil':
       return url('anvil', anvilModel);
     case 'workbench':

@@ -6,6 +6,7 @@ import { MINE_DEFS } from '../game/mineMap';
 import { createScene3D } from '../scene3d/Scene3D';
 import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
+import { SmelterWindow } from './SmelterWindow';
 import { DayEndBanner } from './DayEndBanner';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
@@ -122,7 +123,7 @@ export function App() {
         <LocationBar s={s} />
         <Dock s={s} open={section} onOpen={setSection} />
         {/* steps aside while equipment is placed, like the section windows */}
-        {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}
+        {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : opened.kind === 'smelter' ? <SmelterWindow s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}
       </main>
       {smith && job && <ForgeOverlay key={job.id} worker={smith} job={job} />}
       <TooltipLayer />

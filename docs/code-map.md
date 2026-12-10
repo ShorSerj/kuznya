@@ -6,7 +6,7 @@ Every file with what it holds. CLAUDE.md has the short version; update both when
 src/main.tsx              entry: mounts React, wires game events to sound
 src/game/                 game rules, pure TS, no rendering (tests drive it directly)
   tree.ts                 «Дерево мастерства» data: TREE nodes (kind base/recipe/upgrade/soon, x/y from the centre, tier, after), goals (goalAt)
-  treeFurnaces.ts         furnace line of the tree (FURNACE_NODES, all «скоро»): smelter to blast furnace
+  treeFurnaces.ts         furnace line of the tree (FURNACE_NODES; «Огнеупорная обмазка» works, the rest «скоро»): smelter to blast furnace
   process.ts              real-life process of each product («Техпроцесс» card), with notes where the game simplifies
   data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
   state/                  the game state and every rule that changes it; import from '../game/state'
@@ -90,6 +90,7 @@ src/ui/                   React
   panels/MineShop.tsx     «Мастерская шахты»: the mine's shop
   panels/ForestShop.tsx   «Мастерская леса»: the forest's shop (replaces the forge's tabs while in the forest)
   LocationBar.tsx         bottom-left icons (forest, mine), «В кузню» and the forest/mine card (cart, workers)
+  SmelterWindow.tsx       a smelter's window (click it in the scene): fireclay lining upgrade
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   UpgradeButton.tsx       arrow in storage/chest windows: upgrade to level 2
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»

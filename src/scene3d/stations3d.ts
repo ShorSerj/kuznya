@@ -37,7 +37,8 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
     }
     case 'smelter': {
       const b = s.upgrades.includes('bellows');
-      return [`smelter:${b}`, () => smelterModel(b)];
+      const lined = st.lvl === 2;
+      return [`smelter:${b}:${lined}`, () => smelterModel(b, lined)];
     }
     case 'anvil':
       return ['anvil', () => ({ group: anvilModel() })];
