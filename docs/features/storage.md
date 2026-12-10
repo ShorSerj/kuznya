@@ -18,6 +18,10 @@ when the old material still fits in its other storages (stock is pooled per mate
 picker floats over the window. «Пополнить запасы» buys 1/5/10 at `SHOP` price, limited by this storage's free room
 (`binRoom`); no debt: a button greys out when coins run short (price in red).
 
+Quick refill (`edit3d.ts`, rules `bins.ts` refillPlan/refillBin): hovering a storage in the scene outlines it in yellow and shows a hint
+«Щелкните правой кнопкой мыши, чтобы пополнить N за M»; right click buys up to the brim (`binRoom`) at `SHOP` price. Same rules as the window:
+no debt (price red with the reason when coins are short), «Склад полон» when nothing fits. Only outside build/move modes.
+
 Finished goods (every item not in `MATERIALS`) live in chests, not in `s.inv`: station `chest` (1 tile, `CHEST_CAP` pieces of any
 kind) keeps them in `Station.goods`. `s.inv` holds materials only; `stock(s)` merges both, and `count`/`add`/`takeAny` go through it,
 so selling and orders take goods out of the chests on their own (`add` puts goods in the first chest with room, takes from the last).

@@ -3,9 +3,11 @@
 
 import * as THREE from 'three';
 import { BLOCK, GRID_H, GRID_W, PLOT_H, PLOT_W, STATION_DEFS, isFurnishing, isSeat, type ItemId, type StationKind } from '../game/data';
-import { build, canPlace, edgeKey, layFloor, parseEdge, removeFloor, footprint, moveStation, onPlot, placeWall, removeWall, stationAt, stationBusy, type Edge, type GameState, type Rot } from '../game/state';
+import { build, canPlace, refillBin, refillPlan, edgeKey, layFloor, parseEdge, removeFloor, footprint, moveStation, onPlot, placeWall, removeWall, stationAt, stationBusy, type Edge, type GameState, type Rot } from '../game/state';
 import { act, getMode, getState, openStore, opensWindow, select, setMode, setWallHover } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
+import { ICONS as RES_ICONS } from '../ui/ResourceBar';
+import { MATERIAL_ICONS, iconSvg } from '../ui/materialIcons';
 import { FloorGhost, WallGhost, blockLines, edgeAt } from './wallEdit3d';
 
 /** Top-left tile for a station held centred under the cursor tile. */
@@ -64,6 +66,42 @@ const chestUnder = (s: GameState) => {
   return undefined;
 };
 let overChest = false;
+// quick refill: a storage under the pointer gets a yellow outline and a hint with the price of filling it up
+let hoverBin: number | null = null;
+const binTip = document.createElement('div');
+binTip.className = 'bin-tip';
+binTip.style.display = 'none';
+document.body.appendChild(binTip);
+let tipKey = '';
+const showBinTip = (s: GameState, e: PointerEvent | null) => {
+  const st = hoverBin === null ? undefined : s.stations.find((x) => x.uid === hoverBin);
+  if (!st || getMode()) {
+    binTip.style.display = 'none';
+    return;
+  }
+  const p = refillPlan(s, st.uid);
+  const key = `${p.n}:${p.cost}:${p.why}:${p.item}`;
+  if (key !== tipKey) {
+    tipKey = key;
+    const ic = (i: Parameters<typeof iconSvg>[0]) => iconSvg(i, 'tip-icon');
+    const item = p.item ? ic(MATERIAL_ICONS[p.item]) : '';
+    binTip.innerHTML = p.n === 0
+      ? 'Склад полон'
+      : `Щелкните правой кнопкой мыши, чтобы пополнить ${p.n}${item} за <span class="${p.why ? 'bad' : ''}">${p.cost}</span>${ic(RES_ICONS.coins)}${p.why ? `<div class="bad">${p.why}</div>` : ''}`;
+  }
+  binTip.style.display = 'block';
+  if (e) {
+    binTip.style.left = `${Math.min(e.clientX + 16, window.innerWidth - binTip.offsetWidth - 8)}px`;
+    binTip.style.top = `${Math.min(e.clientY + 16, window.innerHeight - binTip.offsetHeight - 8)}px`;
+  }
+};
+const outline = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints([[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, z]) => new THREE.Vector3(x, 0, z))),
+  new THREE.LineBasicMaterial({ color: '#ffd400', depthTest: false }),
+);
+outline.renderOrder = 10;
+outline.visible = false;
+scene.add(outline);
 let down: { x: number; y: number } | null = null;
 el.addEventListener('pointermove', (e) => {
   aim(e);
@@ -71,9 +109,14 @@ el.addEventListener('pointermove', (e) => {
   hoverEdge = getMode()?.type === 'wall' ? edgeUnder() : null;
   hoverBlock = getMode()?.type === 'floor' ? blockUnder() : null;
   setWallHover(hoverEdge && onPlot(hoverEdge) ? edgeKey(hoverEdge) : hoverBlock ? `b${hoverBlock.i},${hoverBlock.j}` : null);
-  overChest = !getMode() && !!chestUnder(getState());
+  const under = !getMode() ? chestUnder(getState()) : undefined;
+  overChest = !!under;
+  hoverBin = under?.kind === 'bin' ? under.uid : null;
+  showBinTip(getState(), e);
 });
 el.addEventListener('pointerleave', () => {
+  hoverBin = null;
+  binTip.style.display = 'none';
   hover = null;
   hoverEdge = null;
   hoverBlock = null;
@@ -87,6 +130,11 @@ el.addEventListener('pointerup', (e) => {
   aim(e);
   const m = getMode();
   if (e.button === 2) {
+    if (!m && hoverBin !== null) {
+      const uid = hoverBin;
+      act((g) => refillBin(g, uid));
+      return;
+    }
     setMode(m?.type === 'move' && m.uid !== null ? { type: 'move', uid: null } : null);
     return;
   }
@@ -180,6 +228,14 @@ const drawGhost = (s: GameState) => {
   wallGhost.draw(s, walling ? m.kind : null, walling ? hoverEdge : null);
   ghost.visible = false;
   reach.visible = false;
+  const bs = hoverBin === null || m ? undefined : s.stations.find((x) => x.uid === hoverBin);
+  outline.visible = !!bs;
+  if (bs) {
+    const f = footprint(bs.kind, bs.rot, bs.item);
+    outline.scale.set(f.w, 1, f.h);
+    outline.position.set(bs.x, 0.05, bs.y);
+    showBinTip(s, null);
+  }
   el.style.cursor = m ? 'crosshair' : overChest ? 'pointer' : 'default';
   if (!m || !hover || m.type === 'wall' || m.type === 'floor') return;
   let kind: StationKind | null = null;

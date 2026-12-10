@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  binStock, build, buy, tilesOf, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, fulfill, moveJob, queueOf, newGame as freshGame, load, reassignJob, sell, stock, sellFromChest, removeBlocker, retypeBin, retypeBlocker, restockBin, restockBlocker, binRoom, type GameState,
+  binStock, build, buy, tilesOf, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, fulfill, moveJob, queueOf, newGame as freshGame, load, reassignJob, sell, stock, sellFromChest, removeBlocker, retypeBin, retypeBlocker, restockBin, restockBlocker, refillPlan, refillBin, binRoom, type GameState,
 } from '../state';
 import { newGame, run, runUntil } from './setup';
 
@@ -369,6 +369,24 @@ describe('chests for finished goods', () => {
 
 describe('storage window: type and restocking', () => {
   const bin = (s: GameState, item: string) => s.stations.find((x) => x.kind === 'bin' && x.item === item)!;
+
+  it('right-click refill buys up to the brim, no debt', () => {
+    const s = freshGame();
+    s.coins = 100;
+    s.inv = { copper_ingot: 25 };
+    const b = bin(s, 'copper_ingot');
+    const p = refillPlan(s, b.uid);
+    expect(p.n).toBe(5);
+    expect(p.cost).toBe(30);
+    expect(refillBin(s, b.uid)).toBe(true);
+    expect(s.coins).toBe(70);
+    expect(refillPlan(s, b.uid).why).toBe('склад полон');
+    s.inv = {};
+    s.coins = 10;
+    expect(refillPlan(s, b.uid).why).toBe('не хватает монет');
+    expect(refillBin(s, b.uid)).toBe(false);
+    expect(s.coins).toBe(10);
+  });
 
   it('restocks at shop price into the storage, limited by its room and the purse', () => {
     const s = freshGame();
