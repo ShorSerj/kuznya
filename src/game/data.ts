@@ -486,6 +486,17 @@ export const OFFER_TTL = 60 * DAY_SCALE;
 export const MAX_OFFERS = 3;
 /** Taken orders at once. */
 export const MAX_TAKEN_ORDERS = 5;
+/** Order size at game start (pieces), min and max. */
+export const ORDER_QTY_START = [4, 6] as const;
+/** Both ends of the order size grow by one every this many game days... */
+export const ORDER_QTY_DAYS_PER_STEP = 2;
+/** ...up to these caps. */
+export const ORDER_QTY_CAP = [20, 30] as const;
+/** Min and max pieces of an order offered on this game day (0 = first). Reward scales with qty. */
+export function orderQtyRange(day: number): [number, number] {
+  const grow = Math.floor(Math.max(0, day) / ORDER_QTY_DAYS_PER_STEP);
+  return [Math.min(ORDER_QTY_CAP[0], ORDER_QTY_START[0] + grow), Math.min(ORDER_QTY_CAP[1], ORDER_QTY_START[1] + grow)];
+}
 /** Share of orders that come with a deadline. */
 export const URGENT_CHANCE = 0.35;
 /** Urgent orders pay this much more. */

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { RECIPES } from '../data';
+import { ITEMS, RECIPES, orderQtyRange } from '../data';
 import { ITEM_ICONS, customerOf } from '../../ui/orderArt';
 import { standSpot, moveStation, removeStation, acceptOrder, startOrder, stock, orderComing, type GameState } from '../state';
-import { noWindow, newGame, runUntil } from './setup';
+import { noWindow, newGame, run, runUntil } from './setup';
 
 describe('orders window art', () => {
   it('every item an order can ask for has a picture and customer words', () => {
@@ -112,5 +112,22 @@ describe('orders complete by themselves', () => {
     expect(s.orders).toContain(o);
     expect(o.delivered).toBe(0);
     expect(stock(s)['horseshoe@1']).toBe(1);
+  });
+});
+
+describe('order size grows with the days', () => {
+  it('starts at 4-6, grows and stops at the cap', () => {
+    expect(orderQtyRange(0)).toEqual([4, 6]);
+    expect(orderQtyRange(4)).toEqual([6, 8]);
+    expect(orderQtyRange(1000)).toEqual([20, 30]);
+  });
+  it('new offers on day 1 hold 4-6 pieces and pay by quantity', () => {
+    const s = newGame();
+    s.nextOrderAt = 0;
+    run(s, 1);
+    const o = s.orders[0];
+    expect(o.qty).toBeGreaterThanOrEqual(4);
+    expect(o.qty).toBeLessThanOrEqual(6);
+    expect(o.reward).toBeGreaterThan(ITEMS[o.item].price * 3);
   });
 });

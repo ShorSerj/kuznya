@@ -16,6 +16,8 @@ Picker over the screen: the offers waiting for an answer, «Взять» or ×. 
 its own recipe; ⚒ opens the process card).
 
 
+Size of offers (Ser 2026-12-10): `sim.ts` updateOrders takes `qty` from `orderQtyRange(day)` (`data.ts`): 4–6 pieces on the first day, both ends +1 every `ORDER_QTY_DAYS_PER_STEP` (2) days, capped at 20–30. Reward is price × qty × factor, so it grows with size.
+
 «Окно выдачи» (`state/showcase.ts`, station `showcase`, 2 tiles, `fixed` in `STATION_DEFS`: not sold, moved or taken down; Ser 2026-12-10):
 the window in the right wall where traders get their orders, in every game from the start (`data.ts` SHOWCASE_SPOT x 13, rot 1;
 old saves get it via `layout.ts` giveShowcase, which also pays back a counter bought in PR #64). All order handover happens there

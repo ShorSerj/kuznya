@@ -3,7 +3,7 @@
 
 import { dailyMood } from './mood';
 import {
-  DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
+  DAY_SECONDS, ITEMS, MAX_OFFERS, OFFER_TTL, orderQtyRange, ORDER_EVERY, RECIPES, URGENT_BONUS, URGENT_CHANCE, type Quality,
 } from '../data';
 import { emit } from '../events';
 import { log } from './inventory';
@@ -74,7 +74,8 @@ function updateOrders(s: GameState, rng: Rng) {
   if (pool.length === 0) return;
   const r = pool[Math.floor(rng() * pool.length)];
   const item = r.output!;
-  const qty = 1 + Math.floor(rng() * 3);
+  const [lo, hi] = orderQtyRange(Math.floor(s.time / DAY_SECONDS));
+  const qty = lo + Math.floor(rng() * (hi - lo + 1));
   const minQuality: Quality = rng() < 0.3 ? 2 : 1;
   const urgent = rng() < URGENT_CHANCE;
   const reward = Math.round(ITEMS[item].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
