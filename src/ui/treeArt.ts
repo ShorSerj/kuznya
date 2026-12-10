@@ -65,8 +65,41 @@ const PICK: Icon = {
   ],
 };
 
+const WHEEL: Icon = {
+  pal: { o: O, s: '#9a948c', l: '#c4beb4', d: '#6a645c', w: '#8a5a32' },
+  rows: [
+    '...oooo...',
+    '..ollsso..',
+    '.olssssdo.',
+    '.olsswsdo.',
+    '.osswwsdo.',
+    '.osssssdo.',
+    '..osssdo..',
+    '...oooo...',
+    '.owwwwwwo.',
+    'oooooooooo',
+  ],
+};
+
+const STAIRS: Icon = {
+  pal: { o: O, w: '#8a5a32', l: '#b07a48' },
+  rows: [
+    '.......ooo',
+    '.......olo',
+    '.....ooowo',
+    '.....olwwo',
+    '...ooowwwo',
+    '...olwwwwo',
+    '.ooowwwwwo',
+    '.olwwwwwwo',
+    'oowwwwwwwo',
+    'oooooooooo',
+  ],
+};
+
 const SHIRT_HELPER = '#7a6a3e';
 const SHIRT_SCHOLAR = '#3f5a73';
+const SHIRT_HIRE = '#6b3f5a';
 
 /** A node's picture: a rendered image or a pixel icon. */
 export type Art = { img: string } | { icon: Icon };
@@ -96,6 +129,9 @@ const PICS: Record<string, Pic> = {
   chest: { station: 'chest' },
   storage2: { station: 'bin', item: 'wood' },
   workers: { smith: SHIRT_PLAYER },
+  hiring4: { smith: SHIRT_HIRE },
+  whetstone: { icon: WHEEL },
+  floor2: { icon: STAIRS },
   rest: { station: 'bench' },
   helpers: { smith: SHIRT_HELPER },
   miner: { icon: PICK },
