@@ -26,6 +26,12 @@ const CATEGORY_OF: Partial<Record<ItemId, BlueprintCategory>> = {
   hoe: 'tools',
   sickle: 'tools',
   chisel: 'tools',
+  mallet: 'tools',
+  pitchfork: 'tools',
+  shovel: 'tools',
+  wood_stool: 'inventory',
+  bucket: 'inventory',
+  casket: 'inventory',
 };
 
 export type BlueprintSort = 'price' | 'name' | 'level';

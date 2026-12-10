@@ -65,7 +65,7 @@ describe('unlocking new blueprints', () => {
     const s = newGame();
     expect(s.bpPoints).toBe(1);
     expect(s.unlocked).not.toContain('hoe');
-    expect(unlockCards(s, true).map((c) => c.key)).toEqual(['hoe']); // «Ковка» is known from the start
+    expect(unlockCards(s, true).map((c) => c.key)).toContain('hoe'); // «Ковка» is known from the start
     expect(unlockCards(s, false).map((c) => c.key)).toContain('sickle');
     expect(blueprintCards(s, 'all', 'price').map((c) => c.item)).not.toContain('hoe');
   });

@@ -14,7 +14,13 @@ export type ItemId =
   | 'axe'
   | 'hoe'
   | 'sickle'
-  | 'chisel';
+  | 'chisel'
+  | 'mallet'
+  | 'wood_stool'
+  | 'bucket'
+  | 'pitchfork'
+  | 'shovel'
+  | 'casket';
 
 export type StationId = 'forge' | 'smelter' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel' | 'grindstone';
 
@@ -41,6 +47,13 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   hoe: { id: 'hoe', name: 'Мотыга', price: 30, hasQuality: true },
   sickle: { id: 'sickle', name: 'Серп', price: 45, hasQuality: true },
   chisel: { id: 'chisel', name: 'Зубило', price: 40, hasQuality: true },
+  // carpentry (wood only) and mixed goods: a wooden part and a forged one fitted together at the workbench
+  mallet: { id: 'mallet', name: 'Киянка', price: 14, hasQuality: true },
+  wood_stool: { id: 'wood_stool', name: 'Табурет', price: 30, hasQuality: true },
+  bucket: { id: 'bucket', name: 'Ведро с медными обручами', price: 42, hasQuality: true },
+  pitchfork: { id: 'pitchfork', name: 'Вилы', price: 80, hasQuality: true },
+  shovel: { id: 'shovel', name: 'Лопата', price: 55, hasQuality: true },
+  casket: { id: 'casket', name: 'Сундук с кованой отделкой', price: 95, hasQuality: true },
 };
 
 export const QUALITY_NAMES = ['Плохое', 'Обычное', 'Хорошее', 'Отличное', 'Шедевр'] as const;
@@ -75,6 +88,8 @@ export interface StepDef {
   harden?: boolean;
   /** Sharpening on the grindstone: the finished edge is a grade higher (optional step). */
   sharpen?: boolean;
+  /** The joiner's work that decides the quality of a piece made of wood alone (an automatic roll, never a mini-game). */
+  shaping?: boolean;
   /** Skipped when the workshop has no such station (a smithy works without a barrel). */
   optional?: boolean;
   /** What the step is, for the process card. */
@@ -258,6 +273,92 @@ export const RECIPES: RecipeDef[] = [
     level: 3,
     unlockCost: 0,
     blueprint: { need: 'bronze' },
+  },
+  {
+    id: 'mallet',
+    name: 'Киянка',
+    output: 'mallet',
+    qty: 1,
+    inputs: { wood: 1 },
+    steps: [{ station: 'workbench', time: 12, shaping: true, label: 'Вытесать голову и рукоять из одного чурбака' }],
+    level: 1,
+    unlockCost: 0,
+    blueprint: { need: 'smithy' },
+  },
+  {
+    id: 'wood_stool',
+    name: 'Табурет',
+    output: 'wood_stool',
+    qty: 1,
+    inputs: { wood: 3 },
+    steps: [
+      { station: 'workbench', time: 14, shaping: true, label: 'Вытесать сиденье и три ножки' },
+      { station: 'workbench', time: 10, label: 'Просверлить гнёзда и забить ножки с клиньями' },
+    ],
+    level: 2,
+    unlockCost: 0,
+    blueprint: { need: 'rest' },
+  },
+  {
+    id: 'bucket',
+    name: 'Ведро с медными обручами',
+    output: 'bucket',
+    qty: 1,
+    inputs: { copper_ingot: 1, wood: 3 },
+    steps: [
+      heat(3),
+      forge(8, 'Расковать полосу и согнуть в два обруча'),
+      { station: 'workbench', time: 16, label: 'Подогнать клёпки по дну, надеть и осадить обручи' },
+    ],
+    level: 2,
+    unlockCost: 0,
+    blueprint: { need: 'barrel' },
+  },
+  {
+    id: 'shovel',
+    name: 'Лопата',
+    output: 'shovel',
+    qty: 1,
+    inputs: { bronze_ingot: 1, wood: 1 },
+    steps: [
+      heat(4),
+      forge(14, 'Расковать лист лопаты и загнуть втулку'),
+      { station: 'workbench', time: 12, label: 'Насадить на черен и закрепить гвоздём' },
+    ],
+    level: 3,
+    unlockCost: 0,
+    blueprint: { need: 'axe' },
+  },
+  {
+    id: 'pitchfork',
+    name: 'Вилы',
+    output: 'pitchfork',
+    qty: 1,
+    inputs: { bronze_ingot: 2, wood: 1 },
+    steps: [
+      heat(5),
+      forge(20, 'Расковать три зубца и выгнуть втулку'),
+      cool,
+      { station: 'workbench', time: 12, label: 'Насадить на длинный черен' },
+    ],
+    level: 3,
+    unlockCost: 0,
+    blueprint: { need: 'bronze' },
+  },
+  {
+    id: 'casket',
+    name: 'Сундук с кованой отделкой',
+    output: 'casket',
+    qty: 1,
+    inputs: { copper_ingot: 2, wood: 4 },
+    steps: [
+      heat(4),
+      forge(16, 'Выковать петли, уголки и накладки'),
+      { station: 'workbench', time: 24, label: 'Сколотить ящик с крышкой, прибить петли и накладки' },
+    ],
+    level: 3,
+    unlockCost: 0,
+    blueprint: { need: 'chest' },
   },
 ];
 

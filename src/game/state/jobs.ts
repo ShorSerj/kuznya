@@ -104,7 +104,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   job.carried = {};
   job.progress += dt;
   if (job.progress < stepTime(s, r, job.stepIndex, w)) return;
-  if (step.forging && job.quality === null) {
+  if ((step.forging || step.shaping) && job.quality === null) {
     if (!w.isPlayer && r.level > w.level && rng() < spoilChance(w)) job.spoiled = true;
     job.quality = autoQuality(w, r, rng);
   }
