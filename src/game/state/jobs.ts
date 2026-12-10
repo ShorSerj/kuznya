@@ -142,15 +142,22 @@ function hardenEdge(s: GameState, w: Worker, job: Job, r: RecipeDef, rng: Rng) {
   }
 }
 
-/** The closest station of a kind that no other smith has booked. */
+/**
+ * The closest station of a kind that is free to use: no other smith has booked it, and nobody stands on its
+ * work tile for another station (two anvils facing each other share the tile in between: with one busy,
+ * the other is not free either, or the smith would stand in a queue next to a "free" anvil).
+ */
 function freeStation(s: GameState, w: Worker, kind: StationId) {
-  const booked = new Set(
-    s.jobs.filter((j) => j.workerId !== null && j.workerId !== w.id).map((j) => j.stationUid),
-  );
-  return nearest(
-    w,
-    s.stations.filter((x) => x.kind === kind && !booked.has(x.uid)),
-  );
+  const used = s.jobs.filter((j) => j.workerId !== null && j.workerId !== w.id && j.stationUid !== null);
+  const spots = used.flatMap((j) => {
+    const st = s.stations.find((x) => x.uid === j.stationUid);
+    return st ? [standSpot(st)] : [];
+  });
+  const free = (x: Station) => {
+    const p = standSpot(x);
+    return !used.some((j) => j.stationUid === x.uid) && !spots.some((q) => Math.abs(q.x - p.x) < 1 && Math.abs(q.y - p.y) < 1);
+  };
+  return nearest(w, s.stations.filter((x) => x.kind === kind && free(x)));
 }
 
 export function nearest(w: Worker, list: Station[]) {

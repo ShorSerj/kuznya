@@ -115,6 +115,26 @@ describe('workshop layout and bookings', () => {
     expect(s.jobs[0].stationUid).not.toBe(s.jobs[1].stationUid);
   });
 
+  it('an anvil sharing its work tile with a busy one is not free', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    // facing the default anvil: its work tile (6,4) is also the front of the new one
+    expect(build(s, 'anvil', 6, 5, undefined, 2)).toBe(true);
+    const [player, appr] = s.workers;
+    s.mastery.nails = 0; // the player is stuck in the mini-game at his anvil
+    s.inv.copper_ingot = 4;
+    enqueue(s, 'nails', false, player.id);
+    enqueue(s, 'nails', false, appr.id);
+    const jobOf = (id: number) => s.jobs.find((j) => j.workerId === id);
+    const at = (id: number) => s.stations.find((x) => x.uid === jobOf(id)?.stationUid);
+    expect(runUntil(s, () => player.state === 'minigame', 40)).toBe(true);
+    run(s, 30);
+    // the second anvil looks free but its work tile is the player's: the apprentice waits instead of queueing there
+    expect(at(appr.id)?.kind).not.toBe('anvil');
+    expect(appr.state).toBe('waiting');
+  });
+
   it('checks placement: no overlap, room in front, inside the walls', () => {
     const s = newGame();
     s.coins = 1000;
