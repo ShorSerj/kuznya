@@ -25,7 +25,7 @@ describe('progression', () => {
     expect(unlock(s, 'copper_ingot')).toBe(true);
     s.coins = 100;
     expect(buy(s, 'copper_ore', 2)).toBe(false); // no storage for ore yet
-    expect(build(s, 'bin', 12, 4, 'copper_ore')).toBe(true);
+    expect(build(s, 'bin', 2, 4, 'copper_ore')).toBe(true);
     expect(buy(s, 'copper_ore', 2)).toBe(true);
     expect(canBuy(s, 'tin')).toBe(false); // tin waits for bronze
   });

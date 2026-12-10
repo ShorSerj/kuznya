@@ -7,8 +7,8 @@ import { BIN_CAP, CHEST_CAP, STATION_DEFS, isLightKind, type ItemId, type Statio
 import { binStock, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
-import { chestModel, palletModel, rackModel, showcaseModel } from './storeModels';
-import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, smelterModel, storageModel, workbenchModel } from './models';
+import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from './storeModels';
+import { anvilModel, barrelModel, box, draftingModel, forgeModel, mat, smelterModel, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 import { restModel } from './restModels';
 import { LIGHT_LOOK, lightModel } from './lightModels';
@@ -65,7 +65,7 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
         return [`rack:${logs}`, () => ({ group: rackModel(logs) })];
       }
       const fill = Math.round(Math.min(1, n / BIN_CAP) * 10) / 10;
-      return [`bin:${item}:${fill}`, () => ({ group: binModel(item, fill) })];
+      return [`bin:${item}:${fill}`, () => ({ group: crateModel(item, fill) })];
     }
     case 'chest': {
       const n = chestCount(st);
@@ -86,8 +86,8 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
 }
 
 /** Stand a rot-0 model on a station's footprint, turned so its work side faces the smith's tile. */
-export function place(obj: THREE.Object3D, kind: StationKind, x: number, y: number, rot: Rot = 0) {
-  const f = footprint(kind, rot);
+export function place(obj: THREE.Object3D, kind: StationKind, x: number, y: number, rot: Rot = 0, item?: ItemId) {
+  const f = footprint(kind, rot, item);
   obj.position.set(x + f.w / 2, 0, y + f.h / 2);
   obj.rotation.y = (-rot * Math.PI) / 2;
 }
@@ -150,11 +150,13 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
       if (pickedNow) v.group.traverse((c) => ((c as THREE.Mesh).isMesh ? ((c as THREE.Mesh).material = dimMat) : null));
       v.key = wantKey;
     }
-    place(v.group, st.kind, st.x, st.y, st.rot);
+    place(v.group, st.kind, st.x, st.y, st.rot, st.item);
     const c = stationCentre(st);
     if (v.light) v.light.position.set(c.x, lightY(st.kind), c.z);
     if (v.tag) {
-      v.tag.position.set(c.x + 0.25, 0.95, c.z - 0.2);
+      // over a big crate the tag stands above its back wall
+      const big = footprint(st.kind, st.rot, st.item).w > 1 && st.kind === 'bin';
+      v.tag.position.set(c.x + 0.25, big ? 1.25 : 0.95, c.z - 0.2);
       const b = v.tag.element.querySelector('b')!;
       const n = String(st.kind === 'chest' ? chestCount(st) : binStock(s, st));
       if (b.textContent !== n) b.textContent = n;

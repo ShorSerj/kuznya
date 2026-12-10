@@ -3,9 +3,9 @@
 
 import * as THREE from 'three';
 import { isLightKind, type ItemId, type StationKind } from '../game/data';
-import { anvilModel, barrelModel, binModel, draftingModel, forgeModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
+import { anvilModel, barrelModel, draftingModel, forgeModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
-import { chestModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
+import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 import { lightModel } from '../scene3d/lightModels';
 
@@ -111,7 +111,7 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
       const it = item ?? 'copper_ingot';
       if (it.endsWith('_ingot')) return url(`pallet:${it}`, () => palletModel(it, 14));
       if (it === 'wood') return url('rack', () => rackModel(10));
-      return url(`bin:${it}`, () => binModel(it, 0.6));
+      return url(`bin:${it}`, () => crateModel(it, 0.6));
     }
     default:
       return url(kind, () => (isLightKind(kind) ? lightModel(kind) : restModel(kind)));

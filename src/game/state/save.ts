@@ -3,7 +3,7 @@
 import { APPRENTICE_WAGE, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { fillCandidates } from './hiring';
 import { add } from './inventory';
-import { giveBench, giveChest, giveShowcase, giveSmelter, replaceGeneralStorage } from './layout';
+import { fitCrates, giveBench, giveChest, giveShowcase, giveSmelter, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
 import { HIRES, PLAYER_STATS } from './workers';
@@ -80,6 +80,8 @@ export function load(): GameState {
         }
         // saves from before choosing whom to hire: three people ask for work
         if (!s.candidates) fillCandidates(s, Math.random);
+        // ore, coal and tin crates grew to 3x3: the ones that no longer fit move
+        fitCrates(s);
         // saves from before chests: one chest, and the finished goods go into it
         giveChest(s);
         // saves from before the working day: the day goes on, and benches with a seat for everyone

@@ -9,10 +9,12 @@ export function newGame() {
   const s = freshGame();
   s.unlocked.push('copper_ingot');
   s.inv = { copper_ore: 6, coal: 4, wood: 2 };
-  // a smithy that smelts has built storages for ore and coal
-  s.stations.push({ uid: -10, kind: 'bin', x: 12, y: 4, item: 'copper_ore' }, { uid: -11, kind: 'bin', x: 13, y: 4, item: 'coal' });
+  // a smithy that smelts has built storages for ore and coal: big 3x3 crates, one by the back wall right of the anvil,
+  // one over the starting storages, which moved back to the last row facing it
+  for (const st of s.stations) if (st.kind === 'bin') Object.assign(st, { y: 8, rot: 2 });
+  s.stations.push({ uid: -20, kind: 'bin', x: 7, y: 1, item: 'copper_ore' }, { uid: -21, kind: 'bin', x: 10, y: 4, item: 'coal' });
   // and the smelter that smelting opens, beside the forge
-  s.stations.push({ uid: -12, kind: 'smelter', x: 4, y: 1 });
+  s.stations.push({ uid: -22, kind: 'smelter', x: 4, y: 1 });
   return s;
 }
 

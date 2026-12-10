@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { BIN_CAP, CHEST_CAP, FOOD_KINDS, GENERAL_STORAGE, ITEMS, LIGHT_KINDS, MATERIALS, RECIPE_BY_ID, REFUND, SEAT_KINDS, STATION_AFTER, STATION_DEFS, isRestKind } from '../../game/data';
 import type { ItemId, StationKind } from '../../game/data';
-import { canBuild, knownMaterial, removeBlocker, removeStation, stationBusy, stationName } from '../../game/state';
+import { canBuild, knownMaterial, removeBlocker, removeStation, stationBusy, stationName, stationSize } from '../../game/state';
 import type { GameState } from '../../game/state';
 import { act, getMode, setMode } from '../../game/store';
 import { soonThumb, stationThumb } from '../stationThumbs';
@@ -186,7 +186,7 @@ export function BuildTab({ s }: { s: GameState }) {
           <div className="shop-chosen">
             <div className="shop-chosen-pic">
               <img src={stationThumb(chosen.kind, chosen.item, bellows)} alt="" draggable={false} />
-              <span className="shop-size">{STATION_DEFS[chosen.kind].w}×{STATION_DEFS[chosen.kind].d ?? 1}</span>
+              <span className="shop-size">{stationSize(chosen.kind, chosen.item).w}×{stationSize(chosen.kind, chosen.item).d}</span>
             </div>
             <div className="shop-chosen-text">
               <strong>{entryName(chosen)}</strong>

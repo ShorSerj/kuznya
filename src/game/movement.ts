@@ -66,7 +66,7 @@ function sweep(ta: P, tb: P): string[] {
 function bodyTiles(s: GameState) {
   const set = new Set<string>();
   // a seat's tile can be walked: its front half is the gap where a worker sits down
-  for (const st of s.stations) if (!isSeat(st.kind)) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot).body) set.add(key(x, y));
+  for (const st of s.stations) if (!isSeat(st.kind)) for (const [x, y] of tilesOf(st.kind, st.x, st.y, st.rot, st.item).body) set.add(key(x, y));
   return set;
 }
 
@@ -74,7 +74,7 @@ function bodyTiles(s: GameState) {
 function frontTiles(s: GameState) {
   const set = new Set<string>();
   for (const st of s.stations) {
-    const t = tilesOf(st.kind, st.x, st.y, st.rot);
+    const t = tilesOf(st.kind, st.x, st.y, st.rot, st.item);
     // seats count as work tiles: walked through only when needed, never waited on
     for (const [x, y] of isSeat(st.kind) ? t.body : t.front) set.add(key(x, y));
   }

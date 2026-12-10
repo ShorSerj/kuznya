@@ -310,7 +310,7 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   bin: {
     kind: 'bin',
     name: 'Склад под ресурс',
-    desc: 'Хранит один материал: слитки на поддоне, дрова на железной стойке.',
+    desc: 'Хранит один материал: слитки на поддоне, дрова на железной стойке, руду, уголь и олово в большом ящике 3×3 клетки.',
     w: 1,
     cost: 40,
   },
@@ -373,6 +373,10 @@ export const BIN_CAP = 30;
 export const CHEST_CAP = 20;
 /** Share of the price returned when equipment is taken down. */
 export const REFUND = 0.5;
+
+/** Ore, coal and tin lie in a big crate (Ser: 3x3 tiles); other storages take one tile. */
+export const CRATE_ITEMS: ItemId[] = ['copper_ore', 'coal', 'tin'];
+export const CRATE_SIZE = 3;
 
 /** Materials a new smithy has a storage for: what it starts buying and forging. */
 export const STARTING_BINS: ItemId[] = ['copper_ingot', 'bronze_ingot', 'wood'];

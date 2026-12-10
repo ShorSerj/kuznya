@@ -1,11 +1,12 @@
 // Storages for one material in 3D, showing the stock piece by piece:
-// ingots on a low pallet in a carved frame, split logs on an iron rack; the chest for goods.
+// ingots on a low pallet in a carved frame, split logs on an iron rack, ore, coal and tin in a
+// big 3x3 crate; the chest for goods.
 // Built for rot 0, centred on the tile, work side towards +z.
 
 import * as THREE from 'three';
 import type { ItemId } from '../game/data';
 import { PAL, seeded } from './palette';
-import { box, cyl, itemColor, mat } from './models';
+import { box, cyl, itemColor, mat, rock } from './models';
 
 /** How many ingots a pallet shows: two layers of 5 x 3, one per ingot up to a full storage. */
 export const PALLET_SLOTS = 30;
@@ -165,5 +166,58 @@ export function showcaseModel(fill: 0 | 1 | 2) {
     p.rotation.y = (i % 3) * 0.4 - 0.4;
     g.add(p);
   });
+  return g;
+}
+
+/** Pieces a full ore crate shows heaped on top of its bed. */
+const CRATE_PIECES = 60;
+
+/**
+ * Ore, coal or tin: a big open crate of planks on 3 x 3 tiles (Ser: in life such bins were big),
+ * iron-bound corners, the front wall lower so the heap shows. `fill` 0..1 raises the bed and the heap.
+ */
+export function crateModel(item: ItemId, fill: number) {
+  const g = new THREE.Group();
+  const w = mat(PAL.wood);
+  const d = mat(PAL.woodDark);
+  const iron = mat(PAL.metalDark, 0.6, 0.5);
+  const S = 2.8;
+  const H = 0.9;
+  g.add(box(S, 0.08, S, d));
+  // walls of stacked planks with thin gaps; the front (+z, work side) stands two planks high
+  const plank = 0.28;
+  for (let i = 0; i < 3; i++) {
+    const y = 0.08 + i * (plank + 0.02);
+    g.add(box(S, plank, 0.08, w, 0, y, -S / 2 + 0.04));
+    g.add(box(0.08, plank, S, w, -S / 2 + 0.04, y), box(0.08, plank, S, w, S / 2 - 0.04, y));
+    if (i < 2) g.add(box(S, plank, 0.08, w, 0, y, S / 2 - 0.04));
+  }
+  // corner posts with iron caps, and a middle post on each long side
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const front = z > 0;
+    const h = front ? 0.7 : H + 0.06;
+    g.add(box(0.16, h, 0.16, d, (x * (S - 0.16)) / 2, 0, (z * (S - 0.16)) / 2));
+    g.add(box(0.18, 0.05, 0.18, iron, (x * (S - 0.16)) / 2, h, (z * (S - 0.16)) / 2));
+  }
+  g.add(box(0.12, H, 0.12, d, 0, 0, -S / 2 + 0.06));
+  g.add(box(0.12, H, 0.12, d, -S / 2 + 0.06, 0, 0), box(0.12, H, 0.12, d, S / 2 - 0.06, 0, 0));
+  // iron bands round the walls
+  g.add(box(S + 0.02, 0.05, 0.1, iron, 0, 0.3, -S / 2 + 0.04), box(S + 0.02, 0.05, 0.1, iron, 0, 0.3, S / 2 - 0.04));
+  g.add(box(0.1, 0.05, S + 0.02, iron, -S / 2 + 0.04, 0.3), box(0.1, 0.05, S + 0.02, iron, S / 2 - 0.04, 0.3));
+  if (fill <= 0) return g;
+  // the bed of material rises with the stock, a heap of pieces lies on it, higher in the middle
+  const m = mat(itemColor(item), item === 'tin' ? 0.45 : 0.95, item === 'tin' ? 0.5 : 0);
+  const bed = 0.1 + 0.5 * fill;
+  g.add(box(S - 0.2, bed - 0.08, S - 0.2, m, 0, 0.08));
+  const rnd = seeded(item.length * 31 + 7);
+  const n = Math.round(CRATE_PIECES * fill);
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = Math.sqrt(rnd()) * 1.15;
+    const p = item === 'tin' ? box(0.2, 0.07, 0.1, m) : rock(0.1 + rnd() * 0.06, m, rnd);
+    if (item === 'tin') p.rotation.y = rnd() * Math.PI;
+    p.position.set(Math.cos(a) * r, bed + (1.15 - r) * 0.22 * fill, Math.sin(a) * r);
+    g.add(p);
+  }
   return g;
 }
