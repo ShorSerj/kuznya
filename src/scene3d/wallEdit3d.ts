@@ -3,9 +3,9 @@
 
 import * as THREE from 'three';
 import { BLOCK, PLOT_H, PLOT_W, type WallKind } from '../game/data';
-import { edgeKey, hallOf, onPlot, removeWallBlocker, wallBlocker, type Edge, type GameState } from '../game/state';
+import { edgeKey, onPlot, removeWallBlocker, wallBlocker, type Edge, type GameState } from '../game/state';
 import { disposeTree } from './stations3d';
-import { edgePlace, isLow, wallPiece } from './walls3d';
+import { edgePlace, wallPiece } from './walls3d';
 
 /** The block edge nearest to a floor point (x, z in tiles). */
 export function edgeAt(x: number, z: number): Edge {
@@ -62,11 +62,9 @@ export class WallGhost {
       this.group.visible = false;
       return;
     }
-    const hall = hallOf(s.walls);
-    const low = isLow(hall, e);
     const piece: WallKind = kind === 'remove' ? (s.walls[edgeKey(e)] ?? 'wall') : kind;
     const good = kind === 'remove' ? removeWallBlocker(s, e) === null : wallBlocker(s, e, kind) === null;
-    const k = `${piece}:${low}:${good}:${kind === 'remove'}`;
+    const k = `${piece}:${good}:${kind === 'remove'}`;
     if (k !== this.key) {
       this.key = k;
       for (const c of [...this.model.children]) {
@@ -74,7 +72,7 @@ export class WallGhost {
         disposeTree(c);
         this.model.remove(c);
       }
-      const g = wallPiece(piece, low);
+      const g = wallPiece(piece);
       // taking down: red with an X where it can come down, grey where it cannot
       const mat = kind === 'remove' ? (good ? this.bad : this.grey) : good ? this.ok : this.bad;
       g.traverse((c) => {
@@ -88,7 +86,6 @@ export class WallGhost {
       g.scale.set(1.01, 1.02, 1.3);
       this.model.add(g);
       this.cross.visible = kind === 'remove' && good;
-      this.cross.position.y = low ? 0.8 : 1.3;
     }
     // nothing to take down here
     this.model.visible = kind !== 'remove' || !!s.walls[edgeKey(e)];

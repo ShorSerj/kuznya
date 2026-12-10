@@ -1,17 +1,15 @@
 // The building in 3D: the plot's ground (stone flags inside the hall, street cobbles outside) and the wall
 // segments of state/walls.ts: timber-framed walls on a stone plinth, a door left ajar, a glazed window.
-// Walls the camera looks over (the front and inner ones running across the view) stand low, cut away,
-// so the hall can be seen.
+// Every wall stands full height (Ser: the camera turns, so nothing is cut away).
 
 import * as THREE from 'three';
 import { BLOCK, GRID_W, PLOT_H, PLOT_W, type WallKind } from '../game/data';
-import { behindShowcase, edgeBetween, edgeKey, hallOf, parseEdge, sides, type Edge, type GameState } from '../game/state';
+import { behindShowcase, edgeBetween, edgeKey, hallOf, parseEdge, type Edge, type GameState } from '../game/state';
 import { PAL, seeded } from './palette';
 import { box, mat } from './models';
 import { disposeTree } from './stations3d';
 
 const H = 2.4;
-const LOW = 0.7;
 const T = 0.3;
 const STONE = '#5d5348';
 const PLASTER = '#7a6a56';
@@ -19,11 +17,13 @@ const GLASS = () => mat('#6f8494', 1, 0, '#4a5a66');
 
 /**
  * One wall segment BLOCK tiles long along local x (from -BLOCK/2), its face at z = 0.
- * `low`: cut away to the plinth. `skip`: tiles of a plain wall left open (the pickup window has its own piece of wall).
+ * `skip`: tiles of a plain wall left open (the pickup window has its own piece of wall).
+ * `ends`: corner posts at both ends; in the scene they belong to the corners (nodePost), shared by the walls meeting
+ * there, since two posts in one place flicker.
  */
-export function wallPiece(kind: WallKind, low = false, skip: number[] = []) {
+export function wallPiece(kind: WallKind, skip: number[] = [], ends = true) {
   const g = new THREE.Group();
-  const top = low ? LOW : H;
+  const top = H;
   const stone = mat(STONE);
   const plaster = mat(PLASTER);
   const frame = mat(PAL.woodDark);
@@ -44,11 +44,11 @@ export function wallPiece(kind: WallKind, low = false, skip: number[] = []) {
     const dh = 2.0;
     span(x0, -w / 2);
     span(w / 2, -x0);
-    if (!low) span(-w / 2, w / 2, dh, top);
+    span(-w / 2, w / 2, dh, top);
     // door posts and a threshold; the leaf stands ajar into the hall
-    for (const sx of [-1, 1]) g.add(box(0.12, Math.min(dh, top), T + 0.06, frame, (sx * w) / 2, 0, 0));
+    for (const sx of [-1, 1]) g.add(box(0.12, dh, T + 0.06, frame, (sx * w) / 2, 0, 0));
     g.add(box(w, 0.04, T + 0.1, mat(PAL.woodDark), 0, 0, 0));
-    if (!low) {
+    {
       g.add(box(w + 0.24, 0.14, T + 0.08, frame, 0, dh, 0));
       const leaf = new THREE.Group();
       leaf.position.set(-w / 2 + 0.06, 0, 0.1);
@@ -56,25 +56,38 @@ export function wallPiece(kind: WallKind, low = false, skip: number[] = []) {
       leaf.add(box(w - 0.12, dh - 0.06, 0.07, mat(PAL.wood), (w - 0.12) / 2, 0.02, 0));
       for (const y of [0.4, 1.5]) leaf.add(box(w - 0.12, 0.08, 0.09, mat(PAL.metalMid, 0.5, 0.6), (w - 0.12) / 2, y, 0));
       g.add(leaf);
-    } else g.add(box(w, 0.06, 0.07, mat(PAL.wood), 0, 0.04, 0.4));
+    }
   } else {
     const w = 1.3;
     const [sill, head] = [0.9, 1.9];
     span(x0, -w / 2);
     span(w / 2, -x0);
-    span(-w / 2, w / 2, 0, Math.min(sill, top));
-    if (!low) {
+    span(-w / 2, w / 2, 0, sill);
+    {
       span(-w / 2, w / 2, head, top);
       g.add(box(w, (head - sill), 0.03, GLASS(), 0, sill, 0));
       g.add(box(0.06, head - sill, 0.08, frame, 0, sill, 0), box(w, 0.06, 0.08, frame, 0, (sill + head) / 2, 0));
       g.add(box(w + 0.1, 0.08, T + 0.16, frame, 0, sill, 0), box(w + 0.1, 0.1, T + 0.04, frame, 0, head, 0));
-    } else g.add(box(w + 0.1, 0.08, T + 0.16, frame, 0, top, 0));
+    }
   }
-  // the timber frame: corner posts and a post in the middle, a beam along the top
-  const posts = kind === 'wall' ? [x0, 0, -x0] : [x0, -x0];
-  for (const x of posts) g.add(box(0.22, top + 0.08, T + 0.08, frame, x, 0, 0));
-  if (skip.length === 0) g.add(box(L, 0.12, T + 0.06, frame, 0, top - 0.12, 0));
+  // the timber frame: corner posts and a post in the middle, a beam along the top between the corners
+  if (ends)
+    for (const x of [x0, -x0]) {
+      const post = nodePost();
+      post.position.x = x;
+      g.add(post);
+    }
+  // the beam's top stands a little above the plaster: two faces in one plane flicker
+  if (kind === 'wall') g.add(box(0.22, top + 0.02, T + 0.08, frame, 0, 0, 0));
+  if (skip.length === 0) g.add(box(L - POST, 0.16, T + 0.06, frame, 0, top - 0.12, 0));
   return g;
+}
+
+const POST = 0.38;
+
+/** A square corner post, where wall segments meet. */
+export function nodePost() {
+  return box(POST, H + 0.1, POST, mat(PAL.woodDark), 0, 0, 0);
 }
 
 /** Where a segment stands: its centre on the floor and its turn (local x runs along the edge, +x to +z on a side wall). */
@@ -82,13 +95,6 @@ export function edgePlace(e: Edge) {
   return e.dir === 'h'
     ? { x: e.i * BLOCK + BLOCK / 2, z: 1 + e.j * BLOCK, rot: 0 }
     : { x: e.i * BLOCK, z: 1 + e.j * BLOCK + BLOCK / 2, rot: -Math.PI / 2 };
-}
-
-/** A wall across the view stands low unless it is a back wall (the street behind, the hall in front). */
-export function isLow(hall: Set<string>, e: Edge) {
-  if (e.dir === 'v') return false;
-  const [[ai, aj], [bi, bj]] = sides(e);
-  return !(hall.has(`${bi},${bj}`) && !hall.has(`${ai},${aj}`));
 }
 
 /** Tiles of a segment the pickup window takes. */
@@ -150,14 +156,49 @@ export class Building3D {
     if (this.ground.instanceColor) this.ground.instanceColor.needsUpdate = true;
     disposeTree(this.walls);
     this.walls.clear();
+    // corner posts: one per node, shared by the walls meeting there
+    const nodes = new Set<string>();
+    const nodeOf = (x: number, z: number) => {
+      const nk = `${x},${z}`;
+      if (nodes.has(nk)) return;
+      nodes.add(nk);
+      const post = nodePost();
+      post.position.set(x, 0, z);
+      this.walls.add(post);
+    };
+    for (const k of Object.keys(s.walls)) {
+      const e = parseEdge(k);
+      const x = e.i * BLOCK;
+      const z = 1 + e.j * BLOCK;
+      nodeOf(x, z);
+      if (e.dir === 'h') nodeOf(x + BLOCK, z);
+      else nodeOf(x, z + BLOCK);
+    }
     for (const [k, kind] of Object.entries(s.walls)) {
       const e = parseEdge(k);
       const p = edgePlace(e);
-      const piece = wallPiece(kind, isLow(hall, e), kind === 'wall' ? showcaseSkips(s, e) : []);
+      const piece = wallPiece(kind, kind === 'wall' ? showcaseSkips(s, e) : [], false);
       piece.position.set(p.x, 0, p.z);
       piece.userData.edge = k;
       piece.rotation.y = p.rot;
       this.walls.add(piece);
     }
+    // walls cast shadows on the floor but take none: the sun grazes their faces, which draws stair-step shadow edges
+    this.walls.traverse((c) => (c.receiveShadow = false));
+    this.hall = hall;
+  }
+
+  private hall = new Set<string>();
+
+  /** The hall's box on the floor (tiles), for the sun's shadow camera. */
+  hallBox() {
+    const b = [...this.hall].map((k) => k.split(',').map(Number));
+    if (!b.length) return { x0: 0, x1: BLOCK, z0: 1, z1: 1 + BLOCK };
+    return {
+      x0: Math.min(...b.map((q) => q[0])) * BLOCK,
+      x1: (Math.max(...b.map((q) => q[0])) + 1) * BLOCK,
+      z0: 1 + Math.min(...b.map((q) => q[1])) * BLOCK,
+      z1: 1 + (Math.max(...b.map((q) => q[1])) + 1) * BLOCK,
+    };
   }
 }

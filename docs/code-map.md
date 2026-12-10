@@ -48,7 +48,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   lightModels.ts          «Освещение» fixtures: candle on a block, torch, lantern on a post, oil lamp, candelabrum; LIGHT_LOOK (flame height, colour, power, flicker)
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
   room.ts                 the smith rig (limbs on pivots)
-  walls3d.ts              Building3D: the plot's ground (hall flags, street cobbles) and wall pieces (wall, door ajar, window; low when across the view), rebuilt when walls change
+  walls3d.ts              Building3D: the plot's ground (hall flags, street cobbles) and wall pieces (wall, door ajar, window) and shared corner posts, rebuilt when walls change
   wallEdit3d.ts           wall mode in the scene: edgeAt (block edge under the pointer), bold 4x4 block lines, WallGhost (green/red piece, red X to take down)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
