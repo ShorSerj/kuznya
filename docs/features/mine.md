@@ -27,6 +27,10 @@ Tin only arrives once there is a tin crate.
 **Building.** «Мастерская» in the mine shows `panels/MineShop.tsx` («Мастерская шахты»), rules in `state/mineBuild.ts` (floor only, no overlap, `mineMustKeep`: cart, stone,
 a bedroll per miner), pointer in `scene3d/mineEdit3d.ts`, `EditMode` `{ type: 'mine' }`. Greyed «скоро»: rails for the wagon, drainage.
 
+**Stages (Ser).** At first a miner digs only copper. «Оловянные жилы» (`mineTin`, 120) and «Угольные пласты» (`mineCoal`, 120) are upgrades in the mining branch of the
+tree (left, up: «Шахтёры» → both → «Железная руда» `soon`); `openOres(s)` lists the ores he may dig. Old saves with `mining` get both in `save.ts`. On the info card the
+dropdown «Добывать» picks «Авто — чего меньше» (default, as before) or one open ore (`Miner.target`, `setMineTarget`); with a chosen ore and no free face of it he rests.
+
 Save: `mine` and `minerCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/mine.test.ts`.
 
 **Visibility.** The camera looks from the south, so faces, wall rocks and shoring on that side are drawn low (or left out), and a miner stands 1.4 tiles in front of his face: he is never hidden behind the ore.

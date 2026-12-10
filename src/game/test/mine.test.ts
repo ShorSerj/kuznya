@@ -3,7 +3,7 @@ import { MAX_MINERS, MINE } from '../data';
 import { MINE_ORES, VEINS, standOf } from '../mineMap';
 import {
   activity, buildMine, candidatesOf, cartTotal, count, crushSeconds, digHits, fireWorker, hireBlocker, hireCandidate, learnNode, load,
-  mineItems, mineRemoveBlocker, minePlaceBlocker, moveMine, nodeBlocker, removeMine, save, setMineTask, tick,
+  mineItems, mineTargetOf, openOres, setMineTarget, mineRemoveBlocker, minePlaceBlocker, moveMine, nodeBlocker, removeMine, save, setMineTask, tick,
 } from '../state';
 import { NODE_BY_ID } from '../tree';
 import { newGame, passDay, run, runUntil } from './setup';
@@ -52,8 +52,47 @@ describe('mine', () => {
     expect(activity(s, w)).toBeTruthy();
   });
 
+  it('at first only copper is mined; tin and coal are learned in the tree', () => {
+    const { s, w } = withMiner();
+    expect(openOres(s)).toEqual(['copper_ore']);
+    expect(setMineTarget(s, w.id, 'tin')).toBe(false);
+    s.inv = { copper_ore: 500, coal: 0, tin: 0 };
+    run(s, 40);
+    expect(Object.keys(s.mine.worked).concat(s.mine.taken.map(String)).every((id) => VEINS[Number(id)].ore === 'copper_ore')).toBe(true);
+    expect(nodeBlocker(s, NODE_BY_ID.mineTin)).toBeNull();
+    expect(learnNode(s, 'mineTin')).toBe(true);
+    expect(openOres(s)).toEqual(['copper_ore', 'tin']);
+  });
+
+  it('a miner can be told which ore to dig', () => {
+    const { s, w } = withMiner();
+    learnNode(s, 'mineTin');
+    learnNode(s, 'mineCoal');
+    s.inv = { copper_ore: 0, coal: 0, tin: 500 };
+    expect(setMineTarget(s, w.id, 'coal')).toBe(true);
+    expect(mineTargetOf(s, w)).toBe('coal');
+    run(s, 60);
+    const used = VEINS.filter((v) => s.mine.worked[v.id] !== undefined || s.mine.taken.includes(v.id));
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.every((v) => v.ore === 'coal')).toBe(true);
+    expect(setMineTarget(s, w.id, null)).toBe(true);
+    expect(mineTargetOf(s, w)).toBeNull();
+  });
+
+  it('old saves with the mine keep tin and coal', () => {
+    const { s } = withMiner();
+    s.upgrades = s.upgrades.filter((u) => u !== 'mineTin' && u !== 'mineCoal');
+    const store: Record<string, string> = {};
+    Object.assign(globalThis, { localStorage: { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => (store[k] = v), removeItem: (k: string) => delete store[k] } });
+    save(s);
+    const back = load()!;
+    expect(back.upgrades).toEqual(expect.arrayContaining(['mineTin', 'mineCoal']));
+  });
+
   it('he takes the ore the smithy has least of', () => {
     const { s } = withMiner();
+    learnNode(s, 'mineTin');
+    learnNode(s, 'mineCoal');
     s.inv = { copper_ore: 500, coal: 500 };
     run(s, 40);
     const first = VEINS.find((v) => s.mine.worked[v.id] !== undefined || s.mine.taken.includes(v.id));

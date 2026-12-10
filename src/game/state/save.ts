@@ -97,6 +97,8 @@ export function load(): GameState {
         // saves from before the mine
         s.minerCandidates ??= [];
         s.mine ??= { cart: {}, worked: {}, rubble: {}, taken: [], items: defaultMineItems() };
+        // saves from before staged mining: a smithy that already has the mine keeps every ore
+        if (s.upgrades.includes('mining')) for (const u of ['mineTin', 'mineCoal'] as const) if (!s.upgrades.includes(u)) s.upgrades.push(u);
         // engineers hired before «Инженеры» became a tree node keep working
         if (s.workers.some((w) => w.role === 'engineer') && !s.upgrades.includes('engineers')) s.upgrades.push('engineers');
         // pieces a smith left on a station for a helper (PR #62) go to the chests: now smiths carry them there

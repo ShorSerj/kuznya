@@ -143,6 +143,8 @@ export interface Miner {
   energy?: number;
   /** Missing: both. */
   tasks?: MineTask[];
+  /** The ore he is told to dig; missing: auto (the one the smithy has least of). */
+  target?: MineOre;
   /** The piece of the cave he walks to or works at (MineItem uid). */
   at?: number;
 }
