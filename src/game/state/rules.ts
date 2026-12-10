@@ -2,7 +2,7 @@
 
 import { moodFactor } from './mood';
 import {
-  AIR_COOL, MATERIALS, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPES, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
+  AIR_COOL, MATERIALS, MINIGAMES, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPES, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Rng, Worker } from './types';
@@ -21,9 +21,12 @@ export function isMastered(s: GameState, w: Worker, r: RecipeDef) {
   return (s.mastery[r.id] ?? 0) >= MASTERY_CRAFTS || w.level >= r.level + MASTERY_SKILL_GAP;
 }
 
+/** Runtime copy of MINIGAMES so tests can switch the mini-games on. */
+export const minigameSwitch = { on: MINIGAMES };
+
 export function needsMinigame(s: GameState, w: Worker, job: Job) {
   const r = RECIPE_BY_ID[job.recipeId];
-  if (!w.isPlayer || r.level === 0) return false;
+  if (!minigameSwitch.on || !w.isPlayer || r.level === 0) return false;
   return job.manual || !isMastered(s, w, r);
 }
 

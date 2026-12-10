@@ -4,7 +4,7 @@ Rules file -> UI file per mechanic. Add a row for a new mechanic.
 
 | Mechanic | Rules (`src/game`) | UI / scene |
 |---|---|---|
-| Forging mini-game | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene3d/strike.ts` strikes |
+| Forging mini-game (off: `MINIGAMES` in data.ts) | `minigame.ts`; `rules.ts` needsMinigame/isMastered/scoreToQuality; `jobs.ts` sets `w.state='minigame'`; `actions.ts` finishMinigame | `ui/ForgeOverlay.tsx` (opened by `App.tsx`), `scene3d/strike.ts` strikes |
 | Auto crafting, quality, xp, mastery | `rules.ts` stepTime/autoQuality/xpForNext; `jobs.ts` advanceStep/finishJob/gainXp | |
 | Jobs and queues | `actions.ts` enqueue/cancelJob/moveJob/reassignJob/hasMaterials; `jobs.ts` stepWorker (fetch -> work -> deliver) | `panels/WorkTab.tsx`, `QueuePanel.tsx` |
 | Orders | `sim.ts` updateOrders (offers, timers); `orders.ts` accept/decline/planOrder/startOrder/deliverPiece (Job.orderId, Order.delivered); numbers `ORDER_*`, `URGENT_*` in `data.ts` | `panels/OrdersTab.tsx` (slots, Picker), `ItemInfo.tsx`, `orderArt.ts`, Dock badge |

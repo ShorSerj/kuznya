@@ -1,7 +1,10 @@
 /** Shared helpers of the rule tests. */
 import { expect } from 'vitest';
 import { DAY_SECONDS } from '../data';
-import { newGame as freshGame, tick, startNextDay, nextDayBlocker, type GameState } from '../state';
+import { newGame as freshGame, minigameSwitch, tick, startNextDay, nextDayBlocker, type GameState } from '../state';
+
+// the rule tests cover the mini-game path; MINIGAMES in data.ts only decides what the player's game does
+minigameSwitch.on = true;
 
 export const rng = () => 0.5;
 /** Most tests start from a smithy that already smelts: 6 ore, 4 coal, 2 wood, storages for them, a smelter. */

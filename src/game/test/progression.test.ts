@@ -5,9 +5,23 @@ import { NODE_BY_ID, TREE, goalAt } from '../tree';
 import { goalOrder, goalPiece } from '../state/tree';
 import { createMinigame, isDone, score, strike, update } from '../minigame';
 import {
-  build, buy, buyUpgrade, canPlace, enqueue, removeStation, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, newGame as freshGame, ideasWord, load, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, nodeState, nodeBlocker, learnNode, learnableCount, goalText, type GameState,
+  build, minigameSwitch, needsMinigame, buy, buyUpgrade, canPlace, enqueue, removeStation, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, newGame as freshGame, ideasWord, load, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, nodeState, nodeBlocker, learnNode, learnableCount, goalText, type GameState,
 } from '../state';
 import { rng, noWindow, newGame, passDay, run, runUntil } from './setup';
+
+describe('mini-games switch', () => {
+  it('off: an unmastered recipe forges automatically', () => {
+    minigameSwitch.on = false;
+    try {
+      const s = newGame();
+      const player = s.workers.find((w) => w.isPlayer)!;
+      const job = { recipeId: RECIPES.find((r) => r.level > 0)!.id, manual: true } as never;
+      expect(needsMinigame(s, player, job)).toBe(false);
+    } finally {
+      minigameSwitch.on = true;
+    }
+  });
+});
 
 describe('progression', () => {
   it('a new smithy buys ingots; ore and coal come with smelting', () => {

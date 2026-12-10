@@ -15,3 +15,8 @@ learned (`data.ts` STATION_AFTER, `layout.ts` canBuild; locked tile with a hint 
 smelter (`rules.ts` stepTime). Without a smelter `orders.ts` planOrder asks for ingots instead of ore (`hasStations`).
 Old saves that knew smelting get one beside the forge for free (`layout.ts` giveSmelter). Model: `models.ts` smelterModel
 (glowing tap hole as `coals`, light and smoke in `Scene3D.ts`). Its depth comes from `StationDef.d` (missing = 1): `layout.ts` footprint/standSpot/tilesOf put the work line past it. Tests: `test/smelter.test.ts`.
+
+## Mini-games off (`MINIGAMES`)
+
+`data.ts` `MINIGAMES = false` (Ser: off for now): `rules.ts` needsMinigame is always false, so every forging step runs automatically
+for everyone, and the «Вручную» button in `WorkTab.tsx` is hidden. The mini-game code (`minigame.ts`, `ForgeOverlay.tsx`, strikes) is kept; set true to restore the hybrid mode.

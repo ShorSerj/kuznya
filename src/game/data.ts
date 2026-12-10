@@ -471,6 +471,8 @@ export const COOP_PER_POINT = 0.1;
 export const HELPERS_OPEN = true;
 /** Ser's playtest: every implemented «Дерево мастерства» node comes learned in every game, old saves too (store.ts openTree). Set to false to learn them for ideas/coins again. */
 export const TREE_OPEN = true;
+/** Forging mini-games. false (Ser, for now): every forging step is automatic and the «Вручную» button is hidden; the mini-game code stays. */
+export const MINIGAMES = false;
 /** Ser's playtest: coins topped up to this amount on every load/new game (store.ts); 0 = off. Remove when testing is done. */
 export const TEST_COINS = 100000;
 /** A helper's wage at the baseline (stats 2, level 1). */
