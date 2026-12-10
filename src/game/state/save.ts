@@ -67,7 +67,10 @@ export function load(): GameState {
           w.points ??= 0;
           // saves from before «Удовлетворённость»: everyone starts content enough
           w.mood ??= 70;
+          // saves from before helpers: everyone is a smith
+          w.role ??= 'smith';
         }
+        s.helperCandidates ??= [];
         // saves from before choosing whom to hire: three people ask for work
         if (!s.candidates) fillCandidates(s, Math.random);
         // saves from before chests: one chest, and the finished goods go into it

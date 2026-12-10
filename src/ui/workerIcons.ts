@@ -58,6 +58,22 @@ export const STAT_ICONS: Record<StatId, Icon> = {
       '..........',
     ],
   },
+  // a sack tied at the neck
+  bag: {
+    pal: { o: '#2e241b' },
+    rows: [
+      '...o..o...',
+      '....oo....',
+      '...oooo...',
+      '..oooooo..',
+      '.oooooooo.',
+      '.oooooooo.',
+      'oooooooooo',
+      'oooooooooo',
+      '.oooooooo.',
+      '..oooooo..',
+    ],
+  },
   // a handsaw
   carpentry: {
     pal: { o: '#2e241b' },
@@ -81,12 +97,34 @@ export const STAT_NAMES: Record<StatId, string> = {
   speed: 'Скорость ходьбы',
   smithing: 'Кузнечное дело: горн и наковальня',
   carpentry: 'Столярное дело: верстак',
+  bag: 'Размер сумки: сколько уносит за ходку',
 };
 
-/** Specialties: only the smith so far; each gets a badge in the card's top right corner. */
-export type Specialty = 'smith';
+/** Specialties: the smith and the helper; each gets a badge in the card's top right corner. */
+export type Specialty = 'smith' | 'helper';
+
+const SACK = { s: '#a08660', k: '#6e5a3c' };
 
 export const SPECIALTIES: Record<Specialty, { name: string; icon: Icon }> = {
+  // a sack
+  helper: {
+    name: 'Помощник',
+    icon: {
+      pal: { o: O, ...SACK },
+      rows: [
+        '....k.k...',
+        '.....k....',
+        '....kkk...',
+        '...osssso.',
+        '..osssssso',
+        '.ossssksso',
+        '.osssssss.',
+        '.ossskssso',
+        '..osssssso',
+        '...ooooo..',
+      ],
+    },
+  },
   smith: {
     name: 'Кузнец',
     icon: {
@@ -108,6 +146,7 @@ export const SPECIALTIES: Record<Specialty, { name: string; icon: Icon }> = {
 };
 
 const ANVIL = { m: '#9aa3a8', h: '#c9d0d4', d: '#5a6066' };
+
 const GOLD = { g: '#f0c040', y: '#ffe48a', k: '#a8781c' };
 
 /** «Изменить тип задачи»: a picture per kind of work (Worker.work), plus trade routes for later. */

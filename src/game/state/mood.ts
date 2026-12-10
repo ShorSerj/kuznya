@@ -3,12 +3,13 @@
 // sours him, above it pleases him; a day the smithy ends in debt sours everyone. A content smith
 // works faster, a sullen one slower, and at zero he asks for his pay and leaves. The player has no mood.
 
-import { APPRENTICE_WAGE } from '../data';
+import { APPRENTICE_WAGE, HELPER_WAGE } from '../data';
 import { fireWorker } from './actions';
 import { log } from './inventory';
 import { wageTraitFactor, type TraitId } from './traits';
 import { restMood } from './workday';
-import type { GameState, Worker, WorkerStats } from './types';
+import type { GameState, Role, Worker, WorkerStats } from './types';
+import { ROLE_STATS, roleOf, statOf } from './workers';
 
 export const MOOD_MAX = 100;
 export const MOOD_START = 70;
@@ -24,9 +25,15 @@ export const WAGE_MAX = 99;
 export type MoodLevel = 'happy' | 'ok' | 'sad';
 
 /** The wage his stats, level and traits are worth (hiring asks the same). */
-export function fairWage(p: { stats: WorkerStats; level: number; traits: TraitId[] }) {
-  const value = p.stats.speed + p.stats.smithing + p.stats.carpentry - 6 + (p.level - 1) * 2;
-  return Math.max(2, Math.round((APPRENTICE_WAGE + value) * wageTraitFactor(p.traits)));
+export function fairWage(p: { stats: WorkerStats; level: number; traits: TraitId[]; role?: Role }) {
+  const value = statValue(p) + (p.level - 1) * 2;
+  const base = roleOf(p) === 'helper' ? HELPER_WAGE : APPRENTICE_WAGE;
+  return Math.max(2, Math.round((base + value) * wageTraitFactor(p.traits)));
+}
+
+/** His stats against the baseline (2 each): the sum of what each is above or below it. */
+export function statValue(p: { stats: WorkerStats; role?: Role }) {
+  return ROLE_STATS[roleOf(p)].reduce((a, st) => a + statOf(p, st) - 2, 0);
 }
 
 /** Where his mood settles at his present wage; `rest` is what the seats and food add (workday.ts restMood). */

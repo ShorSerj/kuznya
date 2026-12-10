@@ -40,8 +40,8 @@ export class Smith3D {
   private heading = Math.PI;
   private loadKey = '';
 
-  constructor(readonly id: number, shirt: string) {
-    this.rig = smithModel(shirt);
+  constructor(readonly id: number, shirt: string, helper = false) {
+    this.rig = smithModel(shirt, helper);
     this.rig.root.userData.smithId = id;
     this.rig.body.scale.setScalar(1.25);
     const el = document.createElement('div');

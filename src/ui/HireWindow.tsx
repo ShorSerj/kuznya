@@ -1,11 +1,11 @@
-// «Нанять кузнеца»: three people asking for work, each as a card with his traits (green frame a
+// «Нанять кузнеца» / «Нанять помощника»: three people asking for work, each as a card with his traits (green frame a
 // strength, red a weakness, hover for the line), his wage and a button with his price. A hired
 // slot stands empty until the next day or «Обновить». Under the window a legend of the stats.
 
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { HIRE_REFRESH_COST, MAX_WORKERS } from '../game/data';
-import { NO_SEAT_TEXT, TRAITS, hireBlocker, hireCandidate, noSeatForHire, refreshCandidates, type GameState, type TraitId } from '../game/state';
+import { HIRE_REFRESH_COST } from '../game/data';
+import { NO_SEAT_TEXT, TRAITS, candidatesOf, fullText, hireBlocker, hireCandidate, noSeatForHire, refreshCandidates, roleFull, type GameState, type Role, type TraitId } from '../game/state';
 import { act } from '../game/store';
 import { useEsc } from './escape';
 import { PixelIcon } from './PixelIcon';
@@ -25,30 +25,37 @@ export function TraitTile({ t, tip = true }: { t: TraitId; tip?: boolean }) {
   );
 }
 
-const LEGEND = [
-  { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
-  { st: 'smithing', name: 'Кузнечное дело', text: 'время работы у горна и на наковальне.' },
-  { st: 'carpentry', name: 'Столярное дело', text: 'время работы за верстаком.' },
-] as const;
+const LEGEND = {
+  smith: [
+    { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
+    { st: 'smithing', name: 'Кузнечное дело', text: 'время работы у горна и на наковальне.' },
+    { st: 'carpentry', name: 'Столярное дело', text: 'время работы за верстаком.' },
+  ],
+  helper: [
+    { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
+    { st: 'bag', name: 'Размер сумки', text: 'сколько штук он уносит за одну ходку.' },
+  ],
+} as const;
 
-export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }) {
+export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?: Role; onClose: () => void }) {
+  const title = role === 'helper' ? 'Нанять помощника' : 'Нанять кузнеца';
   const [warn, setWarn] = useState(false);
   // Esc closes the warning first, then the window
   useEsc(() => (warn ? setWarn(false) : onClose()));
   const host = document.querySelector('.stage');
-  const full = s.workers.length >= MAX_WORKERS;
+  const full = roleFull(s, role);
   const win = (
     <div className="hire-layer">
-      <div className="window window-hire" role="dialog" aria-label="Нанять кузнеца">
+      <div className="window window-hire" role="dialog" aria-label={title}>
         <div className="window-head">
-          <h2>Нанять кузнеца</h2>
+          <h2>{title}</h2>
           <button className="small ghost" onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть">
             ×
           </button>
         </div>
         <div className="hire-body">
           <div className="hire-slots">
-            {s.candidates.map((c, i) => {
+            {candidatesOf(s, role).map((c, i) => {
               if (!c) {
                 return (
                   <div key={i} className="hire-slot">
@@ -58,7 +65,7 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
               }
               // no free seat: the button still answers, with Ser's «Предупреждение» (his sample)
               const noSeat = !full && noSeatForHire(s);
-              const why = noSeat ? null : hireBlocker(s, i);
+              const why = noSeat ? null : hireBlocker(s, i, role);
               return (
                 <div key={i} className="hire-slot">
                   <WorkerCard p={c} />
@@ -74,7 +81,7 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
                     className={`hire-price has-tip${!full && s.coins < c.price ? ' poor' : ''}`}
                     disabled={why !== null}
                     data-tip={noSeat ? NO_SEAT_TEXT : (why ?? `Нанять ${c.name} за ${c.price} монет`)}
-                    onClick={() => (noSeat ? setWarn(true) : act((g) => hireCandidate(g, i)))}
+                    onClick={() => (noSeat ? setWarn(true) : act((g) => hireCandidate(g, i, role)))}
                   >
                     <span className="coin-num">{c.price}</span>
                   </button>
@@ -82,13 +89,13 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
               );
             })}
           </div>
-          {full && <p className="hire-full">В кузне уже {MAX_WORKERS} работника: больше места нет.</p>}
+          {full && <p className="hire-full">{fullText(role)}</p>}
           <div className="hire-refresh">
             <span>Обновить</span>
             <button
               disabled={s.coins < HIRE_REFRESH_COST}
               title="Позвать трёх новых людей"
-              onClick={() => act((g) => refreshCandidates(g))}
+              onClick={() => act((g) => refreshCandidates(g, Math.random, role))}
             >
               <span className="coin-num">{HIRE_REFRESH_COST}</span>
             </button>
@@ -109,7 +116,7 @@ export function HireWindow({ s, onClose }: { s: GameState; onClose: () => void }
         </div>
       )}
       <div className="hire-legend">
-        {LEGEND.map((l) => (
+        {LEGEND[role].map((l) => (
           <div key={l.st}>
             <PixelIcon icon={STAT_ICONS[l.st]} className="hire-legend-icon" />
             <b>{l.name}</b> — {l.text}

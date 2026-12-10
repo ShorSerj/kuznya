@@ -212,7 +212,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -230,6 +230,12 @@ export const UPGRADES: UpgradeDef[] = [
     desc: 'Горн жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
     cost: 150,
     after: 'copper_ingot',
+  },
+  {
+    id: 'helpers',
+    name: 'Помощники',
+    desc: 'Можно нанимать помощников: носят изделия и материалы, выплавляют слитки.',
+    cost: 120,
   },
   {
     id: 'apprentice',
@@ -361,6 +367,12 @@ export const WORK_END_HOUR = 19;
 export const APPRENTICE_WAGE = 5;
 /** Most smiths the workshop takes, the player included. */
 export const MAX_WORKERS = 3;
+/** Helpers are counted apart from the smiths. */
+export const MAX_HELPERS = 3;
+/** Ser's playtest: «Помощники» comes learned in every game (store.ts). Set to false to make it a tree node to buy again. */
+export const HELPERS_OPEN = true;
+/** A helper's wage at the baseline (stats 2, level 1). */
+export const HELPER_WAGE = 3;
 /** Smith stats run 1..STAT_MAX; STAT_BASE is the one step times are written for. */
 export const STAT_MAX = 5;
 /** People asking for work at a time, and what «Обновить» costs to bring a new lot. */

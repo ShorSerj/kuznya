@@ -3,7 +3,7 @@
 // (stationThumbs.ts); the rest are pixel icons drawn here or borrowed from goods.
 
 import type { ItemId, StationKind } from '../game/data';
-import { SHIRT_PLAYER } from '../scene3d/palette';
+import { SHIRT_HELPER, SHIRT_PLAYER } from '../scene3d/palette';
 import { MATERIAL_ICONS } from './materialIcons';
 import { ITEM_ICONS, PORTRAITS } from './orderArt';
 import type { Icon } from './PixelIcon';
@@ -97,7 +97,6 @@ const STAIRS: Icon = {
   ],
 };
 
-const SHIRT_HELPER = '#7a6a3e';
 const SHIRT_SCHOLAR = '#3f5a73';
 const SHIRT_HIRE = '#6b3f5a';
 
@@ -145,7 +144,7 @@ export function nodeArt(id: string): Art {
   const p = PICS[id];
   if (!p) return { icon: FALLBACK };
   if ('station' in p) return { img: stationThumb(p.station, p.item, p.bellows) };
-  if ('smith' in p) return { img: smithPortrait(p.smith) };
+  if ('smith' in p) return { img: smithPortrait(p.smith, p.smith === SHIRT_HELPER) };
   return { icon: p.icon };
 }
 
@@ -154,6 +153,6 @@ export function nodeShot(id: string): Art {
   const p = PICS[id];
   if (!p) return { icon: FALLBACK };
   if ('station' in p) return { img: stationShot(p.station, p.item, p.bellows) };
-  if ('smith' in p) return { img: smithFull(p.smith) };
+  if ('smith' in p) return { img: smithFull(p.smith, p.smith === SHIRT_HELPER) };
   return { icon: p.icon };
 }
