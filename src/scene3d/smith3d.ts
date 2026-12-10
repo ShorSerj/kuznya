@@ -177,6 +177,6 @@ export class Smith3D {
 
 /** Centre of a station's footprint on the floor, in world units (1 tile = 1). */
 export function stationCentre(st: Station) {
-  const f = footprint(st.kind, st.rot);
+  const f = footprint(st.kind, st.rot, st.item);
   return new THREE.Vector3(st.x + f.w / 2, 0, st.y + f.h / 2);
 }

@@ -2,11 +2,14 @@
 
 Material storages (bins), their window, chests for finished goods.
 
-Storage: each material has its own storage (`bin`, 1 tile, +`BIN_CAP`). Ingots lie on a low pallet, wood on an iron rack,
-ore/coal/tin in a crate; the picture shows the stock piece by piece and a small dark tag above (icon + number) shows how much
+Storage: each material has its own storage (`bin`, +`BIN_CAP`). Ingots lie on a low pallet, wood on an iron rack (1 tile each),
+ore/coal/tin in a big crate of 3x3 tiles with a 3-tile work line (Ser: such bins were big; `data.ts` CRATE_ITEMS/CRATE_SIZE).
+A storage's size depends on its material, so `layout.ts` stationSize/footprint/tilesOf/canPlace take the item, and every caller
+passes `st.item`. Old saves: `fitCrates` (in `load()`) moves a 1-tile crate that no longer fits to the nearest free place, or takes
+it down for its full price when there is none (stock is pooled, nothing is lost). Model: `storeModels.ts` crateModel; the picture shows the stock piece by piece and a small dark tag above (icon + number) shows how much
 that storage holds (`layout.ts` binStock: storages of one material fill one after another). The only label over equipment:
 Ser does not want name labels. The general storage (`storage`) is switched off by `GENERAL_STORAGE = false` in `data.ts`:
-not buildable, not in new games, and `load()` turns an old save's one into bins on the same tiles (`replaceGeneralStorage`).
+not buildable, not in new games, and `load()` turns an old save's one into bins on the same tiles (`replaceGeneralStorage`; big crates go wherever they fit).
 Set the flag to true to bring it back; its code is all still in place.
 
 Storage window (`BinWindow.tsx`, rules in `state/bins.ts`): a storage switches its material only within its kind

@@ -162,8 +162,8 @@ describe('smiths do not walk through each other', () => {
     // a corridor one tile wide (row 4): storages line rows 3 and 5 from x 0 to 12
     s.stations = [];
     for (let x = 0; x <= 12; x++) {
-      s.stations.push({ uid: 100 + x, kind: 'bin', item: 'coal', x, y: 3, rot: 2 });
-      s.stations.push({ uid: 200 + x, kind: 'bin', item: 'coal', x, y: 5, rot: 0 });
+      s.stations.push({ uid: 100 + x, kind: 'bin', item: 'wood', x, y: 3, rot: 2 });
+      s.stations.push({ uid: 200 + x, kind: 'bin', item: 'wood', x, y: 5, rot: 0 });
     }
     a.x = 2.25; a.y = 3.75;
     b.x = 9.25; b.y = 3.75;

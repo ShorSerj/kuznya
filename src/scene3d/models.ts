@@ -304,16 +304,3 @@ export function storageModel(stock: Stock) {
   g.add(ing);
   return g;
 }
-
-/** Storage for one resource: an open crate filled to `fill`. */
-export function binModel(item: ItemId, fill: number) {
-  const g = new THREE.Group();
-  const w = mat(PAL.wood);
-  const d = mat(PAL.woodDark);
-  g.add(box(0.8, 0.06, 0.7, d));
-  g.add(box(0.8, 0.5, 0.06, w, 0, 0, -0.32), box(0.8, 0.5, 0.06, w, 0, 0, 0.32));
-  g.add(box(0.06, 0.5, 0.7, w, -0.37, 0), box(0.06, 0.5, 0.7, w, 0.37, 0));
-  g.add(box(0.82, 0.05, 0.08, d, 0, 0.22, 0.34), box(0.82, 0.05, 0.08, d, 0, 0.22, -0.34));
-  if (fill > 0) g.add(box(0.66, 0.44 * fill, 0.56, mat(itemColor(item), 0.95), 0, 0.06));
-  return g;
-}

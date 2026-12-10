@@ -143,7 +143,7 @@ describe('workshop layout and bookings', () => {
     expect(canPlace(s, 'anvil', 6, 4)).toBe(false); // on the anvil's standing spot
     expect(canPlace(s, 'anvil', 0, 0)).toBe(false); // back wall
     expect(canPlace(s, 'anvil', 0, 8)).toBe(false); // no room in front
-    expect(canPlace(s, 'anvil', 7, 3)).toBe(true); // next to it
+    expect(canPlace(s, 'anvil', 5, 4)).toBe(true); // beside its standing spot
     expect(build(s, 'forge', 13, 4)).toBe(false); // 2 wide, sticks out
   });
 
@@ -158,8 +158,8 @@ describe('workshop layout and bookings', () => {
     expect(canPlace(s, 'anvil', 2, 5)).toBe(false); // on its work tiles
     expect(canPlace(s, 'anvil', 0, 5)).toBe(true); // behind it is free (the bench stands below)
     // work tile above: must not reach the back wall
-    expect(canPlace(s, 'anvil', 8, 1, undefined, 2)).toBe(false);
-    expect(canPlace(s, 'anvil', 8, 2, undefined, 2)).toBe(true);
+    expect(canPlace(s, 'anvil', 1, 1, undefined, 2)).toBe(false);
+    expect(canPlace(s, 'anvil', 1, 2, undefined, 2)).toBe(true);
     // turning while moving; omitted rot keeps the current one
     expect(moveStation(s, forge.uid, 4, 6, 1)).toBe(true);
     expect(standSpot(forge)).toEqual({ x: 3, y: 6.5 });
@@ -194,7 +194,7 @@ describe('workshop layout and bookings', () => {
     expect(storageCap(s, 'coal')).toBe(30);
     expect(buy(s, 'coal', 26)).toBe(true);
     expect(buy(s, 'coal', 1)).toBe(false);
-    expect(build(s, 'bin', 1, 6, 'coal')).toBe(true);
+    expect(build(s, 'bin', 1, 4, 'coal')).toBe(true);
     expect(storageCap(s, 'coal')).toBe(60);
     expect(storageCap(s, 'wood')).toBe(30);
     expect(storageCap(s, 'tin')).toBe(0); // no storage for it
@@ -234,14 +234,18 @@ describe('storages for single materials', () => {
     expect(s.stations.some((x) => x.kind === 'storage')).toBe(false);
     const bins = s.stations.filter((x) => x.kind === 'bin');
     // the most held three go on the old storage's tiles, the rest nearby
-    expect(bins.slice(0, 3).map((b) => [b.item, b.x, b.y])).toEqual([
-      ['copper_ore', 10, 6],
-      ['coal', 11, 6],
-      ['copper_ingot', 12, 6],
+    // ingots and wood go on the old storage's tiles; ore and coal get big crates where they fit,
+    // tin finds no room left in this small smithy, but its stock is kept
+    expect(bins.map((b) => [b.item, b.x, b.y])).toEqual([
+      ['copper_ingot', 10, 6],
+      ['bronze_ingot', 11, 6],
+      ['wood', 12, 6],
+      ['copper_ore', 7, 3],
+      ['coal', 3, 5],
     ]);
-    expect(bins.map((b) => b.item).sort()).toEqual(['coal', 'copper_ingot', 'copper_ore', 'tin']);
+    for (const b of bins) expect(canPlace(s, 'bin', b.x, b.y, b.uid, 0, b.item)).toBe(true);
     expect(stock(s)).toEqual(old.inv);
-    for (const m of ['copper_ore', 'coal', 'tin', 'copper_ingot'] as const) expect(storageCap(s, m)).toBe(30);
+    for (const m of ['copper_ore', 'coal', 'copper_ingot'] as const) expect(storageCap(s, m)).toBe(30);
   });
 });
 
@@ -395,7 +399,7 @@ describe('storage window: type and restocking', () => {
     expect(storageCap(s, 'bronze_ingot')).toBe(60);
     // ore is not on sale before smelting is known
     s.coins = 1000;
-    build(s, 'bin', 1, 6, 'copper_ore');
+    build(s, 'bin', 1, 4, 'copper_ore');
     const crate = bin(s, 'copper_ore');
     expect(retypeBlocker(s, crate.uid, 'tin')).not.toBeNull();
     s.unlocked.push('copper_ingot', 'bronze_ingot');

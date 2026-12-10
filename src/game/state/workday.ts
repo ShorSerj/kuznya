@@ -19,7 +19,7 @@ export const MOOD_NO_SEAT = 10;
 
 /** Tile a worker sits at for seat i: the seat's own tile (the bench in its back half, the gap to sit in front). */
 export function seatSpot(st: Station, i: number) {
-  const [x, y] = tilesOf(st.kind, st.x, st.y, st.rot).body[i];
+  const [x, y] = tilesOf(st.kind, st.x, st.y, st.rot, st.item).body[i];
   return { x, y };
 }
 

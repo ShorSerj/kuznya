@@ -8,8 +8,8 @@ import { act, getMode, getState, openStore, opensWindow, select, setMode } from 
 import { disposeTree, place, stationModel } from './stations3d';
 
 /** Top-left tile for a station held centred under the cursor tile. */
-function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0) {
-  const f = footprint(kind, rot);
+function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0, item?: ItemId) {
+  const f = footprint(kind, rot, item);
   return { x: hx - Math.floor((f.w - 1) / 2), y: hy - Math.floor((f.h - 1) / 2) };
 }
 
@@ -76,7 +76,7 @@ el.addEventListener('pointerup', (e) => {
   const t = tileUnder();
   if (!t) return;
   if (m.type === 'build') {
-    const a = anchorTile(m.kind, t.x, t.y, m.rot);
+    const a = anchorTile(m.kind, t.x, t.y, m.rot, m.item);
     if (act((g) => build(g, m.kind, a.x, a.y, m.item, m.rot))) setMode(null);
     return;
   }
@@ -88,7 +88,7 @@ el.addEventListener('pointerup', (e) => {
   }
   const st = s.stations.find((x) => x.uid === m.uid);
   if (!st) return setMode({ type: 'move', uid: null });
-  const a = anchorTile(st.kind, t.x, t.y, m.rot);
+  const a = anchorTile(st.kind, t.x, t.y, m.rot, st.item);
   if (act((g) => moveStation(g, st.uid, a.x, a.y, m.rot))) setMode({ type: 'move', uid: null });
 });
 
@@ -134,7 +134,7 @@ const drawGhost = (s: GameState) => {
     // nothing picked up: outline the station under the cursor
     const st = stationAt(s, hover.x, hover.y);
     if (!st) return;
-    const f = footprint(st.kind, st.rot);
+    const f = footprint(st.kind, st.rot, st.item);
     ghost.visible = true;
     ghostModel.visible = work.visible = arrows.visible = false;
     padMat.color.set(stationBusy(s, st.uid) ? '#d0632b' : '#ff8a3d');
@@ -144,9 +144,9 @@ const drawGhost = (s: GameState) => {
   }
   if (!kind) return;
   const rot = m.rot ?? 0;
-  const a = anchorTile(kind, hover.x, hover.y, rot);
-  const f = footprint(kind, rot);
-  const ok = canPlace(s, kind, a.x, a.y, ignore, rot);
+  const a = anchorTile(kind, hover.x, hover.y, rot, item);
+  const f = footprint(kind, rot, item);
+  const ok = canPlace(s, kind, a.x, a.y, ignore, rot, item);
   const color = ok ? '#6cc04a' : '#d0632b';
   ghost.visible = ghostModel.visible = work.visible = arrows.visible = true;
   padMat.color.set(color);
@@ -198,7 +198,7 @@ const drawGhost = (s: GameState) => {
     });
     ghostModel.add(g);
   }
-  place(ghostModel, kind, a.x, a.y, rot);
+  place(ghostModel, kind, a.x, a.y, rot, item);
   ghostModel.position.y = 0.02;
 };
 

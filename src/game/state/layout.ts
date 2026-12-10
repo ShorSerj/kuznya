@@ -1,21 +1,28 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { BIN_CAP, CHEST_CAP, CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
 
-/** Width and height in tiles of a station turned this way. */
-export function footprint(kind: StationKind, rot: Rot = 0) {
+/** Width and depth in tiles of an unturned station; a storage's size depends on what it holds. */
+export function stationSize(kind: StationKind, item?: ItemId) {
+  if (kind === 'bin' && item && CRATE_ITEMS.includes(item)) return { w: CRATE_SIZE, d: CRATE_SIZE };
   const { w, d = 1 } = STATION_DEFS[kind];
+  return { w, d };
+}
+
+/** Width and height in tiles of a station turned this way. */
+export function footprint(kind: StationKind, rot: Rot = 0, item?: ItemId) {
+  const { w, d } = stationSize(kind, item);
   return rot % 2 === 0 ? { w, h: d } : { w: d, h: w };
 }
 
 /** Where a worker stands to use a station: centred on its work side. */
 export function standSpot(st: Station) {
   const rot = st.rot ?? 0;
-  const f = footprint(st.kind, rot);
+  const f = footprint(st.kind, rot, st.item);
   const cx = st.x + (f.w - 1) / 2;
   const cy = st.y + (f.h - 1) / 2;
   if (rot === 0) return { x: cx, y: st.y + f.h };
@@ -29,14 +36,14 @@ export function stationName(st: Station) {
 }
 
 /** Tiles taken by a station: its footprint and the line on its work side where smiths stand. */
-export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
-  const f = footprint(kind, rot);
+export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0, item?: ItemId) {
+  const f = footprint(kind, rot, item);
   const body: [number, number][] = [];
   const front: [number, number][] = [];
   for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) body.push([x + i, y + j]);
   // rest furniture has no work line: a bench fills the back half of its tiles, the front half is
   // the gap a worker steps into to sit (seatSpot), so it stands one tile deep in all (Ser's sample)
-  for (let i = 0; i < (isRestKind(kind) ? 0 : STATION_DEFS[kind].w); i++) {
+  for (let i = 0; i < (isRestKind(kind) ? 0 : stationSize(kind, item).w); i++) {
     if (rot === 0) front.push([x + i, y + f.h]);
     else if (rot === 2) front.push([x + i, y - 1]);
     else if (rot === 1) front.push([x - 1, y + i]);
@@ -50,14 +57,14 @@ const key = ([x, y]: [number, number]) => `${x},${y}`;
 const onFloor = ([x, y]: [number, number]) => x >= 0 && x < GRID_W && y >= 1 && y < GRID_H;
 
 /** Can a station of this kind, turned by rot, go with its top-left tile at (x, y)? */
-export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number, rot: Rot = 0) {
-  const mine = tilesOf(kind, x, y, rot);
+export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number, rot: Rot = 0, item?: ItemId) {
+  const mine = tilesOf(kind, x, y, rot, item);
   if (!mine.body.every(onFloor) || !mine.front.every(onFloor)) return false;
   const taken = new Set<string>();
   const blocked = new Set<string>();
   for (const st of s.stations) {
     if (st.uid === ignoreUid) continue;
-    const t = tilesOf(st.kind, st.x, st.y, st.rot);
+    const t = tilesOf(st.kind, st.x, st.y, st.rot, st.item);
     t.body.forEach((p) => {
       taken.add(key(p));
       blocked.add(key(p));
@@ -71,7 +78,7 @@ export function canPlace(s: GameState, kind: StationKind, x: number, y: number, 
 /** Station whose footprint covers this tile. */
 export function stationAt(s: GameState, x: number, y: number) {
   return s.stations.find((st) => {
-    const f = footprint(st.kind, st.rot);
+    const f = footprint(st.kind, st.rot, st.item);
     return x >= st.x && x < st.x + f.w && y >= st.y && y < st.y + f.h;
   });
 }
@@ -89,7 +96,7 @@ export function canBuild(s: GameState, kind: StationKind) {
 
 export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0) {
   const def = STATION_DEFS[kind];
-  if (!canBuild(s, kind) || s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot)) return false;
+  if (!canBuild(s, kind) || s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot, item)) return false;
   if (kind === 'bin' && (!item || !MATERIALS.includes(item))) return false;
   s.coins -= def.cost;
   const st: Station = { uid: s.nextId++, kind, x, y };
@@ -107,7 +114,7 @@ export function moveStation(s: GameState, uid: number, x: number, y: number, rot
   const r = rot ?? st.rot ?? 0;
   // the pickup window is part of the wall
   if (STATION_DEFS[st.kind].fixed) return false;
-  if (stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid, r)) return false;
+  if (stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid, r, st.item)) return false;
   st.x = x;
   st.y = y;
   if (r) st.rot = r;
@@ -188,12 +195,15 @@ export function replaceGeneralStorage(s: GameState) {
       if (r) st.rot = r;
       s.stations.push(st);
     };
+    // ingots and wood on the storage's own tiles; a big crate goes wherever it fits
+    const crates = wanted.filter((m) => CRATE_ITEMS.includes(m));
+    const small = wanted.filter((m) => !CRATE_ITEMS.includes(m));
     for (const [x, y] of tiles) {
-      const item = wanted.shift();
+      const item = small.shift();
       if (item) add(item, x, y, rot);
     }
-    for (const item of wanted.filter((m) => held.includes(m))) {
-      const spot = nearestFree(s, old.x, old.y);
+    for (const item of [...small, ...crates].filter((m) => held.includes(m))) {
+      const spot = nearestFree(s, old.x, old.y, 'bin', item);
       if (spot) add(item, spot.x, spot.y, 0);
     }
   }
@@ -254,6 +264,24 @@ export function giveBench(s: GameState) {
   } while (seatCount(s) < s.workers.length);
 }
 
+/**
+ * Crates from when they took one tile, now 3x3: one that no longer fits moves to the nearest
+ * place that does; with no room anywhere it is taken down for its full price (stock is pooled, nothing is lost).
+ */
+export function fitCrates(s: GameState) {
+  const moved: Station[] = [];
+  for (const st of s.stations.filter((x) => x.kind === 'bin' && x.item && CRATE_ITEMS.includes(x.item))) {
+    if (canPlace(s, 'bin', st.x, st.y, st.uid, st.rot, st.item)) continue;
+    s.stations = s.stations.filter((x) => x !== st);
+    moved.push(st);
+  }
+  for (const st of moved) {
+    const spot = nearestFree(s, st.x, st.y, 'bin', st.item);
+    if (spot) s.stations.push({ ...st, x: spot.x, y: spot.y, rot: undefined });
+    else s.coins += STATION_DEFS.bin.cost;
+  }
+}
+
 /** Old saves that smelted in the forge: a smelter beside the first forge (or as near as fits), free. */
 export function giveSmelter(s: GameState) {
   // a smelter from when it took one tile, now 2x2: where it no longer fits, it moves to the nearest place that does
@@ -270,14 +298,14 @@ export function giveSmelter(s: GameState) {
   if (spot) s.stations.push({ uid: s.nextId++, kind: 'smelter', x: spot.x, y: spot.y });
 }
 
-/** Nearest tile where an unturned one-tile station fits. */
-function nearestFree(s: GameState, x0: number, y0: number, kind: StationKind = 'bin') {
+/** Nearest top-left tile where an unturned station fits. */
+function nearestFree(s: GameState, x0: number, y0: number, kind: StationKind = 'bin', item?: ItemId) {
   let best: { x: number; y: number } | null = null;
   let bestD = Infinity;
   for (let y = 1; y < GRID_H; y++)
     for (let x = 0; x < GRID_W; x++) {
       const d = Math.hypot(x - x0, y - y0);
-      if (d < bestD && canPlace(s, kind, x, y)) {
+      if (d < bestD && canPlace(s, kind, x, y, undefined, 0, item)) {
         best = { x, y };
         bestD = d;
       }

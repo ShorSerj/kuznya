@@ -37,13 +37,13 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
   store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, open chest, pause, speed ×1-3 via advance()); autosave every 5 s
   events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
-  test/                   rule tests by area (progression, workshop, walking, orders, workers, workday, helpers, smelter); setup.ts: newGame/noWindow/run/runUntil/passDay
+  test/                   rule tests by area (progression, workshop, storage, walking, orders, workers, workday, helpers, smelter); setup.ts: newGame/noWindow/run/runUntil/passDay
 src/scene3d/              the workshop scene (Three.js), the only view (the 2D Pixi scene was removed)
   Scene3D.ts              createScene3D(): renderer, orbit camera, lights, frame loop (calls tick()); App.tsx mounts it, no WebGL -> a notice
   stations3d.ts           station models in step with the state: rebuild on stock change, labels, forge lights
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths and chests, build/move ghost
   models.ts               low-poly station models from primitives, shared materials
-  storeModels.ts          3D ingot pallet and wood rack (stock piece by piece), chest
+  storeModels.ts          3D ingot pallet, wood rack, big 3x3 ore crate (stock piece by piece), chest
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
   room.ts                 floor, walls, window; the smith rig (limbs on pivots)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label

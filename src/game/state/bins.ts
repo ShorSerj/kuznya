@@ -1,7 +1,7 @@
 // A resource storage's own window: which material it holds (and changing that),
 // how full it is, buying more right into it.
 
-import { BIN_CAP, ITEMS, SHOP, type ItemId } from '../data';
+import { BIN_CAP, CRATE_ITEMS, ITEMS, SHOP, type ItemId } from '../data';
 import { buy } from './actions';
 import { count, log } from './inventory';
 import { binStock, storageCap } from './layout';
@@ -15,7 +15,7 @@ import type { GameState } from './types';
 export const BIN_KINDS: { kind: 'pallet' | 'rack' | 'crate'; items: ItemId[]; title: string; type: string }[] = [
   { kind: 'pallet', items: ['copper_ingot', 'bronze_ingot'], title: 'складе слитков', type: 'Тип слитков' },
   { kind: 'rack', items: ['wood'], title: 'поленнице', type: 'Тип древесины' },
-  { kind: 'crate', items: ['copper_ore', 'coal', 'tin'], title: 'ящике сырья', type: 'Тип сырья' },
+  { kind: 'crate', items: CRATE_ITEMS, title: 'ящике сырья', type: 'Тип сырья' },
 ];
 
 export const binKind = (item: ItemId) => BIN_KINDS.find((k) => k.items.includes(item)) ?? BIN_KINDS[2];
