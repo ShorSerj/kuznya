@@ -21,4 +21,5 @@ Tab «Освещение» (Ser asked: the forge was too dark) sells light fixtu
 torch in a stand 100 (4), lantern on a post 120 (4), oil lamp on a stand 180 (5), floor candelabrum 200 (6). They are furnishing
 like the rest corner (`isFurnishing`): no work line, any number, taken down freely, no effect on the rules. Each one carries a real
 warm PointLight at its flame (no shadows: point-light shadows cost six renders each) that flickers on its own beat; the tooltip
-says «(Светит на N клеток)». The scene's base fill (HemisphereLight in `Scene3D.ts`) was raised at the same time.
+says «(Светит на N клеток)». While a fixture is placed or moved, a yellow circle on the floor (`edit3d.ts` reach)
+shows where its light reaches: radius = `light`, the PointLight's cut-off distance. The scene's base fill (HemisphereLight in `Scene3D.ts`) was raised at the same time.

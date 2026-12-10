@@ -112,13 +112,19 @@ const arrows = new THREE.Group();
 const arrowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false });
 const arrowGeo = arrowGeometry();
 let arrowsKey = '';
-ghost.add(pad, work, arrows, ghostModel);
+// a light fixture shows how far it lights: a yellow circle on the floor around its flame
+const reachMat = new THREE.MeshBasicMaterial({ color: '#ffd54a', transparent: true, opacity: 0.12, depthWrite: false });
+const reachRingMat = new THREE.MeshBasicMaterial({ color: '#ffd54a', transparent: true, opacity: 0.75, depthWrite: false });
+const reach = new THREE.Group();
+let reachR = 0;
+ghost.add(pad, work, arrows, ghostModel, reach);
 scene.add(grid, ghost);
 let ghostKey = '';
 const drawGhost = (s: GameState) => {
   const m = getMode();
   grid.visible = !!m;
   ghost.visible = false;
+  reach.visible = false;
   el.style.cursor = m ? 'crosshair' : overChest ? 'pointer' : 'default';
   if (!m || !hover) return;
   let kind: StationKind | null = null;
@@ -200,6 +206,21 @@ const drawGhost = (s: GameState) => {
   }
   place(ghostModel, kind, a.x, a.y, rot);
   ghostModel.position.y = 0.02;
+  const r = STATION_DEFS[kind].light ?? 0;
+  reach.visible = r > 0;
+  if (r > 0) {
+    if (r !== reachR) {
+      reachR = r;
+      disposeTree(reach);
+      reach.clear();
+      // the ring keeps the same line width whatever the radius
+      reach.add(
+        new THREE.Mesh(new THREE.CircleGeometry(r, 64).rotateX(-Math.PI / 2), reachMat),
+        new THREE.Mesh(new THREE.RingGeometry(r - 0.05, r, 96).rotateX(-Math.PI / 2), reachRingMat),
+      );
+    }
+    reach.position.set(a.x + f.w / 2, 0.03, a.y + f.h / 2);
+  }
 };
 
   return drawGhost;
