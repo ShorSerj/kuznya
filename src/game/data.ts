@@ -5,6 +5,7 @@ export type ItemId =
   | 'copper_ore'
   | 'iron_ore'
   | 'iron_bloom'
+  | 'iron_bar'
   | 'tin'
   | 'coal'
   | 'wood'
@@ -40,6 +41,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   tin: { id: 'tin', name: 'Олово', price: 3, hasQuality: false },
   iron_ore: { id: 'iron_ore', name: 'Железная руда', price: 2, hasQuality: false },
   iron_bloom: { id: 'iron_bloom', name: 'Железная крица', price: 14, hasQuality: false },
+  iron_bar: { id: 'iron_bar', name: 'Железный прут', price: 10, hasQuality: false },
   coal: { id: 'coal', name: 'Уголь', price: 1, hasQuality: false },
   wood: { id: 'wood', name: 'Дерево', price: 1, hasQuality: false },
   copper_ingot: { id: 'copper_ingot', name: 'Медный слиток', price: 5, hasQuality: false },
@@ -227,13 +229,27 @@ export const RECIPES: RecipeDef[] = [
     output: 'iron_bloom',
     qty: 1,
     inputs: { iron_ore: 3, coal: 2 },
-    steps: [{ station: 'bloomery', time: 30, label: 'Выплавить крицу в сыродутном горне' }],
+    steps: [{ station: 'bloomery', time: 30, label: 'Выплавить крицу в сыродутной печи' }],
     level: 0,
     unlockCost: 8,
     requires: 'lining',
     after: 'bronze_ingot',
-    study: 'Сыродутный горн',
-    desc: 'Железная крица из руды и угля. Торговец начнёт продавать железную руду.',
+    study: 'Сыродутная печь',
+    desc: 'Железная крица из руды и угля в сыродутной печи. Торговец начнёт продавать железную руду.',
+  },
+  {
+    // the bloom is forged: heated in the forge, beaten on the anvil to drive the slag out (a material: no quality)
+    id: 'iron_bar',
+    name: 'Железный прут',
+    output: 'iron_bar',
+    qty: 2,
+    inputs: { iron_bloom: 1 },
+    steps: [heat(8), forge(14, 'Проковать крицу, выбивая шлак')],
+    level: 1,
+    unlockCost: 10,
+    after: 'iron_bloom',
+    study: 'Железо',
+    desc: 'Из крицы в горне и на наковальне получаются плотные железные прутья.',
   },
   {
     id: 'axe',
@@ -541,8 +557,8 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   },
   bloomery: {
     kind: 'bloomery',
-    name: 'Сыродутный горн',
-    desc: 'Низкая глиняная шахта с фурмами и мехами: из железной руды и угля здесь получают крицу.',
+    name: 'Сыродутная печь',
+    desc: 'Не путать с горном: это глиняная шахта с мехами, где из железной руды и угля выплавляют крицу (задача «Железная крица» в «Работе»). Клик по печи объяснит, что нужно.',
     w: 2,
     d: 2,
     cost: 260,
@@ -636,7 +652,7 @@ export const isFurnishing = (k: StationKind) => isRestKind(k) || isLightKind(k);
 export const GENERAL_STORAGE = false;
 
 /** Materials that have storage limits and can get their own storage. */
-export const MATERIALS: ItemId[] = ['copper_ore', 'iron_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot', 'iron_bloom'];
+export const MATERIALS: ItemId[] = ['copper_ore', 'iron_ore', 'tin', 'coal', 'wood', 'copper_ingot', 'bronze_ingot', 'iron_bloom', 'iron_bar'];
 /** How much of each material one general storage holds. */
 export const STORAGE_CAP = 20;
 /** How much one resource storage adds for its material. */

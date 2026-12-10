@@ -3,7 +3,7 @@
 
 import { ITEMS, RECIPES, type ItemId, type RecipeDef } from './data';
 import { NODE_BY_ID, type TreeNode } from './tree';
-import { blueprintAvailable, blueprintNeed, blueprintPrice, canUpgradeBlueprint, isLearned, type GameState } from './state';
+import { blueprintAvailable, blueprintNeed, blueprintPrice, canUpgradeBlueprint, type GameState } from './state';
 
 export type BlueprintCategory = 'all' | 'inventory' | 'weapons' | 'shields' | 'tools' | 'ceramics' | 'jewelry';
 
@@ -100,7 +100,7 @@ export function unlockCards(s: GameState, available: boolean): UnlockCard[] {
   }
   for (const f of FUTURE_BLUEPRINTS) {
     const need = NODE_BY_ID[f.need];
-    cards.push({ key: f.id, name: f.name, price: f.price, need, available: isLearned(s, need), material: f.material });
+    cards.push({ key: f.id, name: f.name, price: f.price, need, available: false, material: f.material });
   }
   return cards.filter((c) => c.available === available).sort((a, b) => b.price - a.price);
 }

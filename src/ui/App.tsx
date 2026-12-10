@@ -7,6 +7,7 @@ import { createScene3D } from '../scene3d/Scene3D';
 import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
 import { SmelterWindow } from './SmelterWindow';
+import { BloomeryWindow } from './BloomeryWindow';
 import { ForgeWindow } from './ForgeWindow';
 import { DayEndBanner } from './DayEndBanner';
 import { ForgeOverlay } from './ForgeOverlay';
@@ -124,7 +125,7 @@ export function App() {
         <LocationBar s={s} />
         <Dock s={s} open={section} onOpen={setSection} />
         {/* steps aside while equipment is placed, like the section windows */}
-        {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : opened.kind === 'smelter' ? <SmelterWindow s={s} uid={opened.uid} /> : opened.kind === 'forge' ? <ForgeWindow s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}
+        {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : opened.kind === 'smelter' ? <SmelterWindow s={s} uid={opened.uid} /> : opened.kind === 'bloomery' ? <BloomeryWindow s={s} uid={opened.uid} /> : opened.kind === 'forge' ? <ForgeWindow s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}
       </main>
       {smith && job && <ForgeOverlay key={job.id} worker={smith} job={job} />}
       <TooltipLayer />

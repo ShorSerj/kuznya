@@ -280,6 +280,7 @@ const MAT_COLOR: Record<string, string> = {
   tin: '#a9b0b6',
   iron_ore: '#6b4a3a',
   iron_bloom: '#6f7377',
+  iron_bar: '#8a9096',
   copper_ingot: '#c7743c',
   bronze_ingot: '#b08a3e',
 };

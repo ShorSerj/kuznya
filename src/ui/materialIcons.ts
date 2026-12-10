@@ -67,6 +67,21 @@ export const MATERIAL_ICONS: Record<string, Icon> = {
       '..........',
     ],
   },
+  iron_bar: {
+    pal: { o: OUT, g: '#8a9096', h: '#b8bdc2', d: '#575c61' },
+    rows: [
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      'oooooooooo',
+      'ohhhhhhhgo',
+      'oggggggggo',
+      'oddddddddo',
+      'oooooooooo',
+      '..........',
+    ],
+  },
   tin: {
     pal: { o: OUT, t: '#a9b0b6', h: '#d4d9dd', d: '#6c7177' },
     rows: [
