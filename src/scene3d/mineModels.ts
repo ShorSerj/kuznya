@@ -41,18 +41,20 @@ export function veinModel(v: Vein) {
   const g = new THREE.Group();
   const rnd = seeded(v.id + 40);
   const face = new THREE.Group();
+  // the camera looks from the south: faces on that side stay low so they never hide a miner standing before them
+  const low = v.y > 0 ? 0.45 : 1;
   const look = ORE_LOOK[v.ore];
   const wall = rock(1.1 * v.size, mat('#5a534b', 1), rnd);
   wall.position.y = 0.6;
-  wall.scale.y = 1.7;
+  wall.scale.y = 1.7 * low;
   face.add(wall);
   for (let i = 0; i < 4; i++) {
     const c = chunk(v.ore, 0.46 * v.size, rnd);
-    c.position.set((rnd() - 0.5) * 1.2, 0.3 + rnd() * 1.1, 0.6 + rnd() * 0.2);
+    c.position.set((rnd() - 0.5) * 1.2, (0.3 + rnd() * 1.1) * low, 0.6 + rnd() * 0.2);
     face.add(c);
   }
   // a seam of ore running across the face
-  const seam = box(1.6 * v.size, 0.14, 0.14, mat(look.fleck, 0.5, 0.3, look.glow), 0, 0.9 + rnd() * 0.3, 0.85);
+  const seam = box(1.6 * v.size, 0.14, 0.14, mat(look.fleck, 0.5, 0.3, look.glow), 0, (0.9 + rnd() * 0.3) * low, 0.85);
   seam.rotation.z = (rnd() - 0.5) * 0.7;
   face.add(seam);
   const spent = new THREE.Group();

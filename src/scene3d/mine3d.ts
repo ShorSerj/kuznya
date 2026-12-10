@@ -73,13 +73,16 @@ export class Mine3D {
         const k = CAVE.rx + 1.6 + ring * 1.7 + rnd() * 0.5;
         const r = rock(0.9 + rnd() * 0.7 + ring * 0.25, stone[Math.floor(rnd() * 3)], rnd);
         r.position.set(Math.cos(a) * k * 1.0, 0.5 + ring * 0.5, Math.sin(a) * k * (CAVE.ry / CAVE.rx + 0.08));
-        r.scale.y = 1.4 + ring * 0.5;
+        // low on the camera's side (south), so the miners at the south veins stay in view
+        r.scale.y = (1.4 + ring * 0.5) * (Math.sin(a) > 0 ? 0.4 : 1);
         r.rotation.y = rnd() * 3;
         scene.add(r);
       }
     }
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + 0.55;
+      // none on the camera's side: a tall prop there would hide a miner
+      if (Math.sin(a) > 0.2) continue;
       const p = minePiece('prop').group;
       p.position.set(Math.cos(a) * (CAVE.rx + 0.2), 0, Math.sin(a) * (CAVE.ry + 0.2));
       p.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)) + Math.PI / 2;

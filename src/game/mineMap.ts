@@ -46,10 +46,10 @@ export const CAVE = { rx: 4.8, ry: 3.6 };
 /** The pieces a new game starts with (negative uids). A lantern comes with it: the dark is no place to start. */
 export function defaultMineItems(): MineItem[] {
   return [
-    { uid: -11, kind: 'cart', x: -1, y: -3, rot: 0 },
-    { uid: -12, kind: 'bedroll', x: -4, y: 0, rot: 0 },
-    { uid: -13, kind: 'sorter', x: 1, y: 2, rot: 0 },
-    { uid: -14, kind: 'lantern', x: 3, y: -1, rot: 0 },
+    { uid: -11, kind: 'cart', x: -1, y: -2, rot: 0 },
+    { uid: -12, kind: 'bedroll', x: -3, y: 0, rot: 0 },
+    { uid: -13, kind: 'sorter', x: 0, y: 1, rot: 0 },
+    { uid: -14, kind: 'lantern', x: 2, y: -1, rot: 0 },
   ];
 }
 
@@ -101,5 +101,5 @@ export const VEIN_BY_ID: Record<number, Vein> = Object.fromEntries(VEINS.map((v)
 /** Where a miner stands to break a vein: on the floor side of the face. */
 export function standByVein(v: Vein): Spot {
   const d = Math.hypot(v.x, v.y) || 1;
-  return { x: v.x - (v.x / d) * 1, y: v.y - (v.y / d) * 1 };
+  return { x: v.x - (v.x / d) * 1.4, y: v.y - (v.y / d) * 1.4 };
 }
