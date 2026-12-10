@@ -419,8 +419,8 @@ export const UPGRADES: UpgradeDef[] = [
   {
     id: 'bellows',
     name: 'Меха для горна',
-    desc: 'Горн и плавильня жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
-    cost: 150,
+    desc: 'Горн можно снабдить мехами (клик по горну): жарче, нагрев на 25% быстрее. Открывает выплавку бронзы.',
+    cost: 100,
     after: 'copper_ingot',
   },
   {
@@ -647,7 +647,10 @@ export const CHEST_CAP_2 = 40;
 export const STORE2_COST = { bin: 90, chest: 70 } as const;
 /** Price of a storage or chest of the given level (level 1 is the STATION_DEFS price). */
 export const storeCost = (kind: StationKind, lvl?: number) =>
-  lvl === 2 && (kind === 'bin' || kind === 'chest') ? STORE2_COST[kind] : lvl === 2 && kind === 'smelter' ? STATION_DEFS.smelter.cost + LINING_PRICE : STATION_DEFS[kind].cost;
+  lvl === 2 && (kind === 'bin' || kind === 'chest') ? STORE2_COST[kind] : lvl === 2 && kind === 'smelter' ? STATION_DEFS.smelter.cost + LINING_PRICE : lvl === 2 && kind === 'forge' ? STATION_DEFS.forge.cost + BELLOWS_PRICE : STATION_DEFS[kind].cost;
+/** A forge with bellows (upgrade `bellows`, Station.lvl = 2): extra price and the forging-step time factor. */
+export const BELLOWS_PRICE = 80;
+export const BELLOWS_SPEED = 0.75;
 /** A lined smelter (upgrade `lining`, Station.lvl = 2): extra price, how much faster it smelts, and every Nth melt gives one more ingot. */
 export const LINING_PRICE = 120;
 export const LINING_SPEED = 0.8;

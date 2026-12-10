@@ -131,7 +131,6 @@ function EquipShop({ s }: { s: GameState }) {
   const mode = getMode();
   const moving = mode?.type === 'move';
   const cur = TABS.find((t) => t.id === tab)!;
-  const bellows = s.upgrades.includes('bellows');
 
   const tile = (e: Entry) => {
     const d = STATION_DEFS[e.kind];
@@ -172,7 +171,7 @@ function EquipShop({ s }: { s: GameState }) {
           setMode(chosen ? null : { type: 'build', kind: e.kind, item: e.item, lvl: e.lvl });
         }}
       >
-        <img src={stationThumb(e.kind, e.item, bellows, undefined, e.lvl)} alt="" draggable={false} />
+        <img src={stationThumb(e.kind, e.item, false, undefined, e.lvl)} alt="" draggable={false} />
         {e.lvl === 2 && <span className="shop-lvl">2 ур.</span>}
         {d.seats && <span className="shop-seats">+{d.seats}<SeatIcon /></span>}
         {!locked && <span className="shop-price">{cost}</span>}
@@ -216,7 +215,7 @@ function EquipShop({ s }: { s: GameState }) {
         {chosen ? (
           <div className="shop-chosen">
             <div className="shop-chosen-pic">
-              <img src={stationThumb(chosen.kind, chosen.item, bellows, undefined, chosen.lvl)} alt="" draggable={false} />
+              <img src={stationThumb(chosen.kind, chosen.item, false, undefined, chosen.lvl)} alt="" draggable={false} />
               <span className="shop-size">{stationSize(chosen.kind, chosen.item).w}×{stationSize(chosen.kind, chosen.item).d}</span>
             </div>
             <div className="shop-chosen-text">

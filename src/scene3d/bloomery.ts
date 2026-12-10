@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PAL } from './palette';
 import { box, cyl, IRON_LIGHT, mat } from './models';
 
-export function bloomeryModel(bellows: boolean) {
+export function bloomeryModel() {
   const g = new THREE.Group();
   const clay = mat('#7d4f36');
   const clayDark = mat('#5e3b2b');
@@ -37,14 +37,12 @@ export function bloomeryModel(bellows: boolean) {
     pipe.position.set(-0.62, 0.42, z);
     g.add(pipe);
   }
-  if (bellows) {
-    // one big leather bellows at each tuyere
-    for (const z of [-0.45, 0.05]) {
-      const b = new THREE.Group();
-      b.add(box(0.3, 0.05, 0.4, mat(PAL.wood)), box(0.28, 0.12, 0.38, mat(PAL.leatherDark), 0, 0.05), box(0.3, 0.04, 0.4, mat(PAL.wood), 0, 0.17));
-      b.position.set(-0.98, 0.1, z);
-      g.add(b);
-    }
+  // one big leather bellows at each tuyere: a bloomery cannot work without them
+  for (const z of [-0.45, 0.05]) {
+    const b = new THREE.Group();
+    b.add(box(0.3, 0.05, 0.4, mat(PAL.wood)), box(0.28, 0.12, 0.38, mat(PAL.leatherDark), 0, 0.05), box(0.3, 0.04, 0.4, mat(PAL.wood), 0, 0.17));
+    b.position.set(-0.98, 0.1, z);
+    g.add(b);
   }
   // the bloom: a rough grey lump on a stone slab, beside a heap of ore and charcoal
   g.add(box(0.5, 0.06, 0.34, mat(PAL.stone), 0.5, 0, 0.52));

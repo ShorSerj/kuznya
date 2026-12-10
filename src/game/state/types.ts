@@ -28,7 +28,7 @@ export interface Station {
    * a smith left there for a helper to carry to a chest (helpers.ts).
    */
   goods?: Record<string, number>;
-  /** For a resource storage or a chest: 2 for a level-2 one (holds twice as much); for a smelter: 2 = lined (upgrade `lining`). Missing is level 1. */
+  /** For a resource storage or a chest: 2 for a level-2 one (holds twice as much); for a smelter: 2 = lined (upgrade `lining`); for a forge: 2 = with bellows (upgrade `bellows`). Missing is level 1. */
   lvl?: 2;
   /** For a lined smelter: melts done, every few give a bonus ingot. */
   melts?: number;

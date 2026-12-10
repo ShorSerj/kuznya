@@ -6,11 +6,11 @@ import { upgradeBlocker, upgradeStation, type GameState, type Station } from '..
 import { act } from '../game/store';
 
 export function UpgradeButton({ s, st }: { s: GameState; st: Station }) {
-  if (st.lvl === 2) return <span className="lvl-tag">{st.kind === 'smelter' ? 'обмазана' : '2 ур.'}</span>;
+  if (st.lvl === 2) return <span className="lvl-tag">{st.kind === 'smelter' ? 'обмазана' : st.kind === 'forge' ? 'с мехами' : '2 ур.'}</span>;
   const why = upgradeBlocker(s, st.uid);
   const price = storeCost(st.kind, 2) - storeCost(st.kind);
-  const what = st.kind === 'chest' ? 'сундук вмещает 40 изделий' : st.kind === 'smelter' ? 'обмазка: плавка на 20% быстрее, каждый 4-й слиток лишний' : 'хранилище вмещает 60 шт.';
-  const verb = st.kind === 'smelter' ? 'Обмазать' : 'Улучшить до 2 ур.';
+  const what = st.kind === 'chest' ? 'сундук вмещает 40 изделий' : st.kind === 'forge' ? 'меха: нагрев в горне на 25% быстрее' : st.kind === 'smelter' ? 'обмазка: плавка на 20% быстрее, каждый 4-й слиток лишний' : 'хранилище вмещает 60 шт.';
+  const verb = st.kind === 'smelter' ? 'Обмазать' : st.kind === 'forge' ? 'Поставить меха' : 'Улучшить до 2 ур.';
   return (
     <button
       className={`small upgrade-btn has-tip${why ? ' off' : ''}`}

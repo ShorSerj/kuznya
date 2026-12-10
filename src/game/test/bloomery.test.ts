@@ -36,7 +36,7 @@ describe('bloomery', () => {
     expect(s.coins).toBe(coins - 260);
   });
 
-  it('a bloom is made from ore and coal at the bloomery, and the bellows speed it up', () => {
+  it('a bloom is made from ore and coal at the bloomery, and the forge bellows do not speed it up', () => {
     const s = ironSmithy();
     expect(enqueue(s, 'iron_bloom')).toBe(false); // nowhere to smelt yet
     expect(build(s, 'bloomery', 4, 5)).toBe(true);
@@ -49,7 +49,7 @@ describe('bloomery', () => {
     expect(s.stations.find((x) => x.uid === job.stationUid)?.kind).toBe('bloomery');
     expect(runUntil(s, () => s.inv.iron_bloom === 1, 60)).toBe(true);
     expect(s.inv.iron_ore ?? 0).toBe(0);
-    expect(stepTime(s, RECIPE_BY_ID.iron_bloom, 0)).toBeCloseTo(30 * 0.75);
+    expect(stepTime(s, RECIPE_BY_ID.iron_bloom, 0)).toBeCloseTo(30);
   });
 });
 
