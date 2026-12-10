@@ -22,15 +22,15 @@ export const HELPER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, 
 /** An engineer neither forges nor carries: walking, research and cooperation. */
 export const ENGINEER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, research: 2, coop: 2 };
 
-/** A woodcutter walks and chops. */
-export const LUMBER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, chop: 2 };
+/** A woodcutter walks, chops, saws and holds out. */
+export const LUMBER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, chop: 2, saw: 2, stamina: 2 };
 
 /** The stats each role has, in the order the cards show them. */
 export const ROLE_STATS: Record<Role, StatId[]> = {
   smith: ['speed', 'smithing', 'carpentry'],
   helper: ['speed', 'bag'],
   engineer: ['speed', 'research', 'coop'],
-  lumberjack: ['speed', 'chop'],
+  lumberjack: ['speed', 'chop', 'saw', 'stamina'],
 };
 
 export const roleOf = (w: { role?: Role }): Role => w.role ?? 'smith';

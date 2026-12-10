@@ -1,18 +1,32 @@
 // Stat rows of «Информация о работнике»: «−»/«+» for free points, icon and pips, then his walking
 // speed or his average seconds per material; planned points show their change in green (Ser's sample).
 
-import { ITEMS, STAT_MAX } from '../game/data';
+import { FOREST, ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import { DAY_SECONDS } from '../game/data';
-import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, woodPerDay, type GameState, type StatId, type Worker } from '../game/state';
+import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, logHits, maxEnergy, sawSeconds, treeHits, type GameState, type StatId, type Worker } from '../game/state';
 import { ITEM_ICONS } from './orderArt';
-import { PixelIcon } from './PixelIcon';
+import { PixelIcon, type Icon } from './PixelIcon';
 import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
 
+const TREE_ICON: Icon = {
+  pal: { o: '#1a1410', g: '#3f7440', d: '#2f5a34', w: '#6b4a2b' },
+  rows: ['....oo....', '...ogdo...', '..ogddgo..', '...ogddo..', '..ogdddgo.', '.ogddddgdo', '...oowwo..', '....owwo..', '....owwo..', '...oooooo.'],
+};
+const BLADE: Icon = {
+  pal: { o: '#1a1410', m: '#b9c0c5', h: '#e1e6e9', w: '#8a5a32' },
+  rows: ['.......oo.', '......ohmo', '.....ohmo.', '....ohmo..', '...ohmo...', '..ohmo....', '.owmo.....', 'owwo......', 'ow........', '..........'],
+};
+const HEART: Icon = {
+  pal: { o: '#4a0d0d', r: '#d83a3a', h: '#f08080' },
+  rows: ['..........', '.oo....oo.', 'orrro.orro', 'orhrrorrro', 'orrrrrrrro', '.orrrrrro.', '..orrrro..', '...orro...', '....oo....', '..........'],
+};
+/** «8 ударов», «2 удара», «1 удар». */
+const hitsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'удар' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'удара' : 'ударов');
 const sec = (x: number) => x.toFixed(1).replace('.', ',');
 
 /** The tooltip line over a material's time, as in Ser's sample: «Кузнец придаёт форму слитку за 22 с.» */
-const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop' | 'chop'>, string> = {
+const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop' | 'chop' | 'saw' | 'stamina'>, string> = {
   smithing: 'Кузнец придаёт форму слитку за',
   carpentry: 'Столяр обрабатывает дерево за',
 };
@@ -28,7 +42,7 @@ function Pips({ n, add = 0 }: { n: number; add?: number }) {
 }
 
 export type Draft = Record<StatId, number>;
-export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0, chop: 0 };
+export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0, chop: 0, saw: 0, stamina: 0 };
 
 /** «−2,0 с.» in green beside a value the planned points change. */
 function Delta({ d, unit }: { d: number; unit: string }) {
@@ -89,18 +103,61 @@ export function StatRow({ s, w, plan, st, left, onAdd }: { s: GameState; w: Work
     );
   }
   if (st === 'chop') {
-    const v = woodPerDay(plan, DAY_SECONDS);
-    const was = woodPerDay(w, DAY_SECONDS);
+    const tree = treeHits(plan);
+    const log = logHits(plan);
     return (
       <div className="wi-stat">
         {head}
         <span className="wi-val">
-          <PixelIcon icon={ITEM_ICONS.wood!} className="wi-item" />
-          {v}/д
-          {v !== was && <em className="wi-delta">{`${v > was ? '+' : '−'}${Math.abs(v - was)}/д`}</em>}
+          <PixelIcon icon={TREE_ICON} className="wi-item" />
+          {tree} {hitsWord(tree)}
+          {tree !== treeHits(w) && <em className="wi-delta">{`${tree < treeHits(w) ? '−' : '+'}${Math.abs(tree - treeHits(w))}`}</em>}
           <span className="wi-tip">
-            <strong>Рубка</strong>
-            Валит, пилит и колет быстрее: около {v} дров в день в телегу.
+            <strong>Рубка дерева</strong>
+            Валит дерево за {tree} {hitsWord(tree)} топора.
+          </span>
+        </span>
+        <span className="wi-val">
+          <PixelIcon icon={ITEM_ICONS.wood!} className="wi-item" />
+          {log} {hitsWord(log)}
+          {log !== logHits(w) && <em className="wi-delta">{`${log < logHits(w) ? '−' : '+'}${Math.abs(log - logHits(w))}`}</em>}
+          <span className="wi-tip">
+            <strong>Рубка древесины</strong>
+            Колет бревно на дрова за {log} {hitsWord(log)}.
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (st === 'saw') {
+    const v = sawSeconds(plan);
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          <PixelIcon icon={BLADE} className="wi-item" />
+          {sec(v)} с.
+          <Delta d={v - sawSeconds(w)} unit="с." />
+          <span className="wi-tip">
+            <strong>Распил</strong>
+            Пилит одно бревно {sec(v)} с.
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (st === 'stamina') {
+    const v = maxEnergy(plan);
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          <PixelIcon icon={HEART} className="wi-item" />
+          {v} оз
+          {v !== maxEnergy(w) && <em className="wi-delta">{`+${v - maxEnergy(w)} оз`}</em>}
+          <span className="wi-tip">
+            <strong>Выносливость</strong>
+            Хватает на {Math.round(v * FOREST.tire)} с. работы, потом ложится спать на лежанку и набирается сил.
           </span>
         </span>
       </div>

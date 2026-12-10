@@ -39,6 +39,7 @@ export function LocationBar({ s }: { s: GameState }) {
               <PixelIcon icon={MATERIAL_ICONS.wood} className="loc-icon" />
               Телега: <b>{s.forest.cart}</b> / {FOREST.cart}
             </div>
+            <p className="muted">Брёвен у козел: {s.forest.logs ?? 0}, чурок у колоды: {s.forest.billets ?? 0}</p>
             {crew.length === 0 ? (
               <p className="muted">Лесорубов нет. Наймите их в окне «Работники» (вкладка «Лесоруб»).</p>
             ) : (

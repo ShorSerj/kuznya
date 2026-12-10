@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { DAY_SECONDS, FOREST } from '../game/data';
 import { CUT_TREES, FOREST_SPOTS, TREE_BY_ID, WILD_TREES, type ForestTree } from '../game/forestMap';
-import { chopFactor, lumberOf, lumberActivity, type GameState, type Worker } from '../game/state';
+import { fellSeconds, lumberOf, lumberActivity, type GameState, type Worker } from '../game/state';
 import { box, cyl, mat } from './models';
 import { PAL, SHIRT_LUMBER, seeded } from './palette';
 import { smithModel, type SmithRig } from './room';
@@ -293,12 +293,13 @@ class Lumberjack3D {
     }
     if ((l.phase === 'fell' || l.phase === 'split') && !moved) {
       // an axe blow every second or so, quicker for a better axeman
-      this.swingT += dt / chopFactor(w);
-      const k = (Math.sin(this.swingT * 6) + 1) / 2;
+      this.swingT += dt;
+      // one blow every FOREST.hit seconds
+      const k = (Math.sin((this.swingT * Math.PI * 2) / FOREST.hit) + 1) / 2;
       armR.rotation.x = -0.9 - k * 1.5;
       armL.rotation.x = -0.9 - k * 0.9;
     } else if (l.phase === 'saw' && !moved) {
-      this.swingT += dt / chopFactor(w);
+      this.swingT += dt;
       armR.rotation.x = -1.2 + Math.sin(this.swingT * 7) * 0.45;
       armL.rotation.x = -0.7;
     } else if (l.carry) {
@@ -333,6 +334,9 @@ export class Forest3D {
   private figures = new Map<number, Lumberjack3D>();
   private actors = new THREE.Group();
   private beds: THREE.Group[] = [];
+  /** Felled logs lying by the sawhorse and billets by the block, shown as many as there are. */
+  private logs: THREE.Mesh[] = [];
+  private billets: THREE.Mesh[] = [];
 
   constructor(dom: HTMLElement, aspect: number) {
     this.camera = new THREE.PerspectiveCamera(38, aspect, 0.1, 120);
@@ -398,6 +402,22 @@ export class Forest3D {
       m.castShadow = true;
       scene.add(m);
     }
+    const wood = mat(PAL.woodLight);
+    for (let i = 0; i < 6; i++) {
+      const l = cyl(0.15, 0.15, 1.7, wood, 7);
+      l.rotation.z = Math.PI / 2;
+      l.position.set(FOREST_SPOTS.sawhorse.x + 2.2, 0.15 + Math.floor(i / 3) * 0.28, FOREST_SPOTS.sawhorse.y - 0.5 + (i % 3) * 0.32);
+      l.visible = false;
+      this.logs.push(l);
+      scene.add(l);
+    }
+    for (let i = 0; i < 12; i++) {
+      const b = cyl(0.13, 0.13, 0.36, wood, 7);
+      b.position.set(FOREST_SPOTS.block.x + 1.3 + (i % 4) * 0.3, 0.18 + Math.floor(i / 8) * 0.34, FOREST_SPOTS.block.y + 0.9 + (Math.floor(i / 4) % 2) * 0.3);
+      b.visible = false;
+      this.billets.push(b);
+      scene.add(b);
+    }
     scene.add(this.actors);
   }
 
@@ -414,7 +434,7 @@ export class Forest3D {
       const w = falling.get(id);
       if (w && w.lj) {
         const t = TREE_BY_ID[id];
-        const p = Math.min(1, w.lj.t / (FOREST.fell * chopFactor(w)));
+        const p = Math.min(1, w.lj.t / fellSeconds(w));
         // shudders at each blow, then topples in the last part
         const lean = Math.max(0, p - 0.7) / 0.3;
         const dx = t.x - w.lj.x;
@@ -423,6 +443,8 @@ export class Forest3D {
         o.tree.quaternion.setFromAxisAngle(new THREE.Vector3(dy / d, 0, -dx / d), lean * lean * 1.4 + Math.sin(w.lj.t * 18) * 0.01 * (1 - lean));
       } else o.tree.quaternion.set(0, 0, 0, 1);
     }
+    this.logs.forEach((m, i) => (m.visible = i < (f.logs ?? 0)));
+    this.billets.forEach((m, i) => (m.visible = i < (f.billets ?? 0)));
     const shown = Math.ceil((Math.min(f.cart, FOREST.cart) / FOREST.cart) * PILE);
     this.pile.forEach((m, i) => (m.visible = i < shown));
     this.beds.forEach((b, i) => (b.visible = i < Math.max(1, s.workers.filter((w) => w.role === 'lumberjack').length)));

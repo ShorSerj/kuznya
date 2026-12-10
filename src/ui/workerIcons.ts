@@ -25,6 +25,23 @@ export const WORKER_ICON: Icon = {
   ],
 };
 
+/** A handsaw: carpentry and a woodcutter's sawing. */
+const HANDSAW: Icon = {
+    pal: { o: '#2e241b' },
+    rows: [
+      '.oo.......',
+      'o..o......',
+      'o..oo.....',
+      '.oooooo...',
+      '...oooooo.',
+      '....oooooo',
+      '.....o.o.o',
+      '..........',
+      '..........',
+      '..........',
+    ],
+  };
+
 export const STAT_ICONS: Record<StatId, Icon> = {
   // a walking man
   speed: {
@@ -122,22 +139,24 @@ export const STAT_ICONS: Record<StatId, Icon> = {
       '..oo......',
     ],
   },
-  // a handsaw
-  carpentry: {
+  // a bolt: stamina
+  stamina: {
     pal: { o: '#2e241b' },
     rows: [
+      '.....oooo.',
+      '....ooo...',
+      '...ooo....',
+      '..ooooooo.',
+      '.....ooo..',
+      '....ooo...',
+      '...oo.....',
+      '..oo......',
       '.oo.......',
-      'o..o......',
-      'o..oo.....',
-      '.oooooo...',
-      '...oooooo.',
-      '....oooooo',
-      '.....o.o.o',
-      '..........',
-      '..........',
       '..........',
     ],
   },
+  carpentry: HANDSAW,
+  saw: HANDSAW,
 };
 
 /** What each stat means, for tooltips. */
@@ -148,7 +167,9 @@ export const STAT_NAMES: Record<StatId, string> = {
   bag: 'Размер сумки: сколько уносит за ходку',
   research: 'Исследование: сколько идей в день он создаёт за чертёжным столом',
   coop: 'Сотрудничество: бонус к идеям, пока работают другие инженеры',
-  chop: 'Рубка: как быстро он валит деревья, пилит и колет дрова',
+  chop: 'Рубка: сколько ударов топора на дерево и на полено',
+  saw: 'Распил: сколько секунд он пилит бревно',
+  stamina: 'Выносливость: сколько он работает, прежде чем лечь спать',
 };
 
 /** Specialties: the smith and the helper; each gets a badge in the card's top right corner. */

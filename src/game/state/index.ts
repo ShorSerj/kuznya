@@ -17,7 +17,7 @@ export * from './mood';
 export { hireBlocker, hireCandidate, refreshCandidates, noSeatForHire, NO_SEAT_TEXT, candidatesOf, roleFull, roleOpen, fullText } from './hiring';
 export { CHORES, CHORE_NAMES, CHORE_TEXT, XP_PER_UNIT, setChore, setChores, openHelpers, doesChore, isSmelting, loadOf } from './helpers';
 export * from './workday';
-export { chopFactor, roundSeconds, woodPerDay, startForestDay, lumberOf, lumberActivity } from './forest';
+export { treeHits, logHits, sawSeconds, maxEnergy, fellSeconds, tasksOf, setLumberTask, ALL_TASKS, roundSeconds, woodPerDay, startForestDay, lumberOf, lumberActivity } from './forest';
 export { newGame } from './newgame';
 export * from './blueprints';
 export * from './actions';

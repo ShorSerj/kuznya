@@ -29,7 +29,7 @@ export function rollCandidate(s: GameState, rng: Rng, role: Role = 'smith'): Can
   const engineer = role === 'engineer';
   const lumber = role === 'lumberjack';
   const stats = lumber
-    ? { speed: stat(), smithing: 0, carpentry: 0, chop: stat() }
+    ? { speed: stat(), smithing: 0, carpentry: 0, chop: stat(), saw: stat(), stamina: stat() }
     : helper
     ? { speed: stat(), smithing: 0, carpentry: 0, bag: stat() }
     : engineer

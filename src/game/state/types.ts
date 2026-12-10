@@ -48,6 +48,10 @@ export interface WorkerStats {
   coop?: number;
   /** Woodcutters only: «Рубка», how fast he fells, saws and splits (forest.ts). */
   chop?: number;
+  /** Woodcutters only: «Распил», seconds to saw a log. */
+  saw?: number;
+  /** Woodcutters only: «Выносливость», how long he works before he must sleep. */
+  stamina?: number;
 }
 
 /** What a worker is hired as: a smith makes things, a helper carries and smelts (helpers.ts). */
@@ -70,6 +74,9 @@ export type LevelUpPlan = 'manual' | 'highest' | 'even' | 'none';
 /** Where a woodcutter is in his round (forest.ts). */
 export type LumberPhase = 'toTree' | 'fell' | 'toSaw' | 'saw' | 'toBlock' | 'split' | 'toCart' | 'toBed';
 
+/** The parts of the work he does («Рубить деревья», «Пилить брёвна», «Рубить древесину»). */
+export type LumberTask = 'fell' | 'saw' | 'split';
+
 /** A woodcutter's place and round in the forest; his x/y stay far off the forge floor. */
 export interface Lumber {
   x: number;
@@ -83,6 +90,10 @@ export interface Lumber {
   carry: 'log' | 'billets' | 'firewood' | null;
   /** Which of the two places beside each thing he stands at. */
   slot: number;
+  /** Stamina left, 0..maxEnergy (forest.ts); missing in old saves: full. */
+  energy?: number;
+  /** Missing: all three. */
+  tasks?: LumberTask[];
 }
 
 /** Felled trees and the cart (forest.ts). */
@@ -91,6 +102,10 @@ export interface Forest {
   cart: number;
   /** Tree id -> the day it was felled; it grows back FOREST.regrowDays later. */
   felled: Record<number, number>;
+  /** Felled logs lying by the sawhorse, waiting to be sawn. */
+  logs?: number;
+  /** Sawn billets by the block, waiting to be split. */
+  billets?: number;
   /** Trees a woodcutter has taken and walks to or is felling. */
   taken: number[];
 }

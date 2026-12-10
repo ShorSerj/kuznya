@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOREST, MAX_LUMBERJACKS } from '../data';
+import { logHits, maxEnergy, sawSeconds, setLumberTask, treeHits } from '../state';
 import { CUT_TREES } from '../forestMap';
 import {
   activity, candidatesOf, count, fireWorker, hireBlocker, hireCandidate, learnNode, load, nodeBlocker, tick, save,
@@ -14,7 +15,7 @@ function withLumberjack() {
   s.unlocked.push('axe');
   expect(learnNode(s, 'helpers')).toBe(true);
   expect(learnNode(s, 'lumber')).toBe(true);
-  s.lumberCandidates = [{ name: 'Фрол', role: 'lumberjack', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, chop: 2 }, traits: [], wage: 4, price: 70 }];
+  s.lumberCandidates = [{ name: 'Фрол', role: 'lumberjack', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, chop: 2, saw: 2, stamina: 2 }, traits: [], wage: 4, price: 70 }];
   expect(hireCandidate(s, 0, 'lumberjack')).toBe(true);
   return { s, w: s.workers.find((x) => x.role === 'lumberjack')! };
 }
@@ -38,7 +39,7 @@ describe('forest', () => {
     expect(s.workers.filter((x) => x.role === 'lumberjack')).toHaveLength(1);
     // a second and a third: only MAX_LUMBERJACKS fit
     for (let i = 0; i < MAX_LUMBERJACKS; i++) {
-      s.lumberCandidates = [{ name: `Лука${i}`, role: 'lumberjack', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, chop: 2 }, traits: [], wage: 4, price: 70 }];
+      s.lumberCandidates = [{ name: `Лука${i}`, role: 'lumberjack', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, chop: 2, saw: 2, stamina: 2 }, traits: [], wage: 4, price: 70 }];
       hireCandidate(s, 0, 'lumberjack');
     }
     expect(s.workers.filter((x) => x.role === 'lumberjack')).toHaveLength(MAX_LUMBERJACKS);
@@ -108,5 +109,40 @@ describe('forest', () => {
     Object.assign(globalThis, { localStorage: { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => (store[k] = v), removeItem: (k: string) => delete store[k] } });
     save(s);
     expect(load().forest).toBeTruthy();
+  });
+
+  it('stats: more «Рубка» means fewer blows, more «Распил» a quicker saw, stamina counts in points', () => {
+    const { w } = withLumberjack();
+    const [tree, log, saw, hp] = [treeHits(w), logHits(w), sawSeconds(w), maxEnergy(w)];
+    w.stats.chop = 3;
+    w.stats.saw = 3;
+    w.stats.stamina = 3;
+    expect(treeHits(w)).toBe(tree - 2);
+    expect(logHits(w)).toBe(log - 2);
+    expect(sawSeconds(w)).toBe(saw - 1);
+    expect(maxEnergy(w)).toBe(hp + 20);
+    w.traits = ['axeman', 'frail'];
+    expect(treeHits(w)).toBe(tree - 4);
+    expect(maxEnergy(w)).toBe(hp + 10);
+  });
+
+  it('two woodcutters share the work: one fells and saws, the other splits and loads', () => {
+    const { s, w } = withLumberjack();
+    s.lumberCandidates = [{ name: 'Лука', role: 'lumberjack', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, chop: 2, saw: 2, stamina: 2 }, traits: [], wage: 4, price: 70 }];
+    expect(hireCandidate(s, 0, 'lumberjack')).toBe(true);
+    const mate = s.workers.filter((x) => x.role === 'lumberjack')[1];
+    expect(setLumberTask(s, w.id, 'split', false)).toBe(true);
+    setLumberTask(s, mate.id, 'fell', false);
+    setLumberTask(s, mate.id, 'saw', false);
+    expect(runUntil(s, () => s.forest.cart >= FOREST.yield, 200)).toBe(true);
+    expect(w.lj!.carry).not.toBe('firewood');
+  });
+
+  it('he sleeps when his stamina is gone and gets up rested', () => {
+    const { s, w } = withLumberjack();
+    w.lj!.energy = 0.2;
+    expect(runUntil(s, () => w.state === 'resting' && w.lj!.phase === 'toBed', 100)).toBe(true);
+    expect(runUntil(s, () => w.lj!.phase !== 'toBed', 300)).toBe(true);
+    expect(w.lj!.energy).toBeGreaterThanOrEqual(maxEnergy(w) - 1);
   });
 });
