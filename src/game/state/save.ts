@@ -46,6 +46,7 @@ export function load(): GameState {
           o.accepted ??= true;
           o.urgent ??= true;
           o.delivered ??= 0;
+          o.ideas ??= 0;
         }
         // saves from before blueprints: the drafting work is known from the start
         if (!s.unlocked.includes('blueprint')) s.unlocked.unshift('blueprint');
