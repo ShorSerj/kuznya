@@ -39,7 +39,7 @@ shut equipment off from the workers (a door may; `staysTogether`); equipment goe
 (`reachable`). A new game (and an old save, `giveWalls`) starts walled round 4×2 blocks: the old hall two tiles wider, the
 pickup window moved to the new right wall (x 15), a window in the back wall, a door in the front one. The pickup window sits
 against a plain wall; it can be moved («Переставить») to another plain wall, and its wall can't be changed or taken down.
-«Верхняя стена», «Нижняя стена», «Пол» are «скоро».
+«Верхняя стена», «Нижняя стена» are «скоро».
 
 Scene: the ground (`walls3d.ts` Building3D) is flags where walls close in (`enclosedBlocks`, only the look), cobbles elsewhere. Wall pieces: stone plinth, plaster,
 timber frame; a door stands ajar, a window is glazed. Every wall is full height: Ser does not want them cut away (the
@@ -47,3 +47,11 @@ camera turns). One corner post per node, shared by the walls meeting there, and 
 coplanar faces flickered. Walls take no shadows (grazing sun drew stair-steps); the sun's shadow box covers the plot. In wall mode the scene shows the tile grid and bold 4×4 block lines (`wallEdit3d.ts`); the edge
 under the pointer (wall face first, then floor) gets a green or red ghost, or a red X to take down; the hint box says why not.
 The camera starts over the middle of the walled part (or the plot) and zooms out far enough to see the whole plot.
+
+«Пол» (Ser: purely decorative): coverings laid on a whole block (4×4 tiles) at a time. `data.ts` FLOOR_DEFS: «Дощатый пол» 20,
+«Тёмные доски» 35, «Булыжник» 25, «Каменные плиты» 30, «Светлая плитка» 40; SOON_FLOORS (checker, slate, basalt, brick) are
+greyed «скоро». The X tile takes one up (half the price back). A covering replaces the one under it; `state/floors.ts`
+layFloor/removeFloor, `GameState.floors` (block `i,j` -> kind; old saves get `{}`). Nothing in the rules reads it. The mode
+stays on until Esc (`EditMode` `floor`); the block under the pointer is green/red (`wallEdit3d.ts` FloorGhost). In the scene
+`floorModels.ts` floorPatch builds a block as one instanced mesh just over the ground, and the same code draws the tile
+pictures from above (`stationThumbs.ts` floorThumb).

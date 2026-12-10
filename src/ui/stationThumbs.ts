@@ -2,13 +2,14 @@
 // off screen from the scene camera's side and kept as a data URL.
 
 import * as THREE from 'three';
-import { isLightKind, type ItemId, type StationKind, type WallKind } from '../game/data';
+import { isLightKind, type FloorKind, type ItemId, type SoonFloor, type StationKind, type WallKind } from '../game/data';
 import { anvilModel, barrelModel, draftingModel, forgeModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 import { lightModel } from '../scene3d/lightModels';
 import { wallPiece } from '../scene3d/walls3d';
+import { floorPatch } from '../scene3d/floorModels';
 
 /** A «скоро» piece of the rest corner, for its greyed shop tile. */
 export function soonThumb(kind: SoonRest) {
@@ -45,7 +46,7 @@ function getStage() {
 function render(
   key: string,
   make: () => THREE.Object3D,
-  focus?: { at: THREE.Vector3; dist: number; w?: number; h?: number },
+  focus?: { at: THREE.Vector3; dist: number; w?: number; h?: number; top?: boolean },
   size?: { w: number; h: number },
 ) {
   let u = cache.get(key);
@@ -59,7 +60,7 @@ function render(
   const centre = focus?.at ?? box.getCenter(new THREE.Vector3());
   const r = box.getBoundingSphere(new THREE.Sphere()).radius;
   const dist = focus?.dist ?? (r / Math.sin(THREE.MathUtils.degToRad(st.camera.fov / 2))) * 0.92;
-  const side = focus ? new THREE.Vector3(0.3, 0.12, 1) : new THREE.Vector3(0.45, 0.75, 1);
+  const side = focus?.top ? new THREE.Vector3(0, 1, 0.12) : focus ? new THREE.Vector3(0.3, 0.12, 1) : new THREE.Vector3(0.45, 0.75, 1);
   st.camera.position.copy(centre).add(side.normalize().multiplyScalar(dist));
   st.camera.lookAt(centre);
   // a bigger or taller picture (the worker info card) renders at its own size, then back to tiles
@@ -79,6 +80,17 @@ function render(
   obj.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
   cache.set(key, u);
   return u;
+}
+
+/** A floor covering seen from above, for the «Пол» tiles. */
+export function floorThumb(kind: FloorKind | SoonFloor) {
+  return render(`floor:${kind}`, () => {
+    const g = new THREE.Group();
+    const patch = floorPatch(kind);
+    patch.position.set(-2, 0, -2);
+    g.add(patch);
+    return g;
+  }, { at: new THREE.Vector3(0, 0, 0), dist: 6.4, top: true });
 }
 
 /** A wall segment for the «Строительство» tiles. */

@@ -8,6 +8,7 @@ import { behindShowcase, edgeBetween, edgeKey, enclosedBlocks, hallOf, parseEdge
 import { PAL, seeded } from './palette';
 import { box, mat } from './models';
 import { disposeTree } from './stations3d';
+import { floorPatch } from './floorModels';
 
 const H = 2.4;
 const T = 0.3;
@@ -115,6 +116,23 @@ function showcaseSkips(s: GameState, e: Edge) {
 export class Building3D {
   readonly group = new THREE.Group();
   readonly walls = new THREE.Group();
+  private floors = new THREE.Group();
+  private floorSig = '';
+
+  /** «Пол» coverings, one patch per covered block. */
+  private syncFloors(s: GameState) {
+    const sig = JSON.stringify(s.floors ?? {});
+    if (sig === this.floorSig) return;
+    this.floorSig = sig;
+    // the patches share one geometry and material: dropped, not disposed
+    this.floors.clear();
+    for (const [k, kind] of Object.entries(s.floors ?? {})) {
+      const [i, j] = k.split(',').map(Number);
+      const patch = floorPatch(kind);
+      patch.position.set(i * BLOCK, 0, 1 + j * BLOCK);
+      this.floors.add(patch);
+    }
+  }
   private ground: THREE.InstancedMesh;
   private sig = '';
   private shade: number[] = [];
@@ -130,10 +148,11 @@ export class Building3D {
     // the street around the plot
     const base = box(W + 6, 0.2, D + 6, mat('#1c1713'), W / 2, -0.32, 1 + D / 2);
     base.receiveShadow = true;
-    this.group.add(this.ground, base, this.walls);
+    this.group.add(this.ground, base, this.walls, this.floors);
   }
 
   sync(s: GameState) {
+    this.syncFloors(s);
     const win = s.stations.filter((x) => x.kind === 'showcase').map((x) => `${x.x},${x.y},${x.rot ?? 0}`);
     const sig = JSON.stringify(s.walls) + win.join(';');
     if (sig === this.sig) return;

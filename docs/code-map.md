@@ -25,6 +25,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
+    floors.ts             «Пол»: layFloor/removeFloor/floorBlocker, coverings by block (decor only)
     walls.ts              «Строительство»: wall segments on block edges (edge keys), hallOf (the whole plot), enclosedBlocks (walled part, for the look), inside/passable/reachable, place/remove walls and their blockers, the pickup window against a wall (showcaseFits), giveWalls (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
     orders.ts             orders: accept/decline; planOrder queues a taken order's crafts (tagged orderId) and intermediates; deliverPiece, self-completion
@@ -49,6 +50,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
   room.ts                 the smith rig (limbs on pivots)
   walls3d.ts              Building3D: the plot's ground (hall flags, street cobbles) and wall pieces (wall, door ajar, window) and shared corner posts, rebuilt when walls change
+  floorModels.ts          «Пол» coverings: floorPatch (one block as an instanced mesh), also the tile pictures
   wallEdit3d.ts           wall mode in the scene: edgeAt (block edge under the pointer), bold 4x4 block lines, WallGhost (green/red piece, red X to take down)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)

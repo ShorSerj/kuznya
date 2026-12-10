@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_W, STATION_DEFS, WALL_DEFS } from '../data';
+import { FLOOR_DEFS, GRID_W, STATION_DEFS, WALL_DEFS } from '../data';
 import {
   build,
   canPlace,
   enclosedBlocks,
+  floorBlocker,
+  layFloor,
+  removeFloor,
   hallOf,
   inside,
   load,
@@ -130,5 +133,23 @@ describe('the hall, its floor and walls', () => {
     const s = loadOf(old);
     expect(Object.keys(s.walls)).toHaveLength(12);
     expect(s.stations.find((x) => x.kind === 'showcase')!.x).toBe(15);
+  });
+});
+
+describe('floor coverings', () => {
+  it('a covering is laid on a whole block for its price, replaced, taken up for half; the rules never read it', () => {
+    const s = newGame();
+    s.coins = 100;
+    expect(layFloor(s, 1, 0, 'planks')).toBe(true);
+    expect(s.coins).toBe(100 - FLOOR_DEFS.planks.cost);
+    expect(floorBlocker(s, 1, 0, 'planks')).toMatch(/уже/);
+    expect(floorBlocker(s, 7, 0, 'tiles')).toMatch(/пределами/);
+    expect(layFloor(s, 1, 0, 'flags')).toBe(true);
+    expect(s.floors).toEqual({ '1,0': 'flags' });
+    expect(removeFloor(s, 1, 0)).toBe(true);
+    expect(removeFloor(s, 1, 0)).toBe(false);
+    expect(s.coins).toBe(100 - FLOOR_DEFS.planks.cost - FLOOR_DEFS.flags.cost + FLOOR_DEFS.flags.cost / 2);
+    s.coins = 5;
+    expect(layFloor(s, 2, 2, 'tiles')).toBe(false);
   });
 });

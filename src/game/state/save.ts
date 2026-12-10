@@ -29,6 +29,8 @@ export function load(): GameState {
         s.stations ??= defaultStations();
         // saves from before walls: the starting hall, two tiles wider, pickup window in the new right wall
         giveWalls(s);
+        // saves from before floor coverings: bare ground
+        s.floors ??= {};
         for (const j of s.jobs) j.stationUid ??= null;
         // saves from before carrying: queued jobs had their inputs taken already
         for (const j of s.jobs) {
