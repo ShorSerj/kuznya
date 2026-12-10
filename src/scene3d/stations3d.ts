@@ -7,7 +7,7 @@ import { BIN_CAP, CHEST_CAP, type ItemId, type StationKind } from '../game/data'
 import { binStock, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
-import { chestModel, palletModel, rackModel } from './storeModels';
+import { chestModel, palletModel, rackModel, showcaseModel } from './storeModels';
 import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 import { restModel } from './restModels';
@@ -66,6 +66,11 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       const n = chestCount(st);
       const f = n === 0 ? 0 : n >= CHEST_CAP ? 2 : 1;
       return [`chest:${f}`, () => ({ group: chestModel(f) })];
+    }
+    case 'showcase': {
+      const n = chestCount(st);
+      const f = n === 0 ? 0 : n < 4 ? 1 : 2;
+      return [`showcase:${f}`, () => ({ group: showcaseModel(f) })];
     }
     default: {
       const kind = st.kind;
@@ -158,7 +163,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
   }
 }
 
-/** Pieces left on a station for a helper: a small tag over it while any lie there. */
+/** Pieces lying on a showcase (no order wants them yet), or on a station in an old save: a small tag while any lie there. */
 function syncTray(scene: THREE.Scene, v: View, st: Station, c: THREE.Vector3) {
   const n = st.kind === 'chest' ? 0 : chestCount(st);
   const first = n > 0 ? parseKey(Object.keys(st.goods!)[0]).item : null;
@@ -178,5 +183,5 @@ function syncTray(scene: THREE.Scene, v: View, st: Station, c: THREE.Vector3) {
   const icon = ITEM_ICONS[first];
   v.tray.element.innerHTML = `${icon ? iconSvg(icon) : ''}<b>${n}</b>`;
   v.tray.element.style.display = '';
-  v.tray.position.set(c.x, 1.25, c.z);
+  v.tray.position.set(c.x, st.kind === 'showcase' ? 2.15 : 1.25, c.z);
 }

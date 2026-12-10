@@ -8,6 +8,7 @@ import { DayEndBanner } from './DayEndBanner';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
 import { TopBar } from './TopBar';
+import { TooltipLayer } from './Tooltip';
 
 export function App() {
   const s = useGame();
@@ -96,6 +97,7 @@ export function App() {
         {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}
       </main>
       {smith && job && <ForgeOverlay key={job.id} worker={smith} job={job} />}
+      <TooltipLayer />
     </div>
   );
 }

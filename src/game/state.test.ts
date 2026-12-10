@@ -1641,26 +1641,52 @@ describe('helpers', () => {
     expect(runUntil(s, () => s.jobs.length === 0)).toBe(true);
   });
 
-  it('a smith leaves the finished piece at the station, and a helper carries it to the chest', () => {
+  it('with a showcase, the order piece goes to the chest and a helper carries it to the showcase', () => {
     const { s, h } = withHelper();
     setChores(s, h.id, ['items']);
     s.inv.copper_ingot = 3;
-    enqueue(s, 'nails');
-    const anvil = s.stations.find((x) => x.kind === 'anvil')!;
     const chest = s.stations.find((x) => x.kind === 'chest')!;
-    const pieces = (st: typeof anvil) => Object.values(st.goods ?? {}).reduce((a, n) => a + n, 0);
-    expect(runUntil(s, () => pieces(anvil) > 0)).toBe(true);
+    const shop = { uid: 950, kind: 'showcase' as const, x: 2, y: 5 };
+    s.stations.push(shop);
+    s.orders.push({ id: 70, item: 'nails', qty: 1, minQuality: 0, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
+    startOrder(s, 70);
+    expect(s.jobs.length).toBe(1);
+    const coins = s.coins;
+    // the smith puts it in the chest, not in the customer's hands
+    expect(runUntil(s, () => Object.keys(chest.goods ?? {}).length > 0 || !s.orders.some((o) => o.id === 70))).toBe(true);
+    expect(s.orders.some((o) => o.id === 70)).toBe(true);
+    // it is on its way: «В работу» queues nothing more
+    expect(startOrder(s, 70)!.queued).toBe(0);
     expect(s.jobs.length).toBe(0);
-    // it counts as stock while it lies there
-    expect(count(s, 'nails')).toBe(1);
-    expect(runUntil(s, () => pieces(chest) > 0)).toBe(true);
-    expect(pieces(anvil)).toBe(0);
+    expect(runUntil(s, () => !s.orders.some((o) => o.id === 70))).toBe(true);
+    expect(s.coins).toBe(coins + 10);
+    expect(Object.keys(chest.goods ?? {}).length).toBe(0);
     expect(h.xp).toBe(1);
+    // pieces nobody ordered stay in the chests
+    enqueue(s, 'nails');
+    expect(runUntil(s, () => s.jobs.length === 0)).toBe(true);
+    run(s, 10);
     expect(count(s, 'nails')).toBe(1);
-    // selling takes a piece wherever it lies
-    anvil.goods = { 'nails@1': 1 };
-    expect(sell(s, 'nails@1', 1)).toBe(true);
-    expect(anvil.goods).toEqual({});
+    expect(Object.values(chest.goods ?? {}).reduce((a, n) => a + n, 0)).toBe(1);
+  });
+
+  it('without a showcase the order piece goes straight to the customer, as before', () => {
+    const { s, h } = withHelper();
+    setChores(s, h.id, ['items']);
+    s.inv.copper_ingot = 3;
+    s.orders.push({ id: 71, item: 'nails', qty: 1, minQuality: 0, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
+    startOrder(s, 71);
+    expect(runUntil(s, () => !s.orders.some((o) => o.id === 71))).toBe(true);
+    expect(h.xp).toBe(0);
+  });
+
+  it('a piece already on the showcase goes to a new order at once', () => {
+    const { s } = withHelper();
+    s.stations.push({ uid: 951, kind: 'showcase', x: 2, y: 5, goods: { 'nails@2': 1 } });
+    s.orders.push({ id: 72, item: 'nails', qty: 1, minQuality: 1, reward: 10, urgent: false, accepted: true, expiresAt: null, delivered: 0 });
+    startOrder(s, 72);
+    expect(s.orders.some((o) => o.id === 72)).toBe(false);
+    expect(s.stations.find((x) => x.uid === 951)!.goods).toEqual({});
   });
 
   it('a helper smelts, and the smiths leave smelting to him', () => {
@@ -1709,6 +1735,15 @@ describe('helpers', () => {
     delete (globalThis as { localStorage?: unknown }).localStorage;
     expect(s.workers[0].role).toBe('smith');
     expect(s.helperCandidates).toEqual([]);
+    // a piece left on a station by the first helpers goes to a chest
+    const old2 = freshGame();
+    old2.stations.find((x) => x.kind === 'anvil')!.goods = { 'nails@1': 2 };
+    const saved2 = JSON.stringify(old2);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved2 };
+    const s2 = load();
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+    expect(s2.stations.find((x) => x.kind === 'anvil')!.goods).toBeUndefined();
+    expect(s2.stations.find((x) => x.kind === 'chest')!.goods).toEqual({ 'nails@1': 2 });
   });
 });
 

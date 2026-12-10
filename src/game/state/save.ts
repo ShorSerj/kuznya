@@ -71,6 +71,13 @@ export function load(): GameState {
           w.role ??= 'smith';
         }
         s.helperCandidates ??= [];
+        // pieces a smith left on a station for a helper (PR #62) go to the chests: now smiths carry them there
+        for (const st of s.stations) {
+          if (st.kind === 'chest' || st.kind === 'showcase' || !st.goods) continue;
+          const goods = st.goods;
+          delete st.goods;
+          for (const [k, n] of Object.entries(goods)) add(s, k, n);
+        }
         // saves from before choosing whom to hire: three people ask for work
         if (!s.candidates) fillCandidates(s, Math.random);
         // saves from before chests: one chest, and the finished goods go into it

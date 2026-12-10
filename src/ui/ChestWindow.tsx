@@ -17,19 +17,25 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
     return s.orders.some((o) => o.accepted && o.item === p.item && (p.quality ?? 1) >= o.minQuality);
   };
   const others = s.stations.filter((x) => x.kind === 'chest').length - 1;
+  const shop = st.kind === 'showcase';
+  const title = shop ? 'Витрина' : 'Сундук';
   return (
-    <div className="window window-chest" role="dialog" aria-label="Сундук">
+    <div className="window window-chest" role="dialog" aria-label={title}>
       <div className="window-head">
-        <h2>Сундук</h2>
+        <h2>{title}</h2>
         <button className="small ghost" onClick={() => openStore(null)} title="Закрыть (Esc)" aria-label="Закрыть">
           ×
         </button>
       </div>
       <div className="window-body">
-        <p className={`muted ${n >= CHEST_CAP ? 'warn' : ''}`}>
-          Занято {n} из {CHEST_CAP}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
-        </p>
-        {keys.length === 0 && <p className="muted">Пусто. Кузнецы кладут сюда готовые изделия.</p>}
+        {shop ? (
+          <p className="muted">Здесь торговцы забирают заказы. Помощники приносят сюда изделия для заказов из сундуков.</p>
+        ) : (
+          <p className={`muted ${n >= CHEST_CAP ? 'warn' : ''}`}>
+            Занято {n} из {CHEST_CAP}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
+          </p>
+        )}
+        {keys.length === 0 && <p className="muted">{shop ? 'Пусто: всё принесённое забрали заказчики.' : 'Пусто. Кузнецы кладут сюда готовые изделия.'}</p>}
         {keys.map((k) => {
           const { item, quality } = parseKey(k);
           return (
@@ -45,7 +51,7 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
             </div>
           );
         })}
-        <p className="muted">Заказ отдаётся во вкладке «Заказы»: изделия для него возьмут из сундуков.</p>
+        {!shop && <p className="muted">Изделия для заказов помощники уносят на витрину; без витрины их отдают прямо отсюда.</p>}
       </div>
     </div>
   );

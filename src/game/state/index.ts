@@ -22,4 +22,5 @@ export { tick, startNextDay } from './sim';
 export { ideasWord } from './jobs';
 export { carrying, activity, coolingOnAir } from './activity';
 export * from './save';
+export { viaShowcase, orderOnWay } from './showcase';
 export { isLearned, nodeCost, nodeBlocker, nodeState, learnableCount, learnNode, goalText, type NodeState } from './tree';

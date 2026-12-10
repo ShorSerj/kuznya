@@ -1,7 +1,8 @@
 // Helpers («Помощники», learned in «Дерево мастерства»): they keep the smiths at their anvils and
 // benches. Each helper does any mix of three chores, set in his info card:
-// - «Переноска изделий» (items): a smith leaves a finished piece on the station he made it at
-//   (Station.goods there, a «tray»), and a helper carries such pieces to a chest, up to his bag a trip;
+// - «Переноска изделий» (items): chests -> «Витрина»
+//   ... no more: smiths put every piece in a chest, and a helper carries the pieces the taken orders wait
+//   for from the chests to the showcase, where the customers get them (showcase.ts);
 // - «Пополнение сырья» (restock): when a smith takes a job, a free helper is called to bring its inputs
 //   from the storages to the smith at his station (Job.porter), so the smith walks straight to work;
 // - «Плавка слитков» (smelt): helpers take the smelting jobs from the shared queue; smiths then leave them.
@@ -9,9 +10,10 @@
 // (units a trip). Ser's sample also has «Переноска слитков между хранилищами»: here every material's
 // stock is pooled over its storages, so there is nothing to carry between them.
 
-import { CHEST_CAP, MATERIALS, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
+import { MATERIALS, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
 import { besideSpot, standsOnCell, tileTaken, walkTo } from '../movement';
-import { add, chestCount, chests, count, parseKey, putInChest, takeAny, trays } from './inventory';
+import { add, count, parseKey, takeAny } from './inventory';
+import { carryToShowcase, chestToEmpty } from './showcase';
 import { gainXp, missingInputs, nearest, storesFor } from './jobs';
 import { standSpot } from './layout';
 import type { Chore, GameState, Job, Rng, Worker } from './types';
@@ -27,7 +29,7 @@ export const CHORE_NAMES: Record<Chore, string> = {
 };
 
 export const CHORE_TEXT: Record<Chore, string> = {
-  items: 'Забирает готовые изделия у станков и относит в сундуки',
+  items: 'Носит изделия для заказов из сундуков на витрину, где их забирают торговцы',
   restock: 'Приносит кузнецам материалы со складов прямо к станку',
   smelt: 'Выплавляет слитки в горне',
 };
@@ -94,9 +96,6 @@ export function callPorter(s: GameState, smith: Worker, job: Job) {
   return true;
 }
 
-/** Smiths leave finished pieces at the station when someone carries them to the chests. */
-export const leavesAtStation = (s: GameState) => anyHelperDoes(s, 'items');
-
 /** Back to the stores with whatever he holds; the trip is over (the job, if any, is the smith's again). */
 export function dropTask(s: GameState, w: Worker) {
   for (const [k, n] of Object.entries(w.load ?? {})) add(s, k, n);
@@ -110,7 +109,7 @@ export function dropTask(s: GameState, w: Worker) {
 }
 
 /** Walk to p; when another worker stands there, to a small cell beside it. True once there. */
-function reach(s: GameState, w: Worker, p: { x: number; y: number }, dt: number) {
+export function reach(s: GameState, w: Worker, p: { x: number; y: number }, dt: number) {
   if (tileTaken(s, w, p)) {
     if (Math.hypot(p.x - w.x, p.y - w.y) <= 1.6 && !w.seg && standsOnCell(w)) return true;
     const b = besideSpot(s, w, p);
@@ -125,7 +124,7 @@ function reach(s: GameState, w: Worker, p: { x: number; y: number }, dt: number)
  */
 export function helperTrip(s: GameState, w: Worker, dt: number): boolean {
   if (!w.task && free(s, w) && doesChore(w, 'items')) {
-    const st = nearest(w, trays(s));
+    const st = chestToEmpty(s, w);
     if (st) {
       w.task = { kind: 'items', uid: st.uid };
       w.seat = null;
@@ -133,7 +132,7 @@ export function helperTrip(s: GameState, w: Worker, dt: number): boolean {
     }
   }
   if (!w.task) return false;
-  return w.task.kind === 'restock' ? bring(s, w, w.task.jobId, dt) : clear(s, w, w.task.uid, dt);
+  return w.task.kind === 'restock' ? bring(s, w, w.task.jobId, dt) : carryToShowcase(s, w, w.task.uid, dt);
 }
 
 /** What the job still needs beyond what the smith and the helper hold. */
@@ -200,50 +199,6 @@ function bring(s: GameState, w: Worker, jobId: number, dt: number) {
   return true;
 }
 
-/** «Переноска изделий»: pieces left at a station -> the nearest chest with room. */
-function clear(s: GameState, w: Worker, uid: number, dt: number) {
-  w.load ??= {};
-  const st = s.stations.find((x) => x.uid === uid);
-  if (units(w.load) === 0) {
-    if (!st || chestCount(st) === 0 || s.dayOver) {
-      w.task = null;
-      return false;
-    }
-    if (!reach(s, w, standSpot(st), dt)) {
-      w.state = 'walking';
-      return true;
-    }
-    let left = bagSize(w);
-    for (const [k, n] of Object.entries(st.goods ?? {})) {
-      const t = Math.min(n, left);
-      if (t <= 0) break;
-      putInChest(st, k, -t);
-      w.load[k] = (w.load[k] ?? 0) + t;
-      left -= t;
-    }
-    w.state = 'walking';
-    return true;
-  }
-  const n = units(w.load);
-  const box = chests(s);
-  const chest = nearest(w, box.filter((c) => chestCount(c) + n <= CHEST_CAP)) ?? nearest(w, box);
-  if (!chest) {
-    // no chest at all (cannot happen in play): the pieces go wherever add() puts them
-    dropTask(s, w);
-    return false;
-  }
-  if (!reach(s, w, standSpot(chest), dt)) {
-    w.state = 'walking';
-    return true;
-  }
-  for (const [k, t] of Object.entries(w.load)) putInChest(chest, k, t);
-  w.load = {};
-  gainXp(s, w, n * XP_PER_UNIT);
-  w.task = null;
-  w.state = 'idle';
-  return true;
-}
-
 /** What his bag holds, by item, for the scene and the activity line. */
 export function loadOf(w: Worker): { item: ItemId; n: number }[] {
   const out: { item: ItemId; n: number }[] = [];
@@ -266,5 +221,5 @@ export function tripActivity(s: GameState, w: Worker, list: string): string | nu
     const to = smith ? ` для ${smith.isPlayer ? 'вас' : smith.name}` : '';
     return units(w.load) ? `несёт ${list}${to}` : `идёт на склад за материалами${to}`;
   }
-  return units(w.load) ? `несёт в сундук: ${list}` : 'идёт за готовыми изделиями к станку';
+  return units(w.load) ? `несёт на витрину: ${list}` : 'идёт к сундуку за изделиями для заказа';
 }

@@ -122,6 +122,7 @@ const PICS: Record<string, Pic> = {
   drafting: { station: 'drafting' },
   scientist: { smith: SHIRT_SCHOLAR },
   orders: { icon: PORTRAITS[0] },
+  showcase: { station: 'showcase' },
   cashier: { icon: RES_ICONS.coins },
   routes: { icon: WORK_ICONS.routes },
   storage: { station: 'bin', item: 'copper_ingot' },

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
 import {
-  acceptOrder, declineOrder, orderComing, startOrder, type GameState, type Order,
+  acceptOrder, declineOrder, orderComing, orderOnWay, startOrder, type GameState, type Order,
 } from '../../game/state';
 import { act } from '../../game/store';
 import { useEsc } from '../escape';
@@ -93,7 +93,9 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
   // pieces go to the customer as smiths finish them; the order completes by itself
   const have = o.delivered ?? 0;
   const coming = orderComing(s, o);
-  const covered = have + coming >= o.qty;
+  // with a showcase, pieces already in the chests are on their way to the customer
+  const onWay = orderOnWay(s, o);
+  const covered = have + coming + onWay >= o.qty;
   // what «В работу» would do now: tried on a copy so the game is untouched
   let short: [ItemId, number][] = [];
   let helps = false;
@@ -119,7 +121,9 @@ function TakenRow({ s, o }: { s: GameState; o: Order }) {
         {/* one line of fixed height under the tile, so the row never changes size */}
         <div className="order-status">
           {covered ? (
-            <span className="muted" title="Кузнецы делают изделия для этого заказа и отдают их заказчику">в работе</span>
+            <span className="muted" title={onWay > 0 ? 'Готовое лежит в сундуках: помощник несёт его на витрину' : 'Кузнецы делают изделия для этого заказа и отдают их заказчику'}>
+              {onWay > 0 && coming === 0 ? 'несут на витрину' : 'в работе'}
+            </span>
           ) : helps ? (
             <button className="small" title="Отдать готовое из сундуков и поставить остальное в общую очередь" onClick={() => act((g) => startOrder(g, o.id))}>
               В работу

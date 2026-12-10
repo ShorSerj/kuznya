@@ -614,12 +614,12 @@ input.wi-name { outline: 2px solid var(--ember); }
 /* traits on the worker info card */
 .wi-trait { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; }
 
-/* Our own hover tooltips (data-tip): shown at once and kept while the window redraws every tick,
+/* Our own hover tooltips (data-tip, ui/Tooltip.tsx): shown at once and kept while the window redraws every tick,
    unlike the browser's title tooltips, which wait and drop out */
 /* :where() keeps it weaker than a badge that is placed absolutely */
 :where(.has-tip) { position: relative; }
-.has-tip:hover::after {
-  content: attr(data-tip); position: absolute; z-index: 30; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+.tip-layer {
+  position: fixed; z-index: 1000; display: none; left: 0; top: 0;
   width: max-content; max-width: 260px; padding: 5px 10px; pointer-events: none; white-space: normal; text-align: left;
   font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--text);
   background: rgba(22, 17, 13, 0.97); border: 1px solid #5a4936; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
