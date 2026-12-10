@@ -32,9 +32,13 @@ nothing is made twice; «В работу»/accepting hands over what lies on the
 not fit) works as before PR #64 (straight from the smith, `handOverStock` from chests). Model: `storeModels.ts` showcaseModel (a
 piece of right wall with an open window, sill, shutters and awning outside; the room has no right wall of its own).
 
+## Качество заказа
+
+Качество изделий задаёт чертёж, поэтому заказ «хорошего» качества можно взять, только когда чертёж улучшен до него.
+
 ## Изделие не подошло по качеству
 
-Если изделие, сделанное под заказ, хуже требуемого качества («хорошие гвозди», а вышли обычные), оно кладётся в сундук
+Если изделие (например, треснуло при закалке), сделанное под заказ, хуже требуемого качества («хорошие гвозди», а вышли обычные), оно кладётся в сундук
 (может пригодиться другому заказу), а `finishJob` (state/jobs.ts) сразу ставит в очередь ещё одно через `planOrder`
 с тем же заказом. Так повторяется, пока изделие не подойдёт и заказ не будет сдан. Нехватка сырья пишется в журнал.
 Тест: `orders.test.ts`.

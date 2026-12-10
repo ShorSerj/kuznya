@@ -1,7 +1,7 @@
 // Blueprint quality: ideas buy a better drawing of an item, which raises what the item sells for.
 // Every blueprint starts at «Обычное» (QUALITY_NAMES[1]); each step goes one name up.
 
-import { BP_MAX_LEVEL, BP_PRICE_MULT, BP_UNLOCK_COST, BP_UPGRADE_COST, ITEMS, QUALITY_NAMES, RECIPES, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
+import { BP_MAX_LEVEL, BP_PRICE_MULT, BP_UNLOCK_COST, BP_UPGRADE_COST, ITEMS, QUALITY_NAMES, RECIPES, RECIPE_BY_ID, type ItemId, type Quality, type RecipeDef } from '../data';
 import { emit } from '../events';
 import { NODE_BY_ID, type TreeNode } from '../tree';
 import { log } from './inventory';
@@ -13,6 +13,15 @@ function recipeOfItem(item: ItemId): RecipeDef | undefined {
 }
 
 export const blueprintLevel = (s: GameState, recipeId: string) => s.blueprintLevel[recipeId] ?? 0;
+
+/** Quality grade every piece of this item comes out with: set by its blueprint, not by the smith's experience. */
+export function itemQuality(s: GameState, item: ItemId): Quality {
+  const r = recipeOfItem(item);
+  return (1 + (r ? blueprintLevel(s, r.id) : 0)) as Quality;
+}
+
+/** Can the smithy make this order's item in the quality the customer wants? (Else the blueprint needs improving.) */
+export const canMeetQuality = (s: GameState, o: { item: ItemId; minQuality: number }) => itemQuality(s, o.item) >= o.minQuality;
 
 /** Name of the blueprint's quality at a level («Обычное»...). */
 export const blueprintQualityName = (level: number) => QUALITY_NAMES[1 + level];

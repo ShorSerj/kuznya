@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ITEMS, MAX_TAKEN_ORDERS, QUALITY_NAMES, URGENT_TTL, type ItemId } from '../../game/data';
 import {
-  acceptOrder, declineOrder, orderComing, orderOnWay, startOrder, type GameState, type Order,
+  acceptOrder, canMeetQuality, declineOrder, orderComing, orderOnWay, startOrder, type GameState, type Order,
 } from '../../game/state';
 import { act } from '../../game/store';
 import { useEsc } from '../escape';
@@ -189,8 +189,8 @@ function Picker({ s, offers, onClose }: { s: GameState; offers: Order[]; onClose
                 </div>
                 <button
                   className="primary give-btn"
-                  disabled={full}
-                  title={full ? `Взято уже ${MAX_TAKEN_ORDERS} заказов` : o.urgent ? `Срок после принятия: ${URGENT_TTL} с` : 'Обычный заказ ждёт, сколько нужно'}
+                  disabled={full || !canMeetQuality(s, o)}
+                  title={full ? `Взято уже ${MAX_TAKEN_ORDERS} заказов` : !canMeetQuality(s, o) ? `Нужен чертёж с качеством «${QUALITY_NAMES[o.minQuality]}»: улучшите его в «Чертежах»` : o.urgent ? `Срок после принятия: ${URGENT_TTL} с` : 'Обычный заказ ждёт, сколько нужно'}
                   onClick={() => {
                     act((g) => acceptOrder(g, o.id));
                     onClose();

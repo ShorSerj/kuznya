@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS, RECIPES, orderQtyRange } from '../data';
 import { ITEM_ICONS, customerOf } from '../../ui/orderArt';
-import { standSpot, moveStation, removeStation, acceptOrder, startOrder, stock, orderComing, deliverPiece, tick, type GameState } from '../state';
+import { standSpot, moveStation, removeStation, acceptOrder, startOrder, enqueue, stock, orderComing, deliverPiece, tick, type GameState } from '../state';
 import { noWindow, newGame, run, runUntil } from './setup';
 
 describe('orders window art', () => {
@@ -99,10 +99,32 @@ describe('orders complete by themselves', () => {
     expect(moveStation(s, win[0].uid, 15, 4)).toBe(true); // down the same wall
   });
 
+  it('an order for better quality than the blueprint gives cannot be taken, until the blueprint is improved', () => {
+    const s = newGame();
+    s.inv.copper_ingot = 3;
+    s.orders.push({ id: 78, item: 'horseshoe', qty: 1, minQuality: 2, reward: 50, urgent: false, accepted: false, expiresAt: 99, delivered: 0 });
+    expect(acceptOrder(s, 78)).toBe(false);
+    expect(s.orders[0].accepted).toBe(false);
+    s.blueprintLevel.horseshoe = 1;
+    expect(acceptOrder(s, 78)).toBe(true);
+  });
+
+  it('every piece comes out in the blueprint quality, whatever the smith\'s level', () => {
+    const s = newGame();
+    s.workers[0].level = 9;
+    s.blueprintLevel.nails = 2;
+    s.mastery.nails = 5;
+    s.inv.copper_ingot = 1;
+    expect(enqueue(s, 'nails')).toBe(true);
+    expect(runUntil(s, () => s.jobs.length === 0, 300)).toBe(true);
+    expect(stock(s)['nails@3']).toBe(1);
+  });
+
   it('a piece too poor for its order goes to the chest and another is made for the order', () => {
     const s = newGame();
     s.mastery.horseshoe = 5;
     s.inv.copper_ingot = 3;
+    s.blueprintLevel.horseshoe = 1; // the blueprint gives «good», so the order can be taken
     const o = take(s, 73, 1, 2);
     expect(orderComing(s, o)).toBe(1);
     const first = s.jobs[0];
