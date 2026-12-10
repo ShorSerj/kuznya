@@ -18,13 +18,15 @@ import { byPreference, takesJob } from './work';
 import { jobStarted, putJobBack, rest } from './workday';
 import { anyHelperDoes, callPorter, doesChore, helperTrip, isSmelting } from './helpers';
 import { hasWindow, leaveAtWindow, orderTakes, showcases, smithCarry, viaShowcase } from './showcase';
-import { coopBonus, isEngineer, isHelper, isLumberjack, isSmith } from './workers';
+import { coopBonus, isEngineer, isHelper, isLumberjack, isMiner, isSmith } from './workers';
 import { stepLumberjack } from './forest';
+import { stepMiner } from './mine';
 import { enqueue } from './actions';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   // a woodcutter lives in the forest and has his own round there (forest.ts)
   if (isLumberjack(w)) return stepLumberjack(s, w, dt);
+  if (isMiner(w)) return stepMiner(s, w, dt);
   if (w.state === 'minigame') return;
   if (giveWay(s, w, dt)) return;
   let job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);

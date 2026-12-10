@@ -36,6 +36,9 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     tree.ts               tree rules: isLearned/nodeState/nodeBlocker/learnNode/learnableCount; goal progress goalPiece/goalOrder
     forest.ts             the forest: a woodcutter's round (fell, saw, split, cart), startForestDay (cart -> wood storage, trees regrow), lumberActivity
     save.ts               localStorage save/load + migrations of old saves
+  mineMap.ts              the mine's data: cave floor, veins, pieces (MINE_DEFS, default items, stand spots)
+  state/mine.ts           the mine: a miner's round (vein, rock, crush, cart), startMineDay (cart -> ore crates), minerActivity
+  state/mineBuild.ts      buy/move/remove pieces on the cave floor
   forestMap.ts            the forest's data: pieces on the clearing (FOREST_DEFS, default items, footprints, stand spots), tree positions
   state/forestBuild.ts    buy/move/remove pieces on the clearing (see above)
   movement.ts             walking on small cells (2×2 per tile): pathfinding, not walking through each other, giving way, idle spots
@@ -55,6 +58,10 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   forest3d.ts             the forest location: own scene and camera (Forest3D), trees, the pieces on the clearing in step with the state, light of the hour
   forestModels.ts         pines, stumps, cart, bedroll, block, sawhorse, torch, campfire (forestPiece by kind)
   forestEdit3d.ts         pointer in the forest: tile under the ray, place/move/remove, grid and ghost
+  mine3d.ts               the mine location: own scene (Mine3D), cave wall, veins, pieces and miners in step with the state
+  mineModels.ts           veins, ore wagon, crushing stone, lantern, prop (minePiece by kind)
+  mineEdit3d.ts           pointer in the mine: place/move/remove, grid and ghost
+  miner3d.ts              the miner's figure and animation
   lumberjack3d.ts         the woodcutter's figure and animation
   walls3d.ts              Building3D: the plot's ground (hall flags, street cobbles) and wall pieces (wall, door ajar, window) and shared corner posts, rebuilt when walls change
   floorModels.ts          «Пол» coverings: floorPatch (one block as an instanced mesh), also the tile pictures
@@ -79,8 +86,9 @@ src/ui/                   React
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   DayEndBanner.tsx        «День закончился» band with «Начать следующий день» (grey + «Часть работников ещё занята делом» while someone works)
+  panels/MineShop.tsx     «Мастерская шахты»: the mine's shop
   panels/ForestShop.tsx   «Мастерская леса»: the forest's shop (replaces the forge's tabs while in the forest)
-  LocationBar.tsx         bottom-left icons (forest, quarry «скоро»), «В кузню» and the forest card (cart, woodcutters)
+  LocationBar.tsx         bottom-left icons (forest, mine), «В кузню» and the forest/mine card (cart, workers)
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
   HelperChores.tsx        a helper's chores in that card (line + «Изменить» like a smith's work box) and the «Задачи помощника» window

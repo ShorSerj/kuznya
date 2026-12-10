@@ -1,10 +1,10 @@
 // Stat rows of «Информация о работнике»: «−»/«+» for free points, icon and pips, then his walking
 // speed or his average seconds per material; planned points show their change in green (Ser's sample).
 
-import { FOREST, ITEMS, STAT_MAX } from '../game/data';
+import { FOREST, ITEMS, MINE, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import { DAY_SECONDS } from '../game/data';
-import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, logHits, maxEnergy, sawSeconds, treeHits, type GameState, type StatId, type Worker } from '../game/state';
+import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, logHits, maxEnergy, sawSeconds, digHits, crushSeconds, treeHits, type GameState, type StatId, type Worker } from '../game/state';
 import { ITEM_ICONS } from './orderArt';
 import { PixelIcon, type Icon } from './PixelIcon';
 import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
@@ -26,7 +26,7 @@ const hitsWord = (n: number) => (n % 10 === 1 && n % 100 !== 11 ? 'удар' : n
 const sec = (x: number) => x.toFixed(1).replace('.', ',');
 
 /** The tooltip line over a material's time, as in Ser's sample: «Кузнец придаёт форму слитку за 22 с.» */
-const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop' | 'chop' | 'saw' | 'stamina'>, string> = {
+const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop' | 'chop' | 'saw' | 'stamina' | 'dig' | 'crush'>, string> = {
   smithing: 'Кузнец придаёт форму слитку за',
   carpentry: 'Столяр обрабатывает дерево за',
 };
@@ -42,7 +42,7 @@ function Pips({ n, add = 0 }: { n: number; add?: number }) {
 }
 
 export type Draft = Record<StatId, number>;
-export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0, chop: 0, saw: 0, stamina: 0 };
+export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0, chop: 0, saw: 0, stamina: 0, dig: 0, crush: 0 };
 
 /** «−2,0 с.» in green beside a value the planned points change. */
 function Delta({ d, unit }: { d: number; unit: string }) {
@@ -129,6 +129,40 @@ export function StatRow({ s, w, plan, st, left, onAdd }: { s: GameState; w: Work
       </div>
     );
   }
+  if (st === 'dig') {
+    const v = digHits(plan);
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          <PixelIcon icon={ITEM_ICONS.copper_ore!} className="wi-item" />
+          {v} {hitsWord(v)}
+          {v !== digHits(w) && <em className="wi-delta">{`${v < digHits(w) ? '−' : '+'}${Math.abs(v - digHits(w))}`}</em>}
+          <span className="wi-tip">
+            <strong>Добыча</strong>
+            Отбивает груз породы из жилы за {v} {hitsWord(v)} кайлы.
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (st === 'crush') {
+    const v = crushSeconds(plan);
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          <PixelIcon icon={ITEM_ICONS.coal!} className="wi-item" />
+          {sec(v)} с.
+          <Delta d={v - crushSeconds(w)} unit="с." />
+          <span className="wi-tip">
+            <strong>Дробление</strong>
+            Дробит груз породы в руду {sec(v)} с.
+          </span>
+        </span>
+      </div>
+    );
+  }
   if (st === 'saw') {
     const v = sawSeconds(plan);
     return (
@@ -157,7 +191,7 @@ export function StatRow({ s, w, plan, st, left, onAdd }: { s: GameState; w: Work
           {v !== maxEnergy(w) && <em className="wi-delta">{`+${v - maxEnergy(w)} оз`}</em>}
           <span className="wi-tip">
             <strong>Выносливость</strong>
-            Хватает на {Math.round(v * FOREST.tire)} с. работы, потом ложится спать на лежанку и набирается сил.
+            Хватает на {Math.round(v * (w.role === 'miner' ? MINE.tire : FOREST.tire))} с. работы, потом ложится спать на лежанку и набирается сил.
           </span>
         </span>
       </div>

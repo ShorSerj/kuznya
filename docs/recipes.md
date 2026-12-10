@@ -33,6 +33,7 @@ Each also needs a test in the right `src/game/test/<area>.test.ts` and, if saved
   model in `restModels.ts` restModel (seat at SEAT_Y, back half, facing +z). Thumbs, shop tile and placement come by themselves.
 - **Add a light fixture**: `data.ts` LightKind + STATION_DEFS (`light`: reach in tiles) + LIGHT_KINDS; model in `lightModels.ts`
   lightModel and its LIGHT_LOOK (flame height, colour, power, flicker). The PointLight, flicker, thumb and shop tile come by themselves.
+- **Add a mine piece**: the same in `mineMap.ts` MINE_DEFS, `scene3d/mineModels.ts` minePiece, `mineBuild.ts` mineMustKeep (`MineShop.tsx` lists priced kinds by itself).
 - **Add a forest piece**: `forestMap.ts` ForestKind + FOREST_DEFS (price, size, stand spot); model in `scene3d/forestModels.ts` forestPiece; it shows in `ForestShop.tsx` by itself
   (SOLD = priced kinds). A piece the woodcutters use also needs its place in `state/forest.ts` (walkItem) and a `mustKeep` count in `forestBuild.ts`.
 - **Add a wall piece**: `data.ts` WallKind + WALL_DEFS (tile order follows WALL_KINDS); its look in `walls3d.ts` wallPiece; `walls.ts` passable says

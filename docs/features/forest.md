@@ -3,8 +3,7 @@
 Ser's idea: a second location with its own view. The forge keeps running while the forest is on screen (one `tick`).
 
 **Opening.** Tree node «Лесорубы» (upgrade `lumber`, 150 coins, after «Помощники» and the recipe `axe`; in test mode `openTree` learns it). It turns on the
-forest icon in the bottom-left `LocationBar` (log picture) and the hiring of woodcutters. The quarry icon (pickaxe, «Шахтёры») stays grey «скоро»:
-mining is not built yet, the same pattern (own location, own role, a cart or crate that is emptied at the start of a day) can be reused.
+forest icon in the bottom-left `LocationBar` (log picture) and the hiring of woodcutters. The pickaxe icon opens the mine (mine.md), built on the same pattern.
 
 **View.** `store.ts` `getLocation/setLocation` ('forge' | 'forest', UI only, not saved). `Scene3D.ts` renders `Forest3D` (`scene3d/forest3d.ts`: own scene,
 camera, orbit controls and labels layer) instead of the forge while in the forest; `edit3d.ts` ignores the pointer there. In the forest a left button

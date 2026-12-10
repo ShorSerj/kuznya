@@ -18,6 +18,8 @@ export { hireBlocker, hireCandidate, refreshCandidates, noSeatForHire, NO_SEAT_T
 export { CHORES, CHORE_NAMES, CHORE_TEXT, XP_PER_UNIT, setChore, setChores, openHelpers, doesChore, isSmelting, loadOf } from './helpers';
 export * from './workday';
 export * from './forestBuild';
+export * from './mineBuild';
+export { mineItems, nearestMineItem, mineBedOf, digHits, crushSeconds, digTime, mineRoundSeconds, orePerDay, cartTotal, minerOf, minerActivity, mineTasksOf, setMineTask, MINE_TASKS, startMineDay } from './mine';
 export { itemsOf, nearestItem, bedOf, treeHits, logHits, sawSeconds, maxEnergy, fellSeconds, tasksOf, setLumberTask, ALL_TASKS, roundSeconds, woodPerDay, startForestDay, lumberOf, lumberActivity } from './forest';
 export { newGame } from './newgame';
 export * from './blueprints';

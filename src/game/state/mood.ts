@@ -3,7 +3,7 @@
 // sours him, above it pleases him; a day the smithy ends in debt sours everyone. A content smith
 // works faster, a sullen one slower, and at zero he asks for his pay and leaves. The player has no mood.
 
-import { APPRENTICE_WAGE, ENGINEER_WAGE, HELPER_WAGE, LUMBERJACK_WAGE } from '../data';
+import { APPRENTICE_WAGE, ENGINEER_WAGE, HELPER_WAGE, LUMBERJACK_WAGE, MINER_WAGE } from '../data';
 import { fireWorker } from './actions';
 import { log } from './inventory';
 import { wageTraitFactor, type TraitId } from './traits';
@@ -27,7 +27,7 @@ export type MoodLevel = 'happy' | 'ok' | 'sad';
 /** The wage his stats, level and traits are worth (hiring asks the same). */
 export function fairWage(p: { stats: WorkerStats; level: number; traits: TraitId[]; role?: Role }) {
   const value = statValue(p) + (p.level - 1) * 2;
-  const base = roleOf(p) === 'helper' ? HELPER_WAGE : roleOf(p) === 'engineer' ? ENGINEER_WAGE : roleOf(p) === 'lumberjack' ? LUMBERJACK_WAGE : APPRENTICE_WAGE;
+  const base = roleOf(p) === 'helper' ? HELPER_WAGE : roleOf(p) === 'engineer' ? ENGINEER_WAGE : roleOf(p) === 'lumberjack' ? LUMBERJACK_WAGE : roleOf(p) === 'miner' ? MINER_WAGE : APPRENTICE_WAGE;
   return Math.max(2, Math.round((base + value) * wageTraitFactor(p.traits)));
 }
 

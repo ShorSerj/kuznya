@@ -155,6 +155,38 @@ export const STAT_ICONS: Record<StatId, Icon> = {
       '..........',
     ],
   },
+  // a pickaxe: «Добыча»
+  dig: {
+    pal: { o: '#2e241b' },
+    rows: [
+      '..ooooo...',
+      '.ooooooo..',
+      'oo..oo.oo.',
+      'o...oo..oo',
+      '....oo....',
+      '....oo....',
+      '....oo....',
+      '....oo....',
+      '....oo....',
+      '....oo....',
+    ],
+  },
+  // a hammer on a stone: «Дробление»
+  crush: {
+    pal: { o: '#2e241b' },
+    rows: [
+      '.oooooo...',
+      '.oooooooo.',
+      '.oooooo.oo',
+      '....oo....',
+      '....oo....',
+      '....oo....',
+      '.oooooooo.',
+      'oooooooooo',
+      'oooooooooo',
+      '..........',
+    ],
+  },
   carpentry: HANDSAW,
   saw: HANDSAW,
 };
@@ -170,10 +202,12 @@ export const STAT_NAMES: Record<StatId, string> = {
   chop: 'Рубка: сколько ударов топора на дерево и на полено',
   saw: 'Распил: сколько секунд он пилит бревно',
   stamina: 'Выносливость: сколько он работает, прежде чем лечь спать',
+  dig: 'Добыча: сколько ударов кайлы на жилу',
+  crush: 'Дробление: сколько секунд он дробит породу',
 };
 
 /** Specialties: the smith and the helper; each gets a badge in the card's top right corner. */
-export type Specialty = 'smith' | 'helper' | 'engineer' | 'lumberjack';
+export type Specialty = 'smith' | 'helper' | 'engineer' | 'lumberjack' | 'miner';
 
 const SACK = { s: '#a08660', k: '#6e5a3c' };
 
@@ -194,6 +228,25 @@ export const SPECIALTIES: Record<Specialty, { name: string; icon: Icon }> = {
         '...ommo...',
         '...ommo...',
         '....oo....',
+      ],
+    },
+  },
+  // a pickaxe
+  miner: {
+    name: 'Шахтёр',
+    icon: {
+      pal: { o: O, m: '#9aa3a8', h: '#c9d0d4', w: '#8a5a32' },
+      rows: [
+        '..........',
+        '.oooooo...',
+        'ohhmmmmoo.',
+        '.oo.ow.omo',
+        '....ow..oo',
+        '...ow.....',
+        '..ow......',
+        '.ow.......',
+        'ow........',
+        'o.........',
       ],
     },
   },

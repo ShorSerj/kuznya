@@ -15,6 +15,7 @@ export type TraitId =
   | 'slowLearner'
   | 'draftsman'
   | 'axeman'
+  | 'pickman'
   | 'frail';
 
 export interface TraitDef {
@@ -37,12 +38,15 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   slowLearner: { id: 'slowLearner', text: 'Набирает опыт на 25% медленнее', good: false, not: 'quickLearner' },
   draftsman: { id: 'draftsman', text: 'Чертит на 25% быстрее', good: true },
   axeman: { id: 'axeman', text: 'Рубит древесину, делая на 2 удара меньше', good: true },
+  pickman: { id: 'pickman', text: 'Бьёт кайлой метко: на 2 удара меньше на жилу', good: true },
   frail: { id: 'frail', text: 'Выносливость ниже на 10', good: false },
 };
 
 /** The woodcutters' own traits: they mean nothing at the forge. */
 export const LUMBER_ONLY: TraitId[] = ['axeman', 'frail'];
-export const TRAIT_IDS = (Object.keys(TRAITS) as TraitId[]).filter((t) => !LUMBER_ONLY.includes(t));
+/** A miner's own: the frail one is shared with the woodcutters. */
+export const MINER_ONLY: TraitId[] = ['pickman', 'frail'];
+export const TRAIT_IDS = (Object.keys(TRAITS) as TraitId[]).filter((t) => !LUMBER_ONLY.includes(t) && !MINER_ONLY.includes(t));
 /** Traits that mean something for a helper: he neither forges nor draws. */
 export const HELPER_TRAITS: TraitId[] = ['thrifty', 'greedy', 'swift', 'slow', 'quickLearner', 'slowLearner'];
 
@@ -79,7 +83,7 @@ export function draftFactor(w: Worker) {
 }
 
 /** Axe blows fewer (a trait). */
-export const hitsBonus = (w: Worker) => (has(w, 'axeman') ? 2 : 0);
+export const hitsBonus = (w: Worker) => (has(w, 'axeman') || has(w, 'pickman') ? 2 : 0);
 /** Stamina points fewer or more (a trait). */
 export const staminaBonus = (w: Worker) => (has(w, 'frail') ? -10 : 0);
 
@@ -87,6 +91,7 @@ export const staminaBonus = (w: Worker) => (has(w, 'frail') ? -10 : 0);
 export const DOUBLE_STRENGTH_CHANCE = 0.1;
 
 export function traitPool(role: Role = 'smith'): TraitId[] {
+  if (role === 'miner') return [...HELPER_TRAITS, ...MINER_ONLY];
   return role === 'lumberjack' ? [...HELPER_TRAITS, ...LUMBER_ONLY] : role === 'helper' ? HELPER_TRAITS : role === 'engineer' ? ENGINEER_TRAITS : TRAIT_IDS;
 }
 

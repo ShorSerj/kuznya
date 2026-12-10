@@ -42,6 +42,7 @@ export function seeded(seed: number) {
 
 /** Woodcutters wear a green-and-brown flannel. */
 export const SHIRT_LUMBER = '#4f6a3a';
+export const SHIRT_MINER = '#5d5a52';
 /** Shirt colours: the player's rust red, hired smiths' olive. The scene and the portraits share them. */
 export const SHIRT_PLAYER = '#9c4a24';
 export const SHIRT_HIRED = '#5f6b3a';
@@ -51,4 +52,4 @@ export const SHIRT_HELPER = '#7a6a3e';
 /** Engineers wear a teal coat (Ser's sample). */
 export const SHIRT_ENGINEER = '#2f6b66';
 /** Shirt of a worker or a candidate, by who he is. */
-export const shirtFor = (p: { isPlayer?: boolean; role?: string }) => (p.role === 'helper' ? SHIRT_HELPER : p.role === 'engineer' ? SHIRT_ENGINEER : p.role === 'lumberjack' ? SHIRT_LUMBER : shirtOf(!!p.isPlayer));
+export const shirtFor = (p: { isPlayer?: boolean; role?: string }) => (p.role === 'helper' ? SHIRT_HELPER : p.role === 'engineer' ? SHIRT_ENGINEER : p.role === 'lumberjack' ? SHIRT_LUMBER : p.role === 'miner' ? SHIRT_MINER : shirtOf(!!p.isPlayer));

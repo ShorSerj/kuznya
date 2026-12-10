@@ -3,6 +3,7 @@
 import type { ItemId, Quality, StationKind, UpgradeId, WallKind, FloorKind } from '../data';
 import type { TraitId } from './traits';
 import type { ForestItem } from '../forestMap';
+import type { MineItem, MineOre } from '../mineMap';
 
 export type Rng = () => number;
 
@@ -53,10 +54,14 @@ export interface WorkerStats {
   saw?: number;
   /** Woodcutters only: «Выносливость», how long he works before he must sleep. */
   stamina?: number;
+  /** Miners only: «Добыча», pickaxe blows to break a vein's load of rock (mine.ts). */
+  dig?: number;
+  /** Miners only: «Дробление», seconds to crush a load of rock into ore. */
+  crush?: number;
 }
 
 /** What a worker is hired as: a smith makes things, a helper carries and smelts (helpers.ts). */
-export type Role = 'smith' | 'helper' | 'engineer' | 'lumberjack';
+export type Role = 'smith' | 'helper' | 'engineer' | 'lumberjack' | 'miner';
 
 /**
  * A helper's chores (any mix of them, set in his info card): carry finished pieces from the
@@ -115,6 +120,46 @@ export interface Forest {
   taken: number[];
 }
 
+/** Where a miner is in his round (mine.ts). */
+export type MinerPhase = 'toVein' | 'dig' | 'toSorter' | 'crush' | 'toCart' | 'toBed';
+
+/** The parts of his work («Добывать руду», «Дробить породу»). */
+export type MineTask = 'dig' | 'crush';
+
+/** A miner's place and round in the mine; his x/y stay far off the forge floor. */
+export interface Miner {
+  x: number;
+  y: number;
+  phase: MinerPhase | null;
+  /** Seconds spent on the present part of the work. */
+  t: number;
+  /** The vein he works (VEINS id). */
+  vein: number | null;
+  /** Ore of the load he digs or crushes. */
+  ore: MineOre | null;
+  /** What he holds: a load of broken rock, or crushed ore. */
+  carry: 'rock' | 'ore' | null;
+  slot: number;
+  energy?: number;
+  /** Missing: both. */
+  tasks?: MineTask[];
+  /** The piece of the cave he walks to or works at (MineItem uid). */
+  at?: number;
+}
+
+/** The ore cart and the worked veins (mine.ts). */
+export interface Mine {
+  /** Ore waiting in the cart for the next morning, by kind. */
+  cart: Partial<Record<MineOre, number>>;
+  /** Vein id -> the day it was worked out. */
+  worked: Record<number, number>;
+  /** Loads of broken rock by the crushing stone, waiting to be crushed. */
+  rubble: Partial<Record<MineOre, number>>;
+  /** Veins a miner has taken. */
+  taken: number[];
+  items: MineItem[];
+}
+
 export interface Worker {
   id: number;
   name: string;
@@ -129,6 +174,8 @@ export interface Worker {
   load?: Record<string, number>;
   /** Woodcutters: place and round in the forest. */
   lj?: Lumber;
+  /** Miners: place and round in the mine. */
+  mn?: Miner;
   /** Engineers: the part of an idea earned but not paid out yet (the cooperation bonus is a fraction). */
   ideaPart?: number;
   level: number;
@@ -265,6 +312,9 @@ export interface GameState {
   engineerCandidates: (Candidate | null)[];
   /** The same for woodcutters, once «Лесорубы» is learned. */
   lumberCandidates: (Candidate | null)[];
+  minerCandidates: (Candidate | null)[];
+  /** The mine location: the ore cart and the worked veins. */
+  mine: Mine;
   /** The forest location: the cart and the felled trees. */
   forest: Forest;
 }

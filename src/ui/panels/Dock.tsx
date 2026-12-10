@@ -4,6 +4,7 @@
 import { learnableCount, type GameState } from '../../game/state';
 import { getLocation, getMode, isAssigning, setAssigning } from '../../game/store';
 import { ForestShop } from './ForestShop';
+import { MineShop } from './MineShop';
 import { PixelIcon, type Icon } from '../PixelIcon';
 import { QueuePanel, SmithChips } from '../QueuePanel';
 import { BlueprintsTab } from './BlueprintsTab';
@@ -157,7 +158,7 @@ export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; 
       {open && !hidden && (
         <div className={`window window-${open}`} role="dialog" aria-label={TITLES[open]}>
           <div className="window-head">
-            <h2>{open === 'build' && getLocation() === 'forest' ? 'Мастерская леса' : (HEADINGS[open] ?? TITLES[open])}</h2>
+            <h2>{open === 'build' && getLocation() === 'forest' ? 'Мастерская леса' : open === 'build' && getLocation() === 'mine' ? 'Мастерская шахты' : (HEADINGS[open] ?? TITLES[open])}</h2>
             <button className="small ghost" onClick={() => onOpen(null)} title="Закрыть (Esc)" aria-label="Закрыть">
               ×
             </button>
@@ -186,7 +187,7 @@ export function Dock({ s, open, onOpen }: { s: GameState; open: Section | null; 
             {open === 'store' && <StoreTab s={s} />}
             {open === 'orders' && <OrdersTab s={s} />}
             {/* the forest has its own shop: nothing of the forge is built there */}
-            {open === 'build' && (getLocation() === 'forest' ? <ForestShop s={s} /> : <BuildTab s={s} />)}
+            {open === 'build' && (getLocation() === 'forest' ? <ForestShop s={s} /> : getLocation() === 'mine' ? <MineShop s={s} /> : <BuildTab s={s} />)}
             {open === 'grow' && <GrowTab s={s} />}
             {open === 'workers' && <WorkersTab s={s} />}
             {open === 'blueprints' && <BlueprintsTab s={s} />}

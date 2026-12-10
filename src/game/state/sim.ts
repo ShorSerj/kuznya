@@ -10,6 +10,7 @@ import { log } from './inventory';
 import { blueprintPrice } from './blueprints';
 import { stepWorker } from './jobs';
 import { startForestDay } from './forest';
+import { startMineDay } from './mine';
 import type { GameState, Rng } from './types';
 import { fillCandidates } from './hiring';
 import { totalWage } from './workers';
@@ -42,6 +43,7 @@ export function startNextDay(s: GameState, rng: Rng = Math.random) {
   s.time = (Math.floor(s.time / DAY_SECONDS) + 1) * DAY_SECONDS;
   s.dayOver = false;
   startForestDay(s);
+  startMineDay(s);
   log(s, `Начался день ${Math.floor(s.time / DAY_SECONDS) + 1}.`);
   payWages(s, rng);
   return true;

@@ -383,7 +383,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone' | 'lumber' | 'mining';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -427,6 +427,13 @@ export const UPGRADES: UpgradeDef[] = [
     desc: 'Открывает лес: лесорубы рубят деревья и каждый день привозят дрова в кузню.',
     cost: 150,
     after: 'axe',
+  },
+  {
+    id: 'mining',
+    name: 'Шахтёры',
+    desc: 'Открывает шахту: шахтёры добывают медную и оловянную руду и уголь и каждый день привозят их в кузню.',
+    cost: 180,
+    after: 'copper_ingot',
   },
   {
     id: 'apprentice',
@@ -681,6 +688,29 @@ export const FOREST = {
   sleep: 1.5,
   /** Felled logs and billets waiting for the next stage stop the felling when they pile up this high. */
   buffer: 8,
+};
+/** Miners («Шахтёры», the mine) are counted apart too: they live underground and need no bench. */
+export const MAX_MINERS = 2;
+/** A miner's wage at the baseline (stats 2, level 1). */
+export const MINER_WAGE = 5;
+/** The mine (state/mine.ts): pickaxe blows to break a vein's load of rock, seconds a blow, seconds to crush it, ore a load gives, the ore cart's size. */
+export const MINE = {
+  hitsVein: 14,
+  hit: 1.3,
+  /** Seconds to crush a load at «Дробление» 2; each point above saves a second. */
+  crush: 9,
+  yield: 3,
+  cart: 45,
+  /** A worked-out face gives ore again (a new drift) after this many days. */
+  regrowDays: 3,
+  xpPerVein: 5,
+  /** Seconds of work that cost one point of stamina, and seconds of sleep that give one back (the dark and the dust tire quicker). */
+  tire: 5,
+  sleep: 1.5,
+  /** Loads of broken rock waiting at the crushing stone stop the digging when they pile up this high. */
+  buffer: 6,
+  /** Which ore a miner takes next is the one the smithy has least of, weighed by how much of it the recipes eat. */
+  weight: { copper_ore: 1, tin: 0.5, coal: 0.7 } as Record<'copper_ore' | 'tin' | 'coal', number>,
 };
 /** Each point of «Сотрудничество» adds this share to the ideas when there are other engineers. */
 export const COOP_PER_POINT = 0.1;

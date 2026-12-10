@@ -42,6 +42,12 @@ const LEGEND = {
     { st: 'saw', name: 'Распил', text: 'сколько секунд он пилит бревно.' },
     { st: 'stamina', name: 'Выносливость', text: 'сколько он работает, прежде чем ляжет спать.' },
   ],
+  miner: [
+    { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он ходит между жилами, дробильным камнем и вагонеткой.' },
+    { st: 'dig', name: 'Добыча', text: 'сколько ударов кайлы на жилу.' },
+    { st: 'crush', name: 'Дробление', text: 'сколько секунд он дробит породу.' },
+    { st: 'stamina', name: 'Выносливость', text: 'сколько он работает, прежде чем ляжет спать.' },
+  ],
   helper: [
     { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
     { st: 'bag', name: 'Размер сумки', text: 'сколько штук он уносит за одну ходку.' },
@@ -49,7 +55,7 @@ const LEGEND = {
 } as const;
 
 export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?: Role; onClose: () => void }) {
-  const title = role === 'lumberjack' ? 'Нанять лесоруба' : role === 'helper' ? 'Нанять помощника' : role === 'engineer' ? 'Нанять инженера' : 'Нанять кузнеца';
+  const title = role === 'miner' ? 'Нанять шахтёра' : role === 'lumberjack' ? 'Нанять лесоруба' : role === 'helper' ? 'Нанять помощника' : role === 'engineer' ? 'Нанять инженера' : 'Нанять кузнеца';
   const [warn, setWarn] = useState(false);
   // Esc closes the warning first, then the window
   useEsc(() => (warn ? setWarn(false) : onClose()));
@@ -75,7 +81,7 @@ export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?
                 );
               }
               // no free seat: the button still answers, with Ser's «Предупреждение» (his sample)
-              const noSeat = !full && role !== 'lumberjack' && noSeatForHire(s);
+              const noSeat = !full && role !== 'lumberjack' && role !== 'miner' && noSeatForHire(s);
               const why = noSeat ? null : hireBlocker(s, i, role);
               return (
                 <div key={i} className="hire-slot">

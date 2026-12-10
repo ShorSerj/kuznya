@@ -124,5 +124,6 @@ export const TRAIT_ICONS: Record<TraitId, Icon> = {
   slowLearner: xp,
   draftsman: scroll,
   axeman: hammer,
+  pickman: hammer,
   frail: xp,
 };

@@ -6,7 +6,7 @@
 // Sizes are fixed so nothing moves when you click.
 
 import { useState } from 'react';
-import { CHORES, CHORE_NAMES, MOOD_MAX, activity, engineers, helpers, isHelper, lumberjacks, moodLevel, setChores, setWorkMode, smiths, teamMood, totalWage, type Chore, type GameState, type Role, type WorkMode, type Worker } from '../../game/state';
+import { CHORES, CHORE_NAMES, MOOD_MAX, activity, engineers, helpers, isHelper, lumberjacks, miners, moodLevel, setChores, setWorkMode, smiths, teamMood, totalWage, type Chore, type GameState, type Role, type WorkMode, type Worker } from '../../game/state';
 import { act, getSelected, select } from '../../game/store';
 import { HireWindow } from '../HireWindow';
 import { WorkerInfo } from '../WorkerInfo';
@@ -20,7 +20,7 @@ const HIRE_MENU: { name: string; spec?: Specialty }[] = [
   { name: 'Помощник', spec: 'helper' },
   { name: 'Инженер', spec: 'engineer' },
   { name: 'Кассир' },
-  { name: 'Шахтёр' },
+  { name: 'Шахтёр', spec: 'miner' },
   { name: 'Лесоруб', spec: 'lumberjack' },
 ];
 
@@ -56,7 +56,7 @@ let lastView: View = 'grid';
 let lastTab: Role = 'smith';
 
 function tipOf(s: GameState, w: Worker) {
-  const drag = w.role === 'lumberjack' ? 'он сам работает в лесу' : w.role === 'engineer' ? 'он сам чертит за чертёжным столом' : isHelper(w) ? 'перетащите в колонку задачи — поручить только её' : 'перетащите в другую колонку — сменить работу';
+  const drag = w.role === 'miner' ? 'он сам работает в шахте' : w.role === 'lumberjack' ? 'он сам работает в лесу' : w.role === 'engineer' ? 'он сам чертит за чертёжным столом' : isHelper(w) ? 'перетащите в колонку задачи — поручить только её' : 'перетащите в другую колонку — сменить работу';
   return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее, ${drag}.`;
 }
 
@@ -114,14 +114,17 @@ export function WorkersTab({ s }: { s: GameState }) {
   const learned = s.upgrades.includes('helpers');
   const engLearned = s.upgrades.includes('engineers');
   const lumLearned = s.upgrades.includes('lumber');
-  const [tab, setTabState] = useState<Role>(lastTab === 'helper' && !learned ? 'smith' : lastTab === 'engineer' && !engLearned ? 'smith' : lastTab === 'lumberjack' && !lumLearned ? 'smith' : lastTab);
+  const minLearned = s.upgrades.includes('mining');
+  const [tab, setTabState] = useState<Role>(lastTab === 'helper' && !learned ? 'smith' : lastTab === 'engineer' && !engLearned ? 'smith' : lastTab === 'lumberjack' && !lumLearned ? 'smith' : lastTab === 'miner' && !minLearned ? 'smith' : lastTab);
   const setTab = (t: Role) => {
     lastTab = t;
     setTabState(t);
   };
   // one list of columns for either tab: who is in it, and what dropping a card there does
   const cols =
-    tab === 'lumberjack'
+    tab === 'miner'
+      ? [{ id: 'ore', name: 'Добыча руды', soon: undefined as string | undefined, list: miners(s.workers), drop: () => undefined }]
+      : tab === 'lumberjack'
       ? [{ id: 'wood', name: 'Заготовка дров', soon: undefined as string | undefined, list: lumberjacks(s.workers), drop: () => undefined }]
       : tab === 'engineer'
       ? [{ id: 'research', name: 'Разработка', soon: undefined as string | undefined, list: engineers(s.workers), drop: () => undefined }]
@@ -170,6 +173,14 @@ export function WorkersTab({ s }: { s: GameState }) {
             onClick={() => setTab('lumberjack')}
           >
             Лесоруб
+          </button>
+          <button
+            className={`shop-tab${minLearned ? '' : ' has-tip'}${tab === 'miner' ? ' active' : ''}`}
+            disabled={!minLearned}
+            data-tip={minLearned ? undefined : 'Изучите «Шахтёры» в «Дереве мастерства»'}
+            onClick={() => setTab('miner')}
+          >
+            Шахтёр
           </button>
         </div>
         <div className="view-toggle" role="group" aria-label="Вид">
@@ -252,8 +263,8 @@ export function WorkersTab({ s }: { s: GameState }) {
                   <button
                     key={m.name}
                     role="menuitem"
-                    disabled={!m.spec || (m.spec === 'helper' && !learned) || (m.spec === 'engineer' && !engLearned) || (m.spec === 'lumberjack' && !lumLearned)}
-                    title={!m.spec ? 'Скоро' : m.spec === 'helper' && !learned ? 'Сначала изучите «Помощники» в «Дереве мастерства»' : m.spec === 'engineer' && !engLearned ? 'Сначала изучите «Инженеры» в «Дереве мастерства»' : m.spec === 'lumberjack' && !lumLearned ? 'Сначала изучите «Лесорубы» в «Дереве мастерства»' : undefined}
+                    disabled={!m.spec || (m.spec === 'helper' && !learned) || (m.spec === 'engineer' && !engLearned) || (m.spec === 'lumberjack' && !lumLearned) || (m.spec === 'miner' && !minLearned)}
+                    title={!m.spec ? 'Скоро' : m.spec === 'helper' && !learned ? 'Сначала изучите «Помощники» в «Дереве мастерства»' : m.spec === 'engineer' && !engLearned ? 'Сначала изучите «Инженеры» в «Дереве мастерства»' : m.spec === 'lumberjack' && !lumLearned ? 'Сначала изучите «Лесорубы» в «Дереве мастерства»' : m.spec === 'miner' && !minLearned ? 'Сначала изучите «Шахтёры» в «Дереве мастерства»' : undefined}
                     onClick={() => {
                       setMenu(false);
                       setHiring(m.spec!);
@@ -261,7 +272,7 @@ export function WorkersTab({ s }: { s: GameState }) {
                     }}
                   >
                     {m.name}
-                    {m.spec && <span className="hire-count"> ({(m.spec === 'helper' ? helpers : m.spec === 'engineer' ? engineers : m.spec === 'lumberjack' ? lumberjacks : smiths)(s.workers).length})</span>}
+                    {m.spec && <span className="hire-count"> ({(m.spec === 'helper' ? helpers : m.spec === 'engineer' ? engineers : m.spec === 'lumberjack' ? lumberjacks : m.spec === 'miner' ? miners : smiths)(s.workers).length})</span>}
                   </button>
                 ))}
               </div>
