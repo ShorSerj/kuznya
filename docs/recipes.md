@@ -13,6 +13,7 @@ Each also needs a test in the right `src/game/test/<area>.test.ts` and, if saved
 - **Add a station**: `data.ts` StationId (or StationKind if no recipe uses it) + STATION_DEFS (+ DEFAULT_LAYOUT);
   `panels/BuildTab.tsx` GROUPS (pick its trade) + a case in `ui/stationThumbs.ts`; 3D model in `models.ts` + case in
   `stations3d.ts` stationModel; smith pose / effects at it (steam, sparks) in `Scene3D.ts`/`smith3d.ts`; sound in `sound.ts` playEvent (jobDone by station).
+  Deeper than one tile: `d` in STATION_DEFS (the smelter is 2×2). Built only after a recipe: STATION_AFTER.
   A station the smithy can do without: `optional: true` on its step, and `layout.ts` removeBlocker lets the last one go. Old saves: add it to `s.stations` in `load()` only if the game cannot go on without it.
 - **Add an item that is not a material**: it is a good by itself (`isGood`): it goes to the chests, no storage to set up.
   Give it a pixel icon in `orderArt.ts` (ITEM_ICONS) and customer lines (LINES) if orders can ask for it (a test checks).

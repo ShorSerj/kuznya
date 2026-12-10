@@ -12,7 +12,7 @@ export function newGame() {
   // a smithy that smelts has built storages for ore and coal
   s.stations.push({ uid: -10, kind: 'bin', x: 12, y: 4, item: 'copper_ore' }, { uid: -11, kind: 'bin', x: 13, y: 4, item: 'coal' });
   // and the smelter that smelting opens, beside the forge
-  s.stations.push({ uid: -12, kind: 'smelter', x: 4, y: 2 });
+  s.stations.push({ uid: -12, kind: 'smelter', x: 4, y: 1 });
   return s;
 }
 

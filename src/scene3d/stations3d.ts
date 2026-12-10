@@ -112,7 +112,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
         v.light.shadow.mapSize.set(256, 256);
         scene.add(v.light);
       } else if (st.kind === 'smelter') {
-        v.light = new THREE.PointLight('#ff7a2e', 0, 4, 1.6);
+        v.light = new THREE.PointLight('#ff7a2e', 0, 5, 1.6);
         scene.add(v.light);
       } else if (st.kind === 'anvil') {
         v.light = new THREE.PointLight('#ff8a3d', 0, 2.5, 2);
