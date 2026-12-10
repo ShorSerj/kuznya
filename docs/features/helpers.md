@@ -21,3 +21,7 @@ smithModel(shirt, helper) — no apron or beard, felt cap, sack on the back, och
 
 A helper's chores in his info card (`HelperChores.tsx`) look like a smith's work box (Ser): a line + «Изменить», which opens
 «Задачи помощника» with a card per chore that switches it on or off.
+
+## Smelting is supply (auto-melt)
+
+A helper with the `smelt` chore does not wait for the player's queue: when he is free and no melt waits, `helpers.ts` autoSmelt puts one in the queue himself, for as long as there is ore and coal and room for the ingots (`enqueue` checks both). The ingot the smithy has least of goes first; only ingots made from raw ore and coal (copper), alloys such as bronze still come from the player's queue. Test: `test/helpers.test.ts`.
