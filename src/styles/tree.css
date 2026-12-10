@@ -1,0 +1,73 @@
+/* «Дерево мастерства»: a centred window, the graph scrolls sideways under the goal banner */
+.stage .window-grow {
+  left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, calc(-50% - 30px));
+  width: min(1240px, calc(100% - 24px)); height: min(700px, calc(100% - 110px)); max-height: none;
+}
+.window-grow .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; text-transform: uppercase; color: var(--text); }
+.window-grow .window-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+.tree { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #16120f; }
+/* the goal sits above the graph, so «Всё дерево» never hides a node under it */
+.tree-top { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 14px; border-bottom: 1px solid #2a231d; }
+.tree-goal { padding: 4px 18px; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; background: #241d17; border: 1px solid #3e3328; }
+.tree-goal b { color: #fff; }
+.tree-goal-n { font-size: 17px; }
+.tree-goal-n .muted { font-size: 12px; }
+.tree-free { padding: 3px 12px; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; background: #1d1814; border: 1px solid #3e3328; color: var(--muted); }
+.tree-free.on { border-color: #3fa34d; color: var(--text); }
+.tree-free b { font-size: 18px; }
+.tree-scroll { flex: 1; min-height: 0; overflow: auto; cursor: grab; user-select: none; background: radial-gradient(circle at center, #201a15, #120f0c 70%); }
+.tree-scroll:active { cursor: grabbing; }
+.tree-sizer { position: relative; margin: 0 auto; }
+.tree-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tree-zoom { position: absolute; z-index: 2; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: rgba(29, 24, 20, 0.92); border: 1px solid #3e3328; }
+.tree-zoom button { min-width: 28px; }
+.tree-zoom-n { min-width: 42px; text-align: center; font-size: 12px; color: var(--muted); }
+.tree-lines { position: absolute; inset: 0; pointer-events: none; }
+.tree-lines path { fill: none; stroke: #4a4038; stroke-width: 2; }
+.tree-lines path.on { stroke: #3fa34d; stroke-width: 3; }
+.tree-node {
+  position: absolute; width: 56px; height: 56px; padding: 0; display: grid; place-items: center;
+  background: #221c17; border: 2px solid #3a3029; border-radius: 0; cursor: pointer;
+}
+.tree-node:hover { border-color: var(--ember); }
+.tree-node-art { width: 46px; height: 46px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+img.tree-node-art { image-rendering: auto; }
+.tree-node.learned { border-color: #3fa34d; box-shadow: 0 0 8px rgba(63, 163, 77, 0.35); }
+.tree-node.locked .tree-node-art { opacity: 0.6; filter: grayscale(0.5); }
+.tree-node.soon .tree-node-art { opacity: 0.45; filter: grayscale(0.85); }
+.tree-node.open .tree-node-art { opacity: 0.8; }
+.tree-node.ready { border-color: #c9a24a; animation: tree-pulse 1.6s ease-in-out infinite; }
+@keyframes tree-pulse { 50% { box-shadow: 0 0 10px rgba(240, 184, 74, 0.55); } }
+.tree-tier { position: absolute; top: -4px; right: -4px; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; font-weight: 700; color: #e8dcc8; text-shadow: 0 1px 2px #000; }
+.tree-check {
+  position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); width: 22px; height: 16px; display: grid; place-items: center;
+  background: #2a2a26; border: 1px solid #5a5a50; color: #4fc35e; font-size: 12px; line-height: 1;
+}
+.tree-soon { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+.tree-tip {
+  position: fixed; z-index: 30; max-width: 300px; padding: 6px 9px; pointer-events: none;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 14px; line-height: 1.35;
+  background: #1d1814; border: 1px solid #6a5a48; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+.tree-tip-state { margin-top: 4px; font-family: system-ui, sans-serif; font-size: 12px; }
+.tree-tip .ok, .tree-info .ok { color: #4fc35e; }
+.tree-cost { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.tree-cost-icon { width: 14px; height: 14px; }
+.tree-info {
+  width: 480px; max-width: 100%; max-height: calc(100% - 32px); display: flex; flex-direction: column; overflow: auto;
+  background: rgba(30, 25, 21, 0.98); border: 1px solid #5a4936; border-radius: 4px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+.tree-info .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 400; text-transform: uppercase; color: var(--text); }
+.tree-info-text { margin: 14px 26px 10px; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; line-height: 1.45; }
+.tree-info-pic { margin: 6px 22px 12px; height: 300px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(#3a2e24, #15110e); border: 2px solid #3e3328; }
+img.tree-info-art { width: 100%; height: 100%; object-fit: contain; }
+svg.tree-info-art { width: 180px; height: 180px; }
+.tree-info-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); }
+.tree-info-process { color: var(--muted); }
+
+/* a helper's chores in his info card, in place of the smith's work box */
+.wi-chore-icons { display: flex; gap: 4px; flex: none; }
+.tt.tt-3 { grid-template-columns: repeat(3, 1fr); }
+.tt-card button.tt-on { color: #9fd07a; border-color: #6b8a4a; }
+/* pieces a smith left on a station for a helper */
+.tray3d { border-color: #7a6a3e; }

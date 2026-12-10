@@ -1,0 +1,30 @@
+# Orders and «Окно выдачи»
+
+Orders window, self-completing orders, the pickup window in the right wall.
+
+«Заказы торговцев» (`panels/OrdersTab.tsx`) shows `MAX_TAKEN_ORDERS` slots of one fixed height. A taken order is a row:
+'!' for urgent (with its seconds left), customer portrait, parchment speech bubble, item tile with ready/needed count and one
+status line under it (в работе / В работу / нет сырья / нет места / не умеем), an arrow, reward (coins + 1 idea), red × to give it up.
+There is no «Отдать»: orders complete by themselves. `planOrder` tags each final craft with `Job.orderId`; when a smith
+finishes it, `jobs.ts` finishJob calls `orders.ts` deliverPiece and the piece goes to that very order (`Order.delivered`),
+never to another order of the same item; a piece below the order's quality, or whose order is gone, goes to a chest.
+At `startOrder` (accepting, or «В работу») pieces already in the chests are handed over first (worst passing quality).
+The order pays (coins, +1 idea) the moment `delivered` reaches `qty`. The tile shows delivered/qty. An empty slot says «Эта ячейка заказа пуста» with «Выбрать (N)», which opens the
+Picker over the screen: the offers waiting for an answer, «Взять» or ×. Customer and words are derived from the order id
+(`orderArt.ts` customerOf), so nothing new is saved. Hovering an item tile shows name, quality and inputs; clicking it opens
+«Информация о предмете» (inputs → arrow → card with name, price, picture; an input that is made here, like an ingot, opens
+its own recipe; ⚒ opens the process card).
+
+
+«Окно выдачи» (`state/showcase.ts`, station `showcase`, 2 tiles, `fixed` in `STATION_DEFS`: not sold, moved or taken down; Ser 2026-12-10):
+the window in the right wall where traders get their orders, in every game from the start (`data.ts` SHOWCASE_SPOT x 13, rot 1;
+old saves get it via `layout.ts` giveShowcase, which also pays back a counter bought in PR #64). All order handover happens there
+(`hasWindow`). Without a helper on «Переноска изделий» a smith carries a piece an order takes straight to the window (`jobs.ts`
+dropFor → `orderTakes`, finishJob → `leaveAtWindow`), and a free smith carries pieces that lay in the chests when the order was
+taken (`smithCarry`, a `HelperTask` items with no bag limit). With such a helper (`viaShowcase`) smiths put every piece in a chest
+and the helpers carry what taken orders wait for (`chestToEmpty`, worst passing quality first, a bagful) to the window
+(`carryToShowcase`). A piece no order wants stays on the window (`Station.goods`, counted by `stock()`, sold first by `add(-n)`,
+tag `stations3d.ts` syncTray; click opens `ChestWindow`). `planOrder` subtracts `orderOnWay` (pieces in chests, arms, window) so
+nothing is made twice; «В работу»/accepting hands over what lies on the window (`handOverAtShowcase`). A save with no window (it did
+not fit) works as before PR #64 (straight from the smith, `handOverStock` from chests). Model: `storeModels.ts` showcaseModel (a
+piece of right wall with an open window, sill, shutters and awning outside; the room has no right wall of its own).
