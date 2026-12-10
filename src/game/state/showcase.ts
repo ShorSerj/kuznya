@@ -5,8 +5,7 @@
 // in the chests when an order is taken are carried there too: by the helpers, or else by a free smith.
 // A save without the window (it could not fit) hands orders over straight from the smith and the chests.
 
-import { CHEST_CAP } from '../data';
-import { chestCount, chests, parseKey, putInChest } from './inventory';
+import { chestCap, chestCount, chests, parseKey, putInChest } from './inventory';
 import { gainXp, nearest } from './jobs';
 import { standSpot } from './layout';
 import { deliverPiece, orderLeft } from './orders';
@@ -121,7 +120,7 @@ export function carryToShowcase(s: GameState, w: Worker, uid: number, dt: number
       return true;
     }
     // a smith takes in his arms all the orders want from this chest
-    let room = isHelper(w) ? bagSize(w) : CHEST_CAP;
+    let room = isHelper(w) ? bagSize(w) : chestCap(s);
     const keys = Object.keys(st.goods ?? {}).sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
     for (const e of want) {
       for (const k of keys) {
@@ -183,7 +182,7 @@ export function leaveAtWindow(s: GameState, st: Station, orderId: number | null 
 /** The showcase was taken down while he carried to it: the pieces go back to a chest. */
 function backToChest(s: GameState, w: Worker, n: number, dt: number) {
   const box = chests(s);
-  const chest: Station | undefined = nearest(w, box.filter((c) => chestCount(c) + n <= CHEST_CAP)) ?? nearest(w, box);
+  const chest: Station | undefined = nearest(w, box.filter((c) => chestCount(c) + n <= chestCap(s))) ?? nearest(w, box);
   if (!chest) {
     w.task = null;
     return false;

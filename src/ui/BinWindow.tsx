@@ -3,8 +3,8 @@
 // It stands in the middle of the screen; every part keeps its size, so nothing jumps on a click.
 
 import { useState } from 'react';
-import { BIN_CAP, ITEMS, SHOP, type ItemId } from '../game/data';
-import { binKind, binRoom, binStock, restockBin, restockBlocker, retypeBin, retypeBlocker, type GameState } from '../game/state';
+import { ITEMS, SHOP, type ItemId } from '../game/data';
+import { binCap, binKind, binRoom, binStock, restockBin, restockBlocker, retypeBin, retypeBlocker, type GameState } from '../game/state';
 import { act, openStore } from '../game/store';
 import { PixelIcon } from './PixelIcon';
 import { ICONS } from './ResourceBar';
@@ -67,8 +67,8 @@ export function BinWindow({ s, uid }: { s: GameState; uid: number }) {
             </div>
           </div>
         </div>
-        <div className={`bin-count ${here >= BIN_CAP ? 'warn' : ''}`}>
-          {here}/{BIN_CAP}
+        <div className={`bin-count ${here >= binCap(s) ? 'warn' : ''}`}>
+          {here}/{binCap(s)}
         </div>
         <div className="bin-restock">
           <div className="muted">Пополнить запасы:</div>
