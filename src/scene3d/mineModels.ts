@@ -41,8 +41,8 @@ export function veinModel(v: Vein) {
   const g = new THREE.Group();
   const rnd = seeded(v.id + 40);
   const face = new THREE.Group();
-  // the camera looks from the south: faces on that side stay low so they never hide a miner standing before them
-  const low = v.y > 0 ? 0.45 : 1;
+  // the player turns the camera: every face stays below a miner's shoulder so none can hide him
+  const low = 0.4;
   const look = ORE_LOOK[v.ore];
   const wall = rock(1.1 * v.size, mat('#5a534b', 1), rnd);
   wall.position.y = 0.6;

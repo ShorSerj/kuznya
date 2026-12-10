@@ -29,4 +29,4 @@ a bedroll per miner), pointer in `scene3d/mineEdit3d.ts`, `EditMode` `{ type: 'm
 
 Save: `mine` and `minerCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/mine.test.ts`.
 
-**Visibility.** The camera looks from the south, so faces, wall rocks and shoring on that side are drawn low (or left out), and a miner stands 1.4 tiles in front of his face: he is never hidden behind the ore.
+**Visibility.** The camera looks from the south, the player can turn it, so faces and wall rocks are drawn low all round (below a miner's shoulder), few props stand and none on the south side, and a miner stands 1.4 tiles in front of his face: he is never hidden behind the ore.
