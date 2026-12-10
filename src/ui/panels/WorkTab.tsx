@@ -1,6 +1,6 @@
 // «Работа»: recipes to queue for the selected smith.
 
-import { ITEMS, RECIPES, MASTERY_CRAFTS, STATION_DEFS, type ItemId } from '../../game/data';
+import { MINIGAMES, ITEMS, RECIPES, MASTERY_CRAFTS, STATION_DEFS, type ItemId } from '../../game/data';
 import { count, enqueue, freeStock, hasMaterials, hasRoom, hasStations, ideasWord, isGood, pendingOutput, isMastered, storageCap, type GameState } from '../../game/state';
 import { act, getSelected, isAssigning } from '../../game/store';
 import { inputsText } from './common';
@@ -102,7 +102,7 @@ export function WorkTab({ s }: { s: GameState }) {
               >
                 В очередь
               </button>
-              {r.level > 0 && mastered && (assigning ? w?.isPlayer : true) && (
+              {MINIGAMES && r.level > 0 && mastered && (assigning ? w?.isPlayer : true) && (
                 <button
                   disabled={!room || !enough || !stations}
                   title="Ковать вручную ради шанса на шедевр"
