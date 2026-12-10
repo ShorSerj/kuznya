@@ -128,6 +128,16 @@ export function createScene3D(host: HTMLElement) {
           fx.smokeAt(stationCentre(st).setY(2.9).add(new THREE.Vector3(0, 0, -0.22).applyAxisAngle(THREE.Object3D.DEFAULT_UP, v.group.rotation.y)));
         }
         if (on && Math.random() < dt * 4) fx.sparks(stationCentre(st).setY(0.8), 2, 0.5);
+      } else if (st.kind === 'smelter') {
+        // dull glow at rest, bright and smoking from the throat while a melt is on
+        anyForge ||= on;
+        v.light!.intensity = (on ? 5 : 0.6) * flicker;
+        (v.coals!.material as THREE.MeshStandardMaterial).emissiveIntensity = (on ? 2.4 : 0.5) * flicker;
+        v.smokeT -= dt;
+        if (on && v.smokeT <= 0) {
+          v.smokeT = 0.25;
+          fx.smokeAt(stationCentre(st).setY(1.6));
+        }
       } else if (st.kind === 'anvil') {
         v.light!.intensity = on ? 2.5 * flicker : 0;
         if (v.piece) v.piece.visible = on;

@@ -42,7 +42,7 @@ export function walkFactor(w: Worker) {
 
 /** Which stat a station's work uses; null when none does (drafting, the water barrel). */
 export function statFor(station: StationId): StatId | null {
-  if (station === 'forge' || station === 'anvil') return 'smithing';
+  if (station === 'forge' || station === 'smelter' || station === 'anvil') return 'smithing';
   if (station === 'workbench') return 'carpentry';
   return null;
 }

@@ -1,8 +1,17 @@
 # Forging chain
 
-Steps of forged items: forge, anvil, barrel, cold edge.
+Steps of forged items: forge, anvil, barrel, cold edge; smelting ingots at the smelter.
 
 Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real copper/bronze smithy: `heat(n)` at the forge,
 `forge()` on the anvil (quality decided), `cool` in the water barrel (`optional`; without a barrel the next step waits `AIR_COOL`
 on air), `coldEdge()` cold hammering that work-hardens the edge (+1 grade, `HARDEN_CRACK` chance of −1). Copper and bronze are
 not hardened by quenching: real quench and temper come with steel. Every step has a `label`; real-life text lives in `process.ts`.
+
+## Smelter («Плавильня»)
+
+Ingots are smelted at their own station, `smelter` (a clay shaft furnace, 1 tile, 100 coins): copper from ore and coal,
+bronze from copper and tin in a crucible. The forge only heats blanks. It is built in «Мастерская» once «Плавка меди» is
+learned (`data.ts` STATION_AFTER, `layout.ts` canBuild; locked tile with a hint in `BuildTab.tsx`). The bellows speed both forge and
+smelter (`rules.ts` stepTime). Without a smelter `orders.ts` planOrder asks for ingots instead of ore (`hasStations`).
+Old saves that knew smelting get one beside the forge for free (`layout.ts` giveSmelter). Model: `models.ts` smelterModel
+(glowing tap hole as `coals`, light and smoke in `Scene3D.ts`). Tests: `test/smelter.test.ts`.

@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { build, canBuild, enqueue, acceptOrder, startOrder, load, newGame as freshGame, unlock, buyUpgrade, stepTime } from '../state';
+import { RECIPE_BY_ID } from '../data';
+import { newGame, runUntil } from './setup';
+
+/** Load a save through a stand-in browser storage (tests run without one). */
+function reload(old: object) {
+  const saved = JSON.stringify(old);
+  (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+  try {
+    return load();
+  } finally {
+    delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+}
+
+describe('smelter', () => {
+  it('can be built only after «Плавка меди»', () => {
+    const s = freshGame();
+    s.coins = 500;
+    expect(canBuild(s, 'smelter')).toBe(false);
+    expect(build(s, 'smelter', 4, 2)).toBe(false);
+    s.knowledge = 4;
+    expect(unlock(s, 'copper_ingot')).toBe(true);
+    expect(enqueue(s, 'copper_ingot')).toBe(false); // known, but nowhere to smelt yet
+    expect(build(s, 'smelter', 4, 2)).toBe(true);
+    expect(s.coins).toBe(400);
+  });
+
+  it('ore is smelted at the smelter, not in the forge', () => {
+    const s = newGame();
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    const job = s.jobs[0];
+    expect(runUntil(s, () => s.workers[0].state === 'working', 20)).toBe(true);
+    expect(s.stations.find((x) => x.uid === job.stationUid)?.kind).toBe('smelter');
+    expect(runUntil(s, () => s.inv.copper_ingot === 1, 30)).toBe(true);
+  });
+
+  it('the bellows speed up the smelter too', () => {
+    const s = newGame();
+    const r = RECIPE_BY_ID.copper_ingot;
+    const slow = stepTime(s, r, 0);
+    s.coins = 500;
+    expect(buyUpgrade(s, 'bellows')).toBe(true);
+    expect(stepTime(s, r, 0)).toBeCloseTo(slow * 0.75);
+  });
+
+  it('without a smelter a taken order asks for ingots, not ore', () => {
+    const s = newGame();
+    s.stations = s.stations.filter((x) => x.kind !== 'smelter');
+    s.orders.push({ id: 52, item: 'nails', qty: 2, minQuality: 1, reward: 20, urgent: false, accepted: false, expiresAt: 99 });
+    acceptOrder(s, 52);
+    expect(s.jobs).toHaveLength(0);
+    expect(startOrder(s, 52)!.missing).toEqual({ copper_ingot: 2 });
+  });
+
+  it('old saves that smelted in the forge get a smelter by it', () => {
+    const old = newGame();
+    old.stations = old.stations.filter((x) => x.kind !== 'smelter');
+    const s = reload(old);
+    expect(s.stations.filter((x) => x.kind === 'smelter')).toHaveLength(1);
+    expect(enqueue(s, 'copper_ingot')).toBe(true);
+    // a smithy that never learned smelting gets none
+    expect(reload(freshGame()).stations.some((x) => x.kind === 'smelter')).toBe(false);
+  });
+});

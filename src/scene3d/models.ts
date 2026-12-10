@@ -88,6 +88,47 @@ export function forgeModel(bellows: boolean) {
   return { group: g, coals };
 }
 
+/**
+ * Smelter: a tapered clay shaft furnace on a stone plinth, a glowing tap hole at the front
+ * (returned to animate its glow), a clay pipe for the blast, an ingot mould on the floor.
+ */
+export function smelterModel(bellows: boolean) {
+  const g = new THREE.Group();
+  const clay = mat('#8a5a3c');
+  const clayDark = mat('#6a4330');
+  g.add(box(0.86, 0.14, 0.8, mat(PAL.stoneDark), 0, 0, -0.06));
+  const shaft = cyl(0.25, 0.37, 1.25, clay, 8);
+  shaft.position.set(0, 0.14 + 0.625, -0.1);
+  g.add(shaft);
+  // soot-black throat at the top, where ore and coal go in
+  const rim = cyl(0.27, 0.27, 0.08, clayDark, 8);
+  rim.position.set(0, 1.43, -0.1);
+  g.add(rim);
+  const throat = cyl(0.17, 0.17, 0.02, mat(PAL.soot), 8);
+  throat.position.set(0, 1.47, -0.1);
+  g.add(throat);
+  // the tap hole: molten copper shows through it
+  const coals = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.06), mat('#ff7030', 0.8, 0, '#ff5010'));
+  coals.position.set(0, 0.3, 0.24);
+  g.add(coals);
+  g.add(box(0.3, 0.06, 0.1, clayDark, 0, 0.38, 0.24));
+  // clay pipe into the side for the blast
+  const pipe = cyl(0.05, 0.05, 0.36, clayDark, 6);
+  pipe.rotation.z = Math.PI / 2;
+  pipe.position.set(-0.4, 0.4, -0.1);
+  g.add(pipe);
+  if (bellows) {
+    const b = new THREE.Group();
+    b.add(box(0.22, 0.05, 0.36, mat(PAL.wood)), box(0.2, 0.1, 0.34, mat(PAL.leatherDark), 0, 0.05));
+    b.add(box(0.22, 0.04, 0.36, mat(PAL.wood), 0, 0.15));
+    b.position.set(-0.45, 0.16, 0.18);
+    g.add(b);
+  }
+  // ingot mould on the floor in front, with a cast ingot in it
+  g.add(box(0.3, 0.06, 0.16, IRON(), 0.18, 0, 0.36), box(0.22, 0.04, 0.09, mat(PAL.copper, 0.5, 0.6), 0.18, 0.04, 0.36));
+  return { group: g, coals };
+}
+
 export function anvilModel() {
   const g = new THREE.Group();
   const stump = cyl(0.28, 0.32, 0.45, mat(PAL.woodDark), 8);

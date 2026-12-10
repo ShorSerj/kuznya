@@ -10,7 +10,7 @@ playtest `data.ts` HELPERS_OPEN = true makes `store.ts` learn it for free in eve
 (`HELPER_TRAITS`). Chores (`Worker.chores`, any mix, switches in `HelperChores.tsx`, or drag the card to a column of the
 «Помощник» tab: «Все задачи», one chore, «Без задач»): `restock` — when a smith takes a job, `callPorter` sends the nearest free
 helper (`Job.porter`, `Worker.task`, bag in `Worker.load`); the smith walks straight to the first station and waits (`awaitPorter`),
-the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — see «Окно выдачи» below; `smelt` — helpers take smelting jobs (`isSmelting`) and smiths
+the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — see «Окно выдачи» below; `smelt` — helpers take smelting jobs (`isSmelting`, at the smelter) and smiths
 leave those to them. XP: `XP_PER_UNIT` per unit carried. No trips after 19:00; a trip whose job went back drops the bag back
 (`dropTask`, also on firing). Ser's «Переноска слитков между хранилищами» is not needed: stock is pooled per material. Model: `room.ts`
 smithModel(shirt, helper) — no apron or beard, felt cap, sack on the back, ochre `SHIRT_HELPER` (`palette.ts` shirtFor).

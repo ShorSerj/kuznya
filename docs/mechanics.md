@@ -16,6 +16,7 @@ Rules file -> UI file per mechanic. Add a row for a new mechanic.
 | Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
 | Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `models.ts` barrelModel, steam in `Scene3D.ts` |
 | Process card («Техпроцесс») | `process.ts` PROCESS; step `label`s in `data.ts` | `ui/ProcessCard.tsx` |
+| Smelter («Плавильня») | copper/bronze ingot steps on station `smelter`; `data.ts` STATION_AFTER; `layout.ts` canBuild/giveSmelter; `orders.ts` planOrder recipeFor | `BuildTab.tsx` locked tile, `models.ts` smelterModel, glow in `Scene3D.ts` |
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree («Дерево мастерства»), milestones | `tree.ts` TREE/goalAt; `state/tree.ts`; `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade; goal hooks in `jobs.ts` finishJob, `orders.ts` completeOrder | `panels/GrowTab.tsx`, `treeArt.ts`, `stationThumbs.ts` stationShot |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |

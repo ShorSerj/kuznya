@@ -1,7 +1,7 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
@@ -81,9 +81,15 @@ export function stationBusy(s: GameState, uid: number) {
   return s.jobs.some((j) => j.workerId !== null && j.stationUid === uid);
 }
 
+/** Is this equipment open to the smithy yet? The smelter comes with «Плавка меди». */
+export function canBuild(s: GameState, kind: StationKind) {
+  const after = STATION_AFTER[kind];
+  return !after || s.unlocked.includes(after);
+}
+
 export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0) {
   const def = STATION_DEFS[kind];
-  if (s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot)) return false;
+  if (!canBuild(s, kind) || s.coins < def.cost || !canPlace(s, kind, x, y, undefined, rot)) return false;
   if (kind === 'bin' && (!item || !MATERIALS.includes(item))) return false;
   s.coins -= def.cost;
   const st: Station = { uid: s.nextId++, kind, x, y };
@@ -246,6 +252,14 @@ export function giveBench(s: GameState) {
     if ('rot' in spot && spot.rot) st.rot = spot.rot as Rot;
     s.stations.push(st);
   } while (seatCount(s) < s.workers.length);
+}
+
+/** Old saves that smelted in the forge: a smelter beside the first forge (or as near as fits), free. */
+export function giveSmelter(s: GameState) {
+  if (!s.unlocked.includes('copper_ingot') || s.stations.some((st) => st.kind === 'smelter')) return;
+  const forge = s.stations.find((st) => st.kind === 'forge');
+  const spot = nearestFree(s, forge ? forge.x + 2 : 0, forge?.y ?? 2, 'smelter');
+  if (spot) s.stations.push({ uid: s.nextId++, kind: 'smelter', x: spot.x, y: spot.y });
 }
 
 /** Nearest tile where an unturned one-tile station fits. */

@@ -8,7 +8,7 @@ import { binStock, chestCount, count, footprint, parseKey, type GameState, type 
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
 import { chestModel, palletModel, rackModel, showcaseModel } from './storeModels';
-import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
+import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, smelterModel, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 import { restModel } from './restModels';
 
@@ -32,6 +32,10 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
     case 'forge': {
       const b = s.upgrades.includes('bellows');
       return [`forge:${b}`, () => forgeModel(b)];
+    }
+    case 'smelter': {
+      const b = s.upgrades.includes('bellows');
+      return [`smelter:${b}`, () => smelterModel(b)];
     }
     case 'anvil':
       return ['anvil', () => ({ group: anvilModel() })];
@@ -107,6 +111,9 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
         v.light.castShadow = [...views.values()].filter((x) => x.light?.castShadow).length < 2;
         v.light.shadow.mapSize.set(256, 256);
         scene.add(v.light);
+      } else if (st.kind === 'smelter') {
+        v.light = new THREE.PointLight('#ff7a2e', 0, 4, 1.6);
+        scene.add(v.light);
       } else if (st.kind === 'anvil') {
         v.light = new THREE.PointLight('#ff8a3d', 0, 2.5, 2);
         scene.add(v.light);
@@ -138,7 +145,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     }
     place(v.group, st.kind, st.x, st.y, st.rot);
     const c = stationCentre(st);
-    if (v.light) v.light.position.set(c.x, st.kind === 'forge' ? 1.3 : 1.1, c.z);
+    if (v.light) v.light.position.set(c.x, st.kind === 'forge' ? 1.3 : st.kind === 'smelter' ? 0.5 : 1.1, c.z);
     if (v.tag) {
       v.tag.position.set(c.x + 0.25, 0.95, c.z - 0.2);
       const b = v.tag.element.querySelector('b')!;

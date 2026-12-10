@@ -12,7 +12,7 @@ This file is loaded into every turn, so it stays short. Details live in `docs/`,
 | making a typical change (item, recipe, station, panel, trait, chore, seat, tree skill, save field) | `docs/recipes.md` |
 | ideas, «Дерево мастерства», milestones | `docs/features/tree.md` |
 | storages, storage window, chests | `docs/features/storage.md` |
-| forging steps, barrel, cold edge | `docs/features/crafting.md` |
+| forging steps, barrel, cold edge, smelter | `docs/features/crafting.md` |
 | «Мастерская» build window, placement, rest-furniture shop | `docs/features/workshop.md` |
 | orders, «Окно выдачи» (pickup window) | `docs/features/orders.md` |
 | smiths: window, info card, mood, levels, work rules, hiring, traits | `docs/features/workers.md` |

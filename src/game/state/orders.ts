@@ -5,7 +5,7 @@
 
 import { ITEMS, MAX_TAKEN_ORDERS, RECIPES, RECIPE_BY_ID, URGENT_TTL, type ItemId } from '../data';
 import { emit } from '../events';
-import { enqueue, freeStock } from './actions';
+import { enqueue, freeStock, hasStations } from './actions';
 import { add, log, parseKey, stock } from './inventory';
 import { goalOrder } from './tree';
 import { handOverAtShowcase, hasWindow, orderOnWay } from './showcase';
@@ -60,8 +60,10 @@ export function planOrder(s: GameState, o: Order): OrderPlan {
   const paper: Partial<Record<ItemId, number>> = {};
   const avail = (item: ItemId) => freeStock(s, item) + (paper[item] ?? 0);
 
+  // a known recipe the workshop has the equipment for (no smelter: the ingots are bought)
+  const recipeFor = (item: ItemId) => RECIPES.find((x) => x.output === item && s.unlocked.includes(x.id) && hasStations(s, x));
   const craft = (item: ItemId): boolean => {
-    const r = RECIPES.find((x) => x.output === item && s.unlocked.includes(x.id));
+    const r = recipeFor(item);
     if (!r) return false;
     for (const [it, n] of Object.entries(r.inputs) as [ItemId, number][]) ensure(it, n);
     if (!failed && !enqueue(s, r.id)) {
@@ -91,7 +93,7 @@ export function planOrder(s: GameState, o: Order): OrderPlan {
     const before = s.jobs.length;
     if (!craft(o.item)) break;
     if (s.jobs.length > before) s.jobs[s.jobs.length - 1].orderId = o.id;
-    made += RECIPES.find((x) => x.output === o.item && s.unlocked.includes(x.id))!.qty;
+    made += recipeFor(o.item)!.qty;
   }
   // every job queued here, ingots included, is work for this order
   if (!failed) for (const j of s.jobs.slice(jobs.length)) j.forOrder = o.id;

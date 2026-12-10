@@ -115,7 +115,7 @@ const PICS: Record<string, Pic> = {
   knife: { icon: ITEM_ICONS.knife! },
   axe: { icon: ITEM_ICONS.axe! },
   casting: { icon: MOLD },
-  copper: { icon: ITEM_ICONS.copper_ingot! },
+  copper: { station: 'smelter' },
   bellows: { station: 'forge', bellows: true },
   bronze: { icon: ITEM_ICONS.bronze_ingot! },
   bellows2: { station: 'forge', bellows: true },
