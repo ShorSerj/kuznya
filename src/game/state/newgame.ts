@@ -4,6 +4,7 @@ import { DEFAULT_LAYOUT, GRID_H, RECIPES } from '../data';
 import { isStore, standSpot } from './layout';
 import { fillCandidates } from './hiring';
 import { CHORES } from './helpers';
+import { defaultWalls } from './walls';
 import type { TraitId } from './traits';
 import type { GameState, Rng, Role, Station, Worker, WorkerStats } from './types';
 import { HELPER_STATS, PLAYER_STATS } from './workers';
@@ -23,6 +24,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     unlocked: RECIPES.filter((r) => r.unlockCost === 0).map((r) => r.id),
     upgrades: [],
     stations,
+    walls: defaultWalls(),
     workers: [makeWorker(1, 'Вы', true, stations)],
     jobs: [],
     orders: [],

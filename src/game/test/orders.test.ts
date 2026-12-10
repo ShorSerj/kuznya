@@ -87,14 +87,16 @@ describe('orders complete by themselves', () => {
     expect(chest.goods ?? {}).toEqual({});
   });
 
-  it('the pickup window is in the right wall from the start and cannot be moved or taken down', () => {
+  it('the pickup window is in the right wall from the start, moves only along outer walls, is never taken down', () => {
     const s = newGame();
     const win = s.stations.filter((x) => x.kind === 'showcase');
     expect(win).toHaveLength(1);
-    expect(win[0].x).toBe(13);
+    expect(win[0].x).toBe(15);
     expect(win[0].rot).toBe(1);
     expect(removeStation(s, win[0].uid)).toBe(false);
-    expect(moveStation(s, win[0].uid, 13, 4)).toBe(false);
+    expect(moveStation(s, win[0].uid, 12, 4)).toBe(false); // off the wall
+    expect(moveStation(s, win[0].uid, 15, 4, 0)).toBe(false); // turned away from the wall
+    expect(moveStation(s, win[0].uid, 15, 4)).toBe(true); // down the same wall
   });
 
   it('a piece too poor for its order goes to the chest and the order waits', () => {

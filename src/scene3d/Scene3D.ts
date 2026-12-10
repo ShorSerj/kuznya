@@ -5,15 +5,15 @@ import { shirtFor } from './palette';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { GRID_H, GRID_W, isLightKind } from '../game/data';
+import { BLOCK, isLightKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
-import { type Station } from '../game/state';
+import { hallOf, type Station } from '../game/state';
 import { advance, getMode, getSelected, getState, isPaused } from '../game/store';
 import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
 import { Effects3D } from './fx3d';
 import { LIGHT_LOOK } from './lightModels';
-import { roomModel } from './room';
+import { Building3D } from './walls3d';
 import { Smith3D, stationCentre, stationOf } from './smith3d';
 import { syncStations, type View } from './stations3d';
 
@@ -44,7 +44,12 @@ export function createScene3D(host: HTMLElement) {
   // Fog only hides the dark beyond the walls: it follows the zoom (see fitFog), so the room stays readable when zoomed out.
   const fog = new THREE.Fog('#120d0a', 14, 28);
   scene.fog = fog;
-  const centre = new THREE.Vector3(GRID_W / 2, 0, GRID_H / 2 + 0.8);
+  // look at the middle of the hall, wherever it has grown on the plot
+  const blocks = [...hallOf(getState().walls)].map((k) => k.split(',').map(Number));
+  const span = (n: 0 | 1) => (blocks.length ? [Math.min(...blocks.map((b) => b[n])), Math.max(...blocks.map((b) => b[n])) + 1] : [0, 1]);
+  const [x0, x1] = span(0);
+  const [y0, y1] = span(1);
+  const centre = new THREE.Vector3(((x0 + x1) / 2) * BLOCK, 0, 1 + ((y0 + y1) / 2) * BLOCK + 0.8);
   const camera = new THREE.PerspectiveCamera(38, W / H, 0.1, 100);
   camera.position.set(centre.x + 0.8, 8.6, centre.z + 9.4);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -52,7 +57,8 @@ export function createScene3D(host: HTMLElement) {
   controls.enableDamping = true;
   controls.maxPolarAngle = 1.3;
   controls.minDistance = 4;
-  controls.maxDistance = 22;
+  // far enough to see the whole plot when building
+  controls.maxDistance = 34;
   controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controls.update();
   const fitFog = () => {
@@ -71,17 +77,21 @@ export function createScene3D(host: HTMLElement) {
   });
   resize.observe(host);
 
-  const room = roomModel(GRID_W, GRID_H);
-  scene.add(room.group);
+  const building = new Building3D();
+  building.sync(getState());
+  scene.add(building.group);
+  // the starting hall's back window, where the daylight and the dust in it come from
+  const room = { window: new THREE.Vector3(6, 1.4, 1) };
   // brighter fill than a real smithy would have: the room must read before any lamp is bought
   scene.add(new THREE.HemisphereLight('#a3abb2', '#5a4430', 2.6));
   // cold daylight through the window in the back wall
   const sun = new THREE.DirectionalLight('#b4c4d0', 2.6);
   sun.position.set(room.window.x + 2, 9, -4);
-  sun.target.position.set(room.window.x - 1, 0, GRID_H * 0.6);
+  sun.target.position.set(room.window.x - 1, 0, 6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 30 });
+  Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 40 });
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.001;
   scene.add(sun, sun.target);
   const fx = new Effects3D(room.window);
@@ -91,7 +101,7 @@ export function createScene3D(host: HTMLElement) {
   const actors = new THREE.Group();
   scene.add(stations, actors);
   const views = new Map<number, View>();
-  const drawGhost = attachEditing(renderer.domElement, camera, scene, actors);
+  const drawGhost = attachEditing(renderer.domElement, camera, scene, actors, building.walls);
   const smiths = new Map<number, Smith3D>();
   const strikeAt = (st: Station) => stationCentre(st).setY(0.85);
   const offStrike = onStrike((q) => {
@@ -110,6 +120,7 @@ export function createScene3D(host: HTMLElement) {
     const s = getState();
     if (!paused) advance(s, dt);
     const m = getMode();
+    building.sync(s);
     syncStations(scene, stations, views, s, m?.type === 'move' ? m.uid : null);
     drawGhost(s);
     fitFog();

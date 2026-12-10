@@ -25,6 +25,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
+    walls.ts              «Строительство»: wall segments on block edges (edge keys), hallOf (blocks the walls close in), inside/passable/reachable, place/remove walls and their blockers, the pickup window against a wall (showcaseFits), giveWalls (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
     orders.ts             orders: accept/decline; planOrder queues a taken order's crafts (tagged orderId) and intermediates; deliverPiece, self-completion
     sim.ts                tick(): clock (stops at 19:00: endDay), wages, orders, runs each smith; startNextDay («Начать следующий день»)
@@ -46,7 +47,9 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   storeModels.ts          3D ingot pallet, wood rack, big 3x3 ore crate (stock piece by piece), chest
   lightModels.ts          «Освещение» fixtures: candle on a block, torch, lantern on a post, oil lamp, candelabrum; LIGHT_LOOK (flame height, colour, power, flicker)
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
-  room.ts                 floor, walls, window; the smith rig (limbs on pivots)
+  room.ts                 the smith rig (limbs on pivots)
+  walls3d.ts              Building3D: the plot's ground (hall flags, street cobbles) and wall pieces (wall, door ajar, window; low when across the view), rebuilt when walls change
+  wallEdit3d.ts           wall mode in the scene: edgeAt (block edge under the pointer), bold 4x4 block lines, WallGhost (green/red piece, red X to take down)
   smith3d.ts              smith animation: walk, turn, hammer, carried load, CSS2D label
   fx3d.ts                 sparks, smoke, dust motes (Points pools)
   strike.ts               onStrike/emitStrike: mini-game strikes -> sparks at the anvil
@@ -77,7 +80,7 @@ src/ui/                   React
   HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile; «Предупреждение» when no seat is free
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
-  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники)
+  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская; red side tabs: equipment / WallsTab «Строительство»), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
   treeArt.ts              «Дерево мастерства» pictures: nodeArt (small, on the node), nodeShot (big, info card; stationShot/smithFull renders or pixel icons)
   furnaceIcons.ts         pixel icons of the furnace line: FURNACE, SHAFT, BLAST, WATERWHEEL

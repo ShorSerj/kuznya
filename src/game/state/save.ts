@@ -6,6 +6,7 @@ import { add } from './inventory';
 import { fitCrates, giveBench, giveChest, giveShowcase, giveSmelter, replaceGeneralStorage } from './layout';
 import { defaultStations, newGame } from './newgame';
 import type { GameState } from './types';
+import { giveWalls } from './walls';
 import { HIRES, PLAYER_STATS } from './workers';
 
 const SAVE_KEY = 'kuznya-save-v1';
@@ -26,6 +27,8 @@ export function load(): GameState {
         for (const j of s.jobs) j.assignee ??= j.manual ? s.workers.find((w) => w.isPlayer)!.id : null;
         // saves from before building: the old fixed layout, no bookings
         s.stations ??= defaultStations();
+        // saves from before walls: the starting hall, two tiles wider, pickup window in the new right wall
+        giveWalls(s);
         for (const j of s.jobs) j.stationUid ??= null;
         // saves from before carrying: queued jobs had their inputs taken already
         for (const j of s.jobs) {

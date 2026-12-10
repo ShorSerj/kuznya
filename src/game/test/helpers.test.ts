@@ -200,7 +200,7 @@ describe('helpers', () => {
     delete (globalThis as { localStorage?: unknown }).localStorage;
     const win = s.stations.filter((x) => x.kind === 'showcase');
     expect(win).toHaveLength(1);
-    expect(win[0].x).toBe(13);
+    expect(win[0].x).toBe(15);
     expect(win[0].rot).toBe(1);
     expect(s.coins).toBe(coins + 100);
     expect(count(s, 'nails')).toBe(1);

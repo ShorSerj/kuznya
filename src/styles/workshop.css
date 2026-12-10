@@ -70,3 +70,28 @@
 .shop-tip-head strong { color: var(--text); }
 .shop-tip-price { color: #f0c860; font-weight: 700; white-space: nowrap; }
 
+
+/* red bookmark tabs on the left of the «Мастерская» window: equipment, building */
+.side-tabs { position: absolute; left: -46px; top: 64px; display: flex; flex-direction: column; gap: 8px; }
+.side-tab {
+  width: 46px; height: 52px; padding: 0 0 0 6px; display: grid; place-items: center; border: none; border-radius: 3px 0 0 3px;
+  background: linear-gradient(#a3392c, #7a2219); box-shadow: inset 0 0 0 2px #4e130d, 0 3px 6px rgba(0, 0, 0, 0.5);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
+}
+.side-tab svg { width: 24px; height: 24px; fill: #f0dccb; shape-rendering: crispEdges; }
+.side-tab.active { background: linear-gradient(#c8473a, #962c21); }
+.side-tab.active svg { fill: #fff3e2; }
+.side-tab:not(.active) { filter: brightness(0.75); }
+.side-tab:hover { filter: none; }
+.walls-tabs { grid-template-columns: repeat(3, 1fr); }
+.walls-tabs .shop-tab:last-child { grid-column: 2; }
+/* the X that takes a wall down, over the wall picture */
+.wall-x { position: absolute; inset: 0; pointer-events: none; }
+.wall-x::before, .wall-x::after {
+  content: ''; position: absolute; left: 50%; top: 52%; width: 56%; height: 9px; margin: -4px 0 0 -28%; background: #e0322a;
+  box-shadow: 0 1px 0 #6a120c; transform: rotate(45deg);
+}
+.wall-x::after { transform: rotate(-45deg); }
+.shop-hint .wall-ok { color: #8fd06a; font-size: 13px; }
+.shop-hint .wall-no { color: #ff8a70; font-size: 13px; }
+.walls-size { margin: 12px 0 0; color: var(--muted); font-size: 13px; }

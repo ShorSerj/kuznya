@@ -2,7 +2,7 @@
 // React re-renders at most a few times a second via useGame().
 
 import { useSyncExternalStore } from 'react';
-import { HELPERS_OPEN, type ItemId, type StationKind } from './data';
+import { HELPERS_OPEN, type ItemId, type StationKind, type WallKind } from './data';
 import { load, openHelpers, save, tick, type GameState, type Rot } from './state';
 
 // playtest: helpers come learned (data.ts HELPERS_OPEN)
@@ -79,6 +79,8 @@ export function select(id: number | null) {
 export type EditMode =
   | { type: 'build'; kind: StationKind; item?: ItemId; rot?: Rot }
   | { type: 'move'; uid: number | null; rot?: Rot }
+  /** «Строительство»: putting a wall piece on block edges, or taking walls down ('remove'). */
+  | { type: 'wall'; kind: WallKind | 'remove'; rot?: Rot }
   | null;
 
 let mode: EditMode = null;
@@ -89,7 +91,7 @@ export function getMode() {
 
 /** Q/E: turn the station being built or carried by 90°. */
 export function rotateMode(dir: 1 | -1) {
-  if (!mode || (mode.type === 'move' && mode.uid === null)) return;
+  if (!mode || mode.type === 'wall' || (mode.type === 'move' && mode.uid === null)) return;
   setMode({ ...mode, rot: (((mode.rot ?? 0) + dir + 4) % 4) as Rot });
 }
 
@@ -185,5 +187,20 @@ export function getOpenStore() {
 
 export function openStore(uid: number | null) {
   chest = uid;
+  notify();
+}
+
+// ---------- wall under the pointer while building walls (UI state) ----------
+
+/** Edge key of the wall line under the pointer in wall mode, for the shop's hint (why it can or cannot go there). */
+let wallHover: string | null = null;
+
+export function getWallHover() {
+  return wallHover;
+}
+
+export function setWallHover(k: string | null) {
+  if (k === wallHover) return;
+  wallHover = k;
   notify();
 }

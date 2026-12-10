@@ -2,12 +2,13 @@
 // off screen from the scene camera's side and kept as a data URL.
 
 import * as THREE from 'three';
-import { isLightKind, type ItemId, type StationKind } from '../game/data';
+import { isLightKind, type ItemId, type StationKind, type WallKind } from '../game/data';
 import { anvilModel, barrelModel, draftingModel, forgeModel, smelterModel, storageModel, workbenchModel } from '../scene3d/models';
 import { smithModel } from '../scene3d/room';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from '../scene3d/storeModels';
 import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 import { lightModel } from '../scene3d/lightModels';
+import { wallPiece } from '../scene3d/walls3d';
 
 /** A «скоро» piece of the rest corner, for its greyed shop tile. */
 export function soonThumb(kind: SoonRest) {
@@ -78,6 +79,11 @@ function render(
   obj.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
   cache.set(key, u);
   return u;
+}
+
+/** A wall segment for the «Строительство» tiles. */
+export function wallThumb(kind: WallKind) {
+  return render(`wall:${kind}`, () => wallPiece(kind));
 }
 
 /** A big picture of a station for the «Дерево мастерства» info card. */

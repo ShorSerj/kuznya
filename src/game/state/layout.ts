@@ -5,6 +5,7 @@ import { BIN_CAP, CHEST_CAP, CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GR
 import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
+import { reachable, showcaseFits, wallBetween } from './walls';
 
 /** Width and depth in tiles of an unturned station; a storage's size depends on what it holds. */
 export function stationSize(kind: StationKind, item?: ItemId) {
@@ -53,13 +54,19 @@ export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0, i
 }
 
 const key = ([x, y]: [number, number]) => `${x},${y}`;
-/** Row 0 is the back wall: everything must stay on the floor. */
-const onFloor = ([x, y]: [number, number]) => x >= 0 && x < GRID_W && y >= 1 && y < GRID_H;
-
-/** Can a station of this kind, turned by rot, go with its top-left tile at (x, y)? */
+/**
+ * Can a station of this kind, turned by rot, go with its top-left tile at (x, y)? Everything inside the hall
+ * where the workers can walk, no wall through it; the pickup window only against a plain outer wall (it is built into it).
+ */
 export function canPlace(s: GameState, kind: StationKind, x: number, y: number, ignoreUid?: number, rot: Rot = 0, item?: ItemId) {
   const mine = tilesOf(kind, x, y, rot, item);
-  if (!mine.body.every(onFloor) || !mine.front.every(onFloor)) return false;
+  const all = [...mine.body, ...mine.front];
+  if (!all.every(([tx, ty]) => reachable(s, tx, ty))) return false;
+  const here = new Set(all.map(key));
+  const cut = ([tx, ty]: [number, number]) =>
+    (here.has(key([tx + 1, ty])) && wallBetween(s, tx, ty, tx + 1, ty)) || (here.has(key([tx, ty + 1])) && wallBetween(s, tx, ty, tx, ty + 1));
+  if (all.some(cut)) return false;
+  if (kind === 'showcase' && !showcaseFits(s, x, y, rot)) return false;
   const taken = new Set<string>();
   const blocked = new Set<string>();
   for (const st of s.stations) {
@@ -112,8 +119,8 @@ export function moveStation(s: GameState, uid: number, x: number, y: number, rot
   const st = s.stations.find((x) => x.uid === uid);
   if (!st) return false;
   const r = rot ?? st.rot ?? 0;
-  // the pickup window is part of the wall
-  if (STATION_DEFS[st.kind].fixed) return false;
+  // built into the wall: only the pickup window moves, along the outer walls (canPlace)
+  if (STATION_DEFS[st.kind].fixed && st.kind !== 'showcase') return false;
   if (stationBusy(s, uid) || !canPlace(s, st.kind, x, y, uid, r, st.item)) return false;
   st.x = x;
   st.y = y;
