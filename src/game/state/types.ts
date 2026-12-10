@@ -46,10 +46,12 @@ export interface WorkerStats {
   research?: number;
   /** Engineers only: «Сотрудничество», the share added to his ideas while other engineers work too. */
   coop?: number;
+  /** Woodcutters only: «Рубка», how fast he fells, saws and splits (forest.ts). */
+  chop?: number;
 }
 
 /** What a worker is hired as: a smith makes things, a helper carries and smelts (helpers.ts). */
-export type Role = 'smith' | 'helper' | 'engineer';
+export type Role = 'smith' | 'helper' | 'engineer' | 'lumberjack';
 
 /**
  * A helper's chores (any mix of them, set in his info card): carry finished pieces from the
@@ -65,6 +67,34 @@ export type PickOrder = 'none' | 'pricey' | 'cheap' | 'hard' | 'easy' | 'metal' 
 /** «Стратегия повышения уровня»: where a new level's stat point goes (levelup.ts). */
 export type LevelUpPlan = 'manual' | 'highest' | 'even' | 'none';
 
+/** Where a woodcutter is in his round (forest.ts). */
+export type LumberPhase = 'toTree' | 'fell' | 'toSaw' | 'saw' | 'toBlock' | 'split' | 'toCart' | 'toBed';
+
+/** A woodcutter's place and round in the forest; his x/y stay far off the forge floor. */
+export interface Lumber {
+  x: number;
+  y: number;
+  phase: LumberPhase | null;
+  /** Seconds spent on the present part of the work. */
+  t: number;
+  /** The tree he fells (CUT_TREES id). */
+  tree: number | null;
+  /** What he holds: the felled log, billets from the sawhorse, firewood from the block. */
+  carry: 'log' | 'billets' | 'firewood' | null;
+  /** Which of the two places beside each thing he stands at. */
+  slot: number;
+}
+
+/** Felled trees and the cart (forest.ts). */
+export interface Forest {
+  /** Firewood waiting in the cart for the next morning (it goes to the wood storage). */
+  cart: number;
+  /** Tree id -> the day it was felled; it grows back FOREST.regrowDays later. */
+  felled: Record<number, number>;
+  /** Trees a woodcutter has taken and walks to or is felling. */
+  taken: number[];
+}
+
 export interface Worker {
   id: number;
   name: string;
@@ -77,6 +107,8 @@ export interface Worker {
   task?: HelperTask | null;
   /** Helpers: what is in his bag (inventory keys). */
   load?: Record<string, number>;
+  /** Woodcutters: place and round in the forest. */
+  lj?: Lumber;
   /** Engineers: the part of an idea earned but not paid out yet (the cooperation bonus is a fraction). */
   ideaPart?: number;
   level: number;
@@ -211,6 +243,10 @@ export interface GameState {
   helperCandidates: (Candidate | null)[];
   /** The same for engineers. */
   engineerCandidates: (Candidate | null)[];
+  /** The same for woodcutters, once «Лесорубы» is learned. */
+  lumberCandidates: (Candidate | null)[];
+  /** The forest location: the cart and the felled trees. */
+  forest: Forest;
 }
 
 /** Someone who would come to work here: what he is like, what he asks a day and to sign on. */

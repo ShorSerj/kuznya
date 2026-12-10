@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { BLOCK, GRID_H, GRID_W, PLOT_H, PLOT_W, STATION_DEFS, isFurnishing, isSeat, type ItemId, type StationKind } from '../game/data';
 import { build, canPlace, refillBin, refillPlan, edgeKey, layFloor, parseEdge, removeFloor, footprint, moveStation, onPlot, placeWall, removeWall, stationAt, stationBusy, type Edge, type GameState, type Rot } from '../game/state';
-import { act, getMode, getState, openStore, opensWindow, select, setMode, setWallHover } from '../game/store';
+import { act, getLocation, getMode, getState, openStore, opensWindow, select, setMode, setWallHover } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
 import { ICONS as RES_ICONS } from '../ui/ResourceBar';
 import { MATERIAL_ICONS, iconSvg } from '../ui/materialIcons';
@@ -104,6 +104,7 @@ outline.visible = false;
 scene.add(outline);
 let down: { x: number; y: number } | null = null;
 el.addEventListener('pointermove', (e) => {
+  if (getLocation() !== 'forge') return;
   aim(e);
   hover = tileUnder();
   hoverEdge = getMode()?.type === 'wall' ? edgeUnder() : null;
@@ -124,6 +125,7 @@ el.addEventListener('pointerleave', () => {
 });
 el.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
 el.addEventListener('pointerup', (e) => {
+  if (getLocation() !== 'forge') return;
   // a click, not a camera drag
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
   down = null;

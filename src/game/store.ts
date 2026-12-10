@@ -214,3 +214,24 @@ export function setWallHover(k: string | null) {
   wallHover = k;
   notify();
 }
+
+// ---------- location: the forge or the forest (UI state, not saved) ----------
+
+export type Location = 'forge' | 'forest';
+let location: Location = 'forge';
+
+export function getLocation() {
+  // the forest is open once «Лесорубы» is learned; without it the view stays in the forge
+  if (location === 'forest' && !state.upgrades.includes('lumber')) location = 'forge';
+  return location;
+}
+
+/** Go to the forest or back to the forge: the forge keeps running, only the view changes. */
+export function setLocation(l: Location) {
+  if (l === 'forest' && !state.upgrades.includes('lumber')) return;
+  if (l === location) return;
+  location = l;
+  // building and moving equipment belongs to the forge
+  if (mode) mode = null;
+  notify();
+}

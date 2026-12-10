@@ -22,20 +22,28 @@ export const HELPER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, 
 /** An engineer neither forges nor carries: walking, research and cooperation. */
 export const ENGINEER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, research: 2, coop: 2 };
 
+/** A woodcutter walks and chops. */
+export const LUMBER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, chop: 2 };
+
 /** The stats each role has, in the order the cards show them. */
 export const ROLE_STATS: Record<Role, StatId[]> = {
   smith: ['speed', 'smithing', 'carpentry'],
   helper: ['speed', 'bag'],
   engineer: ['speed', 'research', 'coop'],
+  lumberjack: ['speed', 'chop'],
 };
 
 export const roleOf = (w: { role?: Role }): Role => w.role ?? 'smith';
 export const isHelper = (w: { role?: Role }) => w.role === 'helper';
 export const isEngineer = (w: { role?: Role }) => w.role === 'engineer';
+export const isLumberjack = (w: { role?: Role }) => w.role === 'lumberjack';
 export const isSmith = (w: { role?: Role }) => roleOf(w) === 'smith';
 export const smiths = (list: Worker[]) => list.filter(isSmith);
 export const helpers = (list: Worker[]) => list.filter(isHelper);
 export const engineers = (list: Worker[]) => list.filter(isEngineer);
+export const lumberjacks = (list: Worker[]) => list.filter(isLumberjack);
+/** The people of the forge: everyone but the woodcutters, who live in the forest. */
+export const forgeCrew = (list: Worker[]) => list.filter((w) => !isLumberjack(w));
 
 /** Units a helper carries in one trip: one per point of «Размер сумки». */
 export function bagSize(w: Worker) {

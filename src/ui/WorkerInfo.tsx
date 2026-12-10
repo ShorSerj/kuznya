@@ -49,7 +49,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   const left = (w.points ?? 0) - planned;
   const plan: Worker = {
     ...w,
-    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop },
+    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop, chop: (w.stats.chop ?? 0) + draft.chop },
   };
   const confirm = () => {
     act((g) => STAT_ROWS.forEach((st) => Array.from({ length: draft[st] }).forEach(() => spendStatPoint(g, w.id, st))));
@@ -111,7 +111,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                     onClose();
                   }
                 }}
-                title={helper ? 'Что у него в сумке, вернётся на склад' : role === 'engineer' ? 'Начатый чертёж вернётся в очередь' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
+                title={helper ? 'Что у него в сумке, вернётся на склад' : role === 'lumberjack' ? 'Дрова в телеге останутся ждать' : role === 'engineer' ? 'Начатый чертёж вернётся в очередь' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
               >
                 {sure ? 'Точно уволить?' : 'Уволить'}
               </button>
@@ -126,7 +126,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                 Уровень {w.level}
                 {w.points > 0 && <span className="wi-points"> — доступно очков навыков: {left}</span>}
               </div>
-              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : role === 'engineer' ? 'Опыт растёт с каждым готовым чертежом' : 'Опыт растёт с каждым изделием и чертежом'}>
+              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : role === 'lumberjack' ? 'Опыт растёт с каждым срубленным деревом' : role === 'engineer' ? 'Опыт растёт с каждым готовым чертежом' : 'Опыт растёт с каждым изделием и чертежом'}>
                 <span style={{ width: `${(w.xp / xpForNext(w.level)) * 100}%` }} />
                 <em>
                   опыт {w.xp} / {xpForNext(w.level)}
@@ -193,7 +193,14 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
             ))}
           </div>
 
-          {role === 'engineer' ? (
+          {role === 'lumberjack' ? (
+            <div className="wi-job">
+              <div className="wi-job-what">
+                <PixelIcon icon={spec.icon} className="wi-job-icon" />
+                <div className="wi-job-text">Валит деревья, пилит их на козлах, колет дрова и возит в телеге: на рассвете их забирают в кузню. Живёт в лесу, скамья не нужна.</div>
+              </div>
+            </div>
+          ) : role === 'engineer' ? (
             <div className="wi-job">
               <div className="wi-job-what">
                 <PixelIcon icon={spec.icon} className="wi-job-icon" />

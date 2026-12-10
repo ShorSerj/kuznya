@@ -50,7 +50,7 @@ const MOLD: Icon = {
   ],
 };
 
-const PICK: Icon = {
+export const PICK: Icon = {
   pal: { o: O, m: '#9aa3a8', h: '#c9d0d4', w: '#8a5a32' },
   rows: [
     '..........',

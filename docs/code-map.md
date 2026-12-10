@@ -34,7 +34,9 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver
     activity.ts           carrying() and activity() text of a worker, coolingOnAir
     tree.ts               tree rules: isLearned/nodeState/nodeBlocker/learnNode/learnableCount; goal progress goalPiece/goalOrder
+    forest.ts             the forest: a woodcutter's round (fell, saw, split, cart), startForestDay (cart -> wood storage, trees regrow), lumberActivity
     save.ts               localStorage save/load + migrations of old saves
+  forestMap.ts            the forest's layout: spots of cart, bedroll, block, sawhorse, tree positions (pure data)
   movement.ts             walking on small cells (2×2 per tile): pathfinding, not walking through each other, giving way, idle spots
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
   store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, open chest, pause, speed ×1-3 via advance()); autosave every 5 s
@@ -49,6 +51,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   lightModels.ts          «Освещение» fixtures: candle on a block, torch, lantern on a post, oil lamp, candelabrum; LIGHT_LOOK (flame height, colour, power, flicker)
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z
   room.ts                 the smith rig (limbs on pivots)
+  forest3d.ts             the forest location: own scene and camera (Forest3D), trees, cart with its pile, bedroll, block, sawhorse, woodcutter figures, light of the hour
   walls3d.ts              Building3D: the plot's ground (hall flags, street cobbles) and wall pieces (wall, door ajar, window) and shared corner posts, rebuilt when walls change
   floorModels.ts          «Пол» coverings: floorPatch (one block as an instanced mesh), also the tile pictures
   wallEdit3d.ts           wall mode in the scene: edgeAt (block edge under the pointer), bold 4x4 block lines, WallGhost (green/red piece, red X to take down)
@@ -72,6 +75,7 @@ src/ui/                   React
   QueuePanel.tsx          job queues (shared or per smith), bottom of the «Работа» window
   ForgeOverlay.tsx        mini-game window
   DayEndBanner.tsx        «День закончился» band with «Начать следующий день» (grey + «Часть работников ещё занята делом» while someone works)
+  LocationBar.tsx         bottom-left icons (forest, quarry «скоро»), «В кузню» and the forest card (cart, woodcutters)
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
   HelperChores.tsx        a helper's chores in that card (line + «Изменить» like a smith's work box) and the «Задачи помощника» window

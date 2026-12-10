@@ -12,6 +12,7 @@ import './styles/workers.css';
 import './styles/controls.css';
 import './styles/tree.css';
 import './styles/blueprints.css';
+import './styles/locations.css';
 
 initSound();
 onGameEvent(playEvent);

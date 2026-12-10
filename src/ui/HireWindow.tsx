@@ -1,4 +1,4 @@
-// «Нанять кузнеца» / «Нанять помощника» / «Нанять инженера»: three people asking for work, each as a card with his traits (green frame a
+// «Нанять кузнеца» / «Нанять помощника» / «Нанять инженера» / «Нанять лесоруба»: three people asking for work, each as a card with his traits (green frame a
 // strength, red a weakness, hover for the line), his wage and a button with his price. A hired
 // slot stands empty until the next day or «Обновить». Under the window a legend of the stats.
 
@@ -36,6 +36,10 @@ const LEGEND = {
     { st: 'research', name: 'Исследование', text: 'сколько идей в день он создаёт.' },
     { st: 'coop', name: 'Сотрудничество', text: 'бонус к идеям, когда работают другие инженеры.' },
   ],
+  lumberjack: [
+    { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он ходит между деревьями, козлами и телегой.' },
+    { st: 'chop', name: 'Рубка', text: 'как быстро он валит деревья, пилит и колет дрова.' },
+  ],
   helper: [
     { st: 'speed', name: 'Скорость ходьбы', text: 'как быстро он носит материалы и изделия.' },
     { st: 'bag', name: 'Размер сумки', text: 'сколько штук он уносит за одну ходку.' },
@@ -43,7 +47,7 @@ const LEGEND = {
 } as const;
 
 export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?: Role; onClose: () => void }) {
-  const title = role === 'helper' ? 'Нанять помощника' : role === 'engineer' ? 'Нанять инженера' : 'Нанять кузнеца';
+  const title = role === 'lumberjack' ? 'Нанять лесоруба' : role === 'helper' ? 'Нанять помощника' : role === 'engineer' ? 'Нанять инженера' : 'Нанять кузнеца';
   const [warn, setWarn] = useState(false);
   // Esc closes the warning first, then the window
   useEsc(() => (warn ? setWarn(false) : onClose()));
@@ -69,7 +73,7 @@ export function HireWindow({ s, role = 'smith', onClose }: { s: GameState; role?
                 );
               }
               // no free seat: the button still answers, with Ser's «Предупреждение» (his sample)
-              const noSeat = !full && noSeatForHire(s);
+              const noSeat = !full && role !== 'lumberjack' && noSeatForHire(s);
               const why = noSeat ? null : hireBlocker(s, i, role);
               return (
                 <div key={i} className="hire-slot">

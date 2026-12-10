@@ -8,7 +8,8 @@ import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer
 import { BLOCK, isLightKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
 import { enclosedBlocks, hallOf, type Station } from '../game/state';
-import { advance, getMode, getSelected, getState, isPaused } from '../game/store';
+import { advance, getLocation, getMode, getSelected, getState, isPaused } from '../game/store';
+import { Forest3D } from './forest3d';
 import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
 import { Effects3D } from './fx3d';
@@ -36,6 +37,12 @@ export function createScene3D(host: HTMLElement) {
   labels.setSize(W, H);
   labels.domElement.className = 'labels3d';
   wrap.appendChild(labels.domElement);
+  // the forest has its own labels layer: only the scene on view shows its names
+  const forestLabels = new CSS2DRenderer();
+  forestLabels.setSize(W, H);
+  forestLabels.domElement.className = 'labels3d';
+  forestLabels.domElement.style.display = 'none';
+  wrap.appendChild(forestLabels.domElement);
   host.appendChild(wrap);
   renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -68,12 +75,15 @@ export function createScene3D(host: HTMLElement) {
     fog.near = d + 5;
     fog.far = d + 22;
   };
+  const forest = new Forest3D(renderer.domElement, W / H);
   const resize = new ResizeObserver(() => {
     const w = host.clientWidth;
     const h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h);
     labels.setSize(w, h);
+    forestLabels.setSize(w, h);
+    forest.resize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   });
@@ -136,6 +146,18 @@ export function createScene3D(host: HTMLElement) {
     if (paused) clock.getDelta();
     const s = getState();
     if (!paused) advance(s, dt);
+    // the forge keeps running while the forest is on view; only what is drawn changes
+    const inForest = getLocation() === 'forest';
+    controls.enabled = !inForest;
+    forest.controls.enabled = inForest;
+    labels.domElement.style.display = inForest ? 'none' : '';
+    forestLabels.domElement.style.display = inForest ? '' : 'none';
+    if (inForest) {
+      forest.sync(s, dt);
+      renderer.render(forest.scene, forest.camera);
+      forestLabels.render(forest.scene, forest.camera);
+      return;
+    }
     const m = getMode();
     building.sync(s);
     fitSun();
@@ -190,6 +212,8 @@ export function createScene3D(host: HTMLElement) {
     setForgeLevel(anyForge && !paused ? 1 : 0);
 
     for (const w of s.workers) {
+      // woodcutters live in the forest scene
+      if (w.role === 'lumberjack') continue;
       let sm = smiths.get(w.id);
       if (!sm) {
         sm = new Smith3D(w.id, shirtFor(w), w.role === 'helper');
@@ -218,6 +242,7 @@ export function createScene3D(host: HTMLElement) {
     resize.disconnect();
     renderer.setAnimationLoop(null);
     controls.dispose();
+    forest.dispose();
     scene.traverse((o) => {
       (o as THREE.Mesh).geometry?.dispose();
       if (o instanceof CSS2DObject) o.element.remove();

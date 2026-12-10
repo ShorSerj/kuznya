@@ -4,7 +4,7 @@
 import { ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
 import { DAY_SECONDS } from '../game/data';
-import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, type GameState, type StatId, type Worker } from '../game/state';
+import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, woodPerDay, type GameState, type StatId, type Worker } from '../game/state';
 import { ITEM_ICONS } from './orderArt';
 import { PixelIcon } from './PixelIcon';
 import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
@@ -12,7 +12,7 @@ import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
 const sec = (x: number) => x.toFixed(1).replace('.', ',');
 
 /** The tooltip line over a material's time, as in Ser's sample: «Кузнец придаёт форму слитку за 22 с.» */
-const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop'>, string> = {
+const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop' | 'chop'>, string> = {
   smithing: 'Кузнец придаёт форму слитку за',
   carpentry: 'Столяр обрабатывает дерево за',
 };
@@ -28,7 +28,7 @@ function Pips({ n, add = 0 }: { n: number; add?: number }) {
 }
 
 export type Draft = Record<StatId, number>;
-export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0 };
+export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0, chop: 0 };
 
 /** «−2,0 с.» in green beside a value the planned points change. */
 function Delta({ d, unit }: { d: number; unit: string }) {
@@ -83,6 +83,24 @@ export function StatRow({ s, w, plan, st, left, onAdd }: { s: GameState; w: Work
           <span className="wi-tip">
             <strong>Размер сумки</strong>
             Уносит за одну ходку {v} шт.: материалов кузнецу или изделий в сундук.
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (st === 'chop') {
+    const v = woodPerDay(plan, DAY_SECONDS);
+    const was = woodPerDay(w, DAY_SECONDS);
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          <PixelIcon icon={ITEM_ICONS.wood!} className="wi-item" />
+          {v}/д
+          {v !== was && <em className="wi-delta">{`${v > was ? '+' : '−'}${Math.abs(v - was)}/д`}</em>}
+          <span className="wi-tip">
+            <strong>Рубка</strong>
+            Валит, пилит и колет быстрее: около {v} дров в день в телегу.
           </span>
         </span>
       </div>

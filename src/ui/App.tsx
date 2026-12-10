@@ -7,6 +7,7 @@ import { ChestWindow } from './ChestWindow';
 import { DayEndBanner } from './DayEndBanner';
 import { ForgeOverlay } from './ForgeOverlay';
 import { Dock, SECTIONS, type Section } from './panels/Dock';
+import { LocationBar } from './LocationBar';
 import { TopBar } from './TopBar';
 import { TooltipLayer } from './Tooltip';
 
@@ -100,6 +101,7 @@ export function App() {
             <li key={`${s.log.length}-${i}`} style={{ opacity: 1 - i * 0.25 }}>{l}</li>
           ))}
         </ul>
+        <LocationBar s={s} />
         <Dock s={s} open={section} onOpen={setSection} />
         {/* steps aside while equipment is placed, like the section windows */}
         {opened && !mode && (opened.kind === 'bin' ? <BinWindow key={opened.uid} s={s} uid={opened.uid} /> : <ChestWindow s={s} uid={opened.uid} />)}

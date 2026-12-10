@@ -76,7 +76,7 @@ export function draftFactor(w: Worker) {
 export const DOUBLE_STRENGTH_CHANCE = 0.1;
 
 export function traitPool(role: Role = 'smith'): TraitId[] {
-  return role === 'helper' ? HELPER_TRAITS : role === 'engineer' ? ENGINEER_TRAITS : TRAIT_IDS;
+  return role === 'helper' || role === 'lumberjack' ? HELPER_TRAITS : role === 'engineer' ? ENGINEER_TRAITS : TRAIT_IDS;
 }
 
 /** Two traits (never a trait and its opposite): usually a strength and a weakness, rarely two strengths.
