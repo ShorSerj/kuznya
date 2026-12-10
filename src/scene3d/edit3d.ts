@@ -2,11 +2,11 @@
 // on floor tiles (picked by a ray onto the floor), with a ghost of what is placed.
 
 import * as THREE from 'three';
-import { GRID_H, GRID_W, STATION_DEFS, isFurnishing, isSeat, type ItemId, type StationKind } from '../game/data';
-import { build, canPlace, edgeKey, parseEdge, footprint, moveStation, onPlot, placeWall, removeWall, stationAt, stationBusy, type Edge, type GameState, type Rot } from '../game/state';
+import { BLOCK, GRID_H, GRID_W, PLOT_H, PLOT_W, STATION_DEFS, isFurnishing, isSeat, type ItemId, type StationKind } from '../game/data';
+import { build, canPlace, edgeKey, layFloor, parseEdge, removeFloor, footprint, moveStation, onPlot, placeWall, removeWall, stationAt, stationBusy, type Edge, type GameState, type Rot } from '../game/state';
 import { act, getMode, getState, openStore, opensWindow, select, setMode, setWallHover } from '../game/store';
 import { disposeTree, place, stationModel } from './stations3d';
-import { WallGhost, blockLines, edgeAt } from './wallEdit3d';
+import { FloorGhost, WallGhost, blockLines, edgeAt } from './wallEdit3d';
 
 /** Top-left tile for a station held centred under the cursor tile. */
 function anchorTile(kind: StationKind, hx: number, hy: number, rot: Rot = 0, item?: ItemId) {
@@ -39,6 +39,15 @@ const edgeUnder = (): Edge | null => {
   return p ? edgeAt(p.x, p.z) : null;
 };
 let hoverEdge: Edge | null = null;
+/** The block under the pointer, for floor coverings. */
+const blockUnder = () => {
+  const p = ray.ray.intersectPlane(floor, new THREE.Vector3());
+  if (!p) return null;
+  const i = Math.floor(p.x / BLOCK);
+  const j = Math.floor((p.z - 1) / BLOCK);
+  return i >= 0 && j >= 0 && i < PLOT_W && j < PLOT_H ? { i, j } : null;
+};
+let hoverBlock: { i: number; j: number } | null = null;
 const tileUnder = () => {
   const p = ray.ray.intersectPlane(floor, new THREE.Vector3());
   if (!p || p.x < 0 || p.z < 0 || p.x >= GRID_W || p.z >= GRID_H) return null;
@@ -60,12 +69,14 @@ el.addEventListener('pointermove', (e) => {
   aim(e);
   hover = tileUnder();
   hoverEdge = getMode()?.type === 'wall' ? edgeUnder() : null;
-  setWallHover(hoverEdge && onPlot(hoverEdge) ? edgeKey(hoverEdge) : null);
+  hoverBlock = getMode()?.type === 'floor' ? blockUnder() : null;
+  setWallHover(hoverEdge && onPlot(hoverEdge) ? edgeKey(hoverEdge) : hoverBlock ? `b${hoverBlock.i},${hoverBlock.j}` : null);
   overChest = !getMode() && !!chestUnder(getState());
 });
 el.addEventListener('pointerleave', () => {
   hover = null;
   hoverEdge = null;
+  hoverBlock = null;
   setWallHover(null);
 });
 el.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }));
@@ -90,6 +101,12 @@ el.addEventListener('pointerup', (e) => {
       const st = chestUnder(getState());
       if (st) openStore(st.uid);
     }
+    return;
+  }
+  if (m.type === 'floor') {
+    // the mode stays on: block after block
+    const b = blockUnder();
+    if (b) act((g) => (m.kind === 'remove' ? removeFloor(g, b.i, b.j) : layFloor(g, b.i, b.j, m.kind)));
     return;
   }
   if (m.type === 'wall') {
@@ -130,7 +147,8 @@ grid.position.y = 0.012;
 const blocks = blockLines();
 blocks.position.y = 0.014;
 const wallGhost = new WallGhost();
-scene.add(blocks, wallGhost.group);
+const floorGhost = new FloorGhost();
+scene.add(blocks, wallGhost.group, floorGhost.mesh);
 const ghost = new THREE.Group();
 const ghostMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.55, depthWrite: false });
 const padMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false });
@@ -155,13 +173,15 @@ const drawGhost = (s: GameState) => {
   const m = getMode();
   grid.visible = !!m;
   const walling = m?.type === 'wall';
-  blocks.visible = walling;
-  (grid.children[1] as THREE.Object3D).visible = !walling;
+  const flooring = m?.type === 'floor';
+  blocks.visible = walling || flooring;
+  floorGhost.draw(s, flooring ? m.kind : null, flooring ? hoverBlock : null);
+  (grid.children[1] as THREE.Object3D).visible = !walling && !flooring;
   wallGhost.draw(s, walling ? m.kind : null, walling ? hoverEdge : null);
   ghost.visible = false;
   reach.visible = false;
   el.style.cursor = m ? 'crosshair' : overChest ? 'pointer' : 'default';
-  if (!m || !hover || m.type === 'wall') return;
+  if (!m || !hover || m.type === 'wall' || m.type === 'floor') return;
   let kind: StationKind | null = null;
   let item: ItemId | undefined;
   let ignore: number | undefined;

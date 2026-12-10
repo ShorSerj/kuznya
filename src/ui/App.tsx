@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getOpenStore, getMode, isPaused, openStore, rotateMode, setMode, togglePause, useGame } from '../game/store';
-import { STATION_DEFS, WALL_DEFS } from '../game/data';
+import { FLOOR_DEFS, STATION_DEFS, WALL_DEFS } from '../game/data';
 import { createScene3D } from '../scene3d/Scene3D';
 import { BinWindow } from './BinWindow';
 import { ChestWindow } from './ChestWindow';
@@ -60,7 +60,11 @@ export function App() {
           ? mode.kind === 'remove'
             ? 'Снос: кликните стену, правый клик — закончить'
             : `Стройка: ${WALL_DEFS[mode.kind].name} — кликните линию огромной клетки, правый клик — закончить`
-          : null;
+          : mode?.type === 'floor'
+            ? mode.kind === 'remove'
+              ? 'Снять пол: кликните огромную клетку, правый клик — закончить'
+              : `Пол: ${FLOOR_DEFS[mode.kind].name} — кликните огромную клетку, правый клик — закончить`
+            : null;
 
   const chest = getOpenStore();
   const opened = chest !== null ? s.stations.find((x) => x.uid === chest) : undefined;

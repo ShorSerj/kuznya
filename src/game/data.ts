@@ -424,6 +424,24 @@ export const WALL_DEFS: Record<WallKind, WallDef> = {
   window: { name: 'Стена с окном', desc: 'Стена со стеклянным окном: работники через неё не проходят.', cost: 70 },
 };
 export const WALL_KINDS = Object.keys(WALL_DEFS) as WallKind[];
+
+/** «Пол»: floor coverings laid on a whole block, only for the look. The «скоро» ones are shown greyed. */
+export type FloorKind = 'planks' | 'dark_planks' | 'cobble' | 'flags' | 'tiles';
+export type SoonFloor = 'checker' | 'slate' | 'basalt' | 'brick';
+export const FLOOR_DEFS: Record<FloorKind, { name: string; desc: string; cost: number }> = {
+  planks: { name: 'Дощатый пол', desc: 'Сосновые доски на лагах.', cost: 20 },
+  dark_planks: { name: 'Тёмные доски', desc: 'Морёный дуб, тёмный и плотный.', cost: 35 },
+  cobble: { name: 'Булыжник', desc: 'Речной камень, плотно уложенный в песок.', cost: 25 },
+  flags: { name: 'Каменные плиты', desc: 'Тёсаные плиты из песчаника.', cost: 30 },
+  tiles: { name: 'Светлая плитка', desc: 'Обожжённая глиняная плитка, светлая и ровная.', cost: 40 },
+};
+export const FLOOR_KINDS = Object.keys(FLOOR_DEFS) as FloorKind[];
+export const SOON_FLOORS: { id: SoonFloor; name: string }[] = [
+  { id: 'checker', name: 'Шахматная плитка' },
+  { id: 'slate', name: 'Сланец' },
+  { id: 'basalt', name: 'Базальтовые плиты' },
+  { id: 'brick', name: 'Кирпичный пол' },
+];
 /**
  * One working day, 09:00 to 19:00, in real seconds. At its end the clock stops until every worker
  * has sat down and the player starts the next day (state/workday.ts).

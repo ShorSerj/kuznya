@@ -1,6 +1,6 @@
 // Shapes of the saved game state. No logic here.
 
-import type { ItemId, Quality, StationKind, UpgradeId, WallKind } from '../data';
+import type { ItemId, Quality, StationKind, UpgradeId, WallKind, FloorKind } from '../data';
 import type { TraitId } from './traits';
 
 export type Rng = () => number;
@@ -174,6 +174,8 @@ export interface GameState {
   stations: Station[];
   /** Wall segments on block edges (state/walls.ts): edge key -> wall, door or window. */
   walls: Record<string, WallKind>;
+  /** Floor coverings by block `i,j` (state/floors.ts), only the look. */
+  floors: Record<string, FloorKind>;
   workers: Worker[];
   jobs: Job[];
   orders: Order[];

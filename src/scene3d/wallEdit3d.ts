@@ -2,8 +2,8 @@
 // and the ghost of the wall piece about to go up (green where it can, red where not; a red X to take one down).
 
 import * as THREE from 'three';
-import { BLOCK, PLOT_H, PLOT_W, type WallKind } from '../game/data';
-import { edgeKey, onPlot, removeWallBlocker, wallBlocker, type Edge, type GameState } from '../game/state';
+import { BLOCK, PLOT_H, PLOT_W, type FloorKind, type WallKind } from '../game/data';
+import { blockKey, edgeKey, floorBlocker, onPlot, removeWallBlocker, wallBlocker, type Edge, type GameState } from '../game/state';
 import { disposeTree } from './stations3d';
 import { edgePlace, wallPiece } from './walls3d';
 
@@ -93,5 +93,26 @@ export class WallGhost {
     this.group.position.set(p.x, 0.01, p.z);
     this.group.rotation.y = p.rot;
     this.group.visible = true;
+  }
+}
+
+/** The block a covering goes on: green where it can, red where not; to take one up, red over a covered block. */
+export class FloorGhost {
+  readonly mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(BLOCK - 0.1, BLOCK - 0.1).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: '#6cc04a', transparent: true, opacity: 0.4, depthWrite: false }),
+  );
+
+  constructor() {
+    this.mesh.visible = false;
+  }
+
+  draw(s: GameState, kind: FloorKind | 'remove' | null, b: { i: number; j: number } | null) {
+    this.mesh.visible = !!kind && !!b;
+    if (!kind || !b) return;
+    const ok = kind === 'remove' ? !!s.floors[blockKey(b.i, b.j)] : floorBlocker(s, b.i, b.j, kind) === null;
+    const color = kind === 'remove' ? (ok ? '#e0322a' : '#9a948c') : ok ? '#6cc04a' : '#d0632b';
+    (this.mesh.material as THREE.MeshBasicMaterial).color.set(color);
+    this.mesh.position.set(b.i * BLOCK + BLOCK / 2, 0.04, 1 + b.j * BLOCK + BLOCK / 2);
   }
 }

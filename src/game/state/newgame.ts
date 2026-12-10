@@ -25,6 +25,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     upgrades: [],
     stations,
     walls: defaultWalls(),
+    floors: {},
     workers: [makeWorker(1, 'Вы', true, stations)],
     jobs: [],
     orders: [],

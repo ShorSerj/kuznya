@@ -2,13 +2,13 @@
 // wall segments (a wall, a wall with a door, a wall with a window) and the X that takes one down.
 // A click picks the piece and the scene shows the plot's 4x4 blocks: walls go on their edges. The whole plot is
 // usable from the start; walls are only for the look and passages (Ser).
-// The other tabs (the look of the upper and lower wall, the floor) come later.
+// «Пол» lays decorative floor coverings on whole blocks; the look of the upper and lower wall comes later.
 
 import { useState, type ReactNode } from 'react';
-import { PLOT_H, PLOT_W, REFUND, WALL_DEFS, WALL_KINDS, type WallKind } from '../../game/data';
-import { parseEdge, removeWallBlocker, wallBlocker, type GameState } from '../../game/state';
+import { FLOOR_DEFS, FLOOR_KINDS, PLOT_H, PLOT_W, REFUND, SOON_FLOORS, WALL_DEFS, WALL_KINDS, type FloorKind, type WallKind } from '../../game/data';
+import { floorBlocker, parseEdge, removeWallBlocker, wallBlocker, type GameState } from '../../game/state';
 import { getMode, getWallHover, setMode } from '../../game/store';
-import { wallThumb } from '../stationThumbs';
+import { floorThumb, wallThumb } from '../stationThumbs';
 
 type Tab = 'build' | 'upper' | 'lower' | 'floor';
 
@@ -16,7 +16,7 @@ const TABS: { id: Tab; name: string; soon?: string }[] = [
   { id: 'build', name: 'Построить' },
   { id: 'upper', name: 'Верхняя стена', soon: 'Отделка верхней части стен появится позже.' },
   { id: 'lower', name: 'Нижняя стена', soon: 'Отделка нижней части стен появится позже.' },
-  { id: 'floor', name: 'Пол', soon: 'Другие полы для кузни появятся позже.' },
+  { id: 'floor', name: 'Пол' },
 ];
 
 let lastTab: Tab = 'build';
@@ -47,6 +47,7 @@ export function WallsTab({ s }: { s: GameState }) {
   };
   const mode = getMode();
   const picked = mode?.type === 'wall' ? mode.kind : null;
+  const floorPick = mode?.type === 'floor' ? mode.kind : null;
   const cur = TABS.find((t) => t.id === tab)!;
 
   const tile = (p: Pick) => {
@@ -79,10 +80,54 @@ export function WallsTab({ s }: { s: GameState }) {
     );
   };
 
-  // what a click on the wall line under the pointer would do
+  /** A «Пол» tile: a covering, or the X that takes one up. */
+  const floorTile = (p: FloorKind | 'remove') => {
+    const name = p === 'remove' ? 'Снять пол' : FLOOR_DEFS[p].name;
+    const cost = p === 'remove' ? 0 : FLOOR_DEFS[p].cost;
+    const poor = s.coins < cost;
+    const chosen = floorPick === p;
+    const desc =
+      p === 'remove'
+        ? 'Снимает покрытие с огромной клетки; вернётся половина цены.'
+        : `${FLOOR_DEFS[p].desc} Кладётся на огромную клетку 4×4, только для красоты.`;
+    return (
+      <button
+        key={p}
+        className={`shop-tile${poor ? ' poor' : ''}${chosen ? ' chosen' : ''}`}
+        aria-disabled={poor}
+        aria-pressed={chosen}
+        aria-label={cost ? `${name}, ${cost} монет` : name}
+        onMouseEnter={(ev) => {
+          const tileBox = ev.currentTarget.getBoundingClientRect();
+          const panel = ev.currentTarget.closest('.window')?.getBoundingClientRect() ?? tileBox;
+          const text = `${desc}${poor ? ` Не хватает ${cost - s.coins} мон.` : ''}`;
+          setHover({ title: name, text, price: cost || undefined, top: tileBox.top, right: window.innerWidth - panel.left + 8 });
+        }}
+        onMouseLeave={() => setHover(null)}
+        onClick={() => !poor && setMode(chosen ? null : { type: 'floor', kind: p })}
+      >
+        <img src={floorThumb(p === 'remove' ? 'planks' : p)} alt="" draggable={false} />
+        {p === 'remove' && <span className="wall-x" aria-hidden />}
+        {cost > 0 && <span className="shop-price">{cost}</span>}
+      </button>
+    );
+  };
+
+  // what a click on the wall line or block under the pointer would do
   const edge = getWallHover();
   let status: { ok: boolean; text: string } | null = null;
-  if (picked && edge) {
+  if (floorPick && edge?.startsWith('b')) {
+    const [i, j] = edge.slice(1).split(',').map(Number);
+    if (floorPick === 'remove') {
+      const kind = s.floors[`${i},${j}`];
+      status = kind
+        ? { ok: true, text: `Кликните, чтобы снять (+${Math.floor(FLOOR_DEFS[kind].cost * REFUND)} мон.).` }
+        : { ok: false, text: 'Здесь нет покрытия.' };
+    } else {
+      const why = floorBlocker(s, i, j, floorPick);
+      status = why ? { ok: false, text: `Нельзя: ${why}.` } : { ok: true, text: 'Кликните, чтобы уложить.' };
+    }
+  } else if (picked && edge && !edge.startsWith('b')) {
     const e = parseEdge(edge);
     const why = picked === 'remove' ? removeWallBlocker(s, e) : wallBlocker(s, e, picked);
     const back = picked === 'remove' && s.walls[edge] ? Math.floor(WALL_DEFS[s.walls[edge]].cost * REFUND) : 0;
@@ -107,7 +152,19 @@ export function WallsTab({ s }: { s: GameState }) {
       </div>
 
       <div className="shop-hint">
-        {picked ? (
+        {floorPick ? (
+          <div className="shop-chosen">
+            <div className="shop-chosen-pic">
+              <img src={floorThumb(floorPick === 'remove' ? 'planks' : floorPick)} alt="" draggable={false} />
+              {floorPick === 'remove' && <span className="wall-x" aria-hidden />}
+            </div>
+            <div className="shop-chosen-text">
+              <strong>{floorPick === 'remove' ? 'Снять пол' : FLOOR_DEFS[floorPick].name}</strong>
+              {floorPick !== 'remove' && <span className="shop-chosen-price">{FLOOR_DEFS[floorPick].cost}</span>}
+              <span className={status ? (status.ok ? 'wall-ok' : 'wall-no') : ''}>{status?.text ?? 'Наведите на огромную клетку.'}</span>
+            </div>
+          </div>
+        ) : picked ? (
           <div className="shop-chosen">
             <div className="shop-chosen-pic">
               <img src={wallThumb(picked === 'remove' ? 'wall' : picked)} alt="" draggable={false} />
@@ -124,6 +181,8 @@ export function WallsTab({ s }: { s: GameState }) {
             <strong>Скоро</strong>
             <span>{cur.soon}</span>
           </>
+        ) : tab === 'floor' ? (
+          <span className="shop-hint-main">Покрытие кладётся на огромную клетку 4×4. Это только для красоты.</span>
         ) : (
           <span className="shop-hint-main">Стены ставятся по линиям огромных клеток 4×4. Они только для вида и проходов: оборудование можно ставить на весь участок.</span>
         )}
@@ -147,6 +206,30 @@ export function WallsTab({ s }: { s: GameState }) {
             <p className="walls-size">
               Участок {PLOT_W}×{PLOT_H} огромных клеток: оборудование можно ставить везде, стены — для вида и проходов.
             </p>
+          </section>
+        )}
+        {tab === 'floor' && (
+          <section>
+            <h4>Напольные покрытия</h4>
+            <div className="shop-grid">
+              {(['remove', ...FLOOR_KINDS] as (FloorKind | 'remove')[]).map(floorTile)}
+              {SOON_FLOORS.map((f) => (
+                <button
+                  key={f.id}
+                  className="shop-tile locked soon"
+                  aria-disabled
+                  aria-label={`${f.name}, скоро`}
+                  onMouseEnter={(ev) => {
+                    const tileBox = ev.currentTarget.getBoundingClientRect();
+                    const panel = ev.currentTarget.closest('.window')?.getBoundingClientRect() ?? tileBox;
+                    setHover({ title: f.name, text: 'Скоро.', top: tileBox.top, right: window.innerWidth - panel.left + 8 });
+                  }}
+                  onMouseLeave={() => setHover(null)}
+                >
+                  <img src={floorThumb(f.id)} alt="" draggable={false} />
+                </button>
+              ))}
+            </div>
           </section>
         )}
         {cur.soon && <p className="shop-empty">Скоро</p>}

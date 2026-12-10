@@ -32,6 +32,7 @@ Each also needs a test in the right `src/game/test/<area>.test.ts` and, if saved
   lightModel and its LIGHT_LOOK (flame height, colour, power, flicker). The PointLight, flicker, thumb and shop tile come by themselves.
 - **Add a wall piece**: `data.ts` WallKind + WALL_DEFS (tile order follows WALL_KINDS); its look in `walls3d.ts` wallPiece; `walls.ts` passable says
   whether walkers cross it (only doors do).
+- **Add a floor covering**: `data.ts` FloorKind + FLOOR_DEFS (tile order follows FLOOR_KINDS); its pattern in `floorModels.ts` pieces().
 - **Add a skill to «Дерево мастерства»**: an entry in `tree.ts` TREE (a free x/y in its branch's direction, `after`, `desc` for the tooltip, `info` for the card;
   `kind: 'soon'` until it works, then `recipe`/`upgrade` pointing at RECIPES/UPGRADES); a picture in `ui/treeArt.ts` PICS.
 - **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.
