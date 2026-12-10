@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEMS, RECIPE_BY_ID, STAT_MAX, WAGE_PER_LEVEL } from '../data';
 import { makeWorker } from '../state/newgame';
 import {
-  buyUpgrade, enqueue, newGame as freshGame, load, stepTime, stock, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes, hireCandidate, hireBlocker, refreshCandidates, TRAITS, byPreference, takesJob, setWorkMode, setPickOrder, planOrder, checkLevel, setLevelUp, spendStatPoint, xpForNext, fairWage, moodTarget, moodFactor, setWage, teamMood, type GameState,
+  buyUpgrade, enqueue, newGame as freshGame, load, stepTime, stock, totalWage, walkFactor, fireWorker, renameWorker, statTime, materialTimes, hireCandidate, hireBlocker, refreshCandidates, TRAITS, byPreference, takesJob, setWorkMode, setPickOrder, planOrder, checkLevel, setLevelUp, spendStatPoint, xpForNext, fairWage, rollTraits, moodTarget, moodFactor, setWage, teamMood, type GameState,
 } from '../state';
 import { rng, newGame, passDay, run, runUntil } from './setup';
 
@@ -125,7 +125,7 @@ describe('traits and hiring', () => {
       const s = freshGame();
       expect(s.candidates).toHaveLength(3);
       for (const c of s.candidates) {
-        expect(c!.traits.length).toBeGreaterThanOrEqual(1);
+        expect(c!.traits).toHaveLength(2);
         expect(c!.traits.some((t) => c!.traits.includes(TRAITS[t].not!))).toBe(false);
         expect(c!.price).toBeGreaterThan(0);
       }
@@ -178,7 +178,29 @@ describe('traits and hiring', () => {
     expect(w.xp).toBe(6); // 5 × 1.25, rounded
   });
 
-  it('old saves get no traits and three candidates', () => {
+  it('everyone rolls exactly two traits: a strength and a weakness, rarely two strengths', () => {
+    let doubles = 0;
+    const N = 2000;
+    let seed = 7;
+    const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const role of ['smith', 'helper', 'engineer'] as const) {
+      for (let k = 0; k < N; k++) {
+        const tr = rollTraits(role, rng);
+        expect(tr).toHaveLength(2);
+        expect(TRAITS[tr[0]].not === tr[1]).toBe(false);
+        const good = tr.filter((t) => TRAITS[t].good).length;
+        expect(good).toBeGreaterThanOrEqual(1);
+        if (good === 2) doubles++;
+      }
+    }
+    expect(doubles / (3 * N)).toBeGreaterThan(0.05);
+    expect(doubles / (3 * N)).toBeLessThan(0.15);
+    // an old save's single trait is kept and completed
+    expect(rollTraits('smith', rng, ['swift'])).toContain('swift');
+    expect(rollTraits('smith', rng, ['swift'])).toHaveLength(2);
+  });
+
+  it('old saves: workers are topped up to two traits, the player has none, three candidates', () => {
     const old = newGame();
     delete (old as Partial<GameState>).candidates;
     delete (old.workers[0] as Partial<typeof old.workers[0]>).traits;

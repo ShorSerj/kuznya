@@ -13,6 +13,7 @@ import { storageCap } from './layout';
 import { makeWorker } from './newgame';
 import { canBuy, canUnlock, scoreToQuality } from './rules';
 import type { GameState } from './types';
+import { rollTraits } from './traits';
 import { HIRES, smiths } from './workers';
 import { dropTask } from './helpers';
 import { fillCandidates } from './hiring';
@@ -198,7 +199,7 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
     // the first hire not working here yet
     const hire = HIRES.find((h) => !s.workers.some((w) => w.name === h.name)) ?? HIRES[0];
     const name = hire.name;
-    const nw = makeWorker(s.nextId++, name, false, s.stations, hire.stats, hire.wage);
+    const nw = makeWorker(s.nextId++, name, false, s.stations, hire.stats, hire.wage, rollTraits('smith', Math.random));
     Object.assign(nw, freeTile(s, nw));
     s.workers.push(nw);
     log(s, `${name} теперь работает в кузне.`);

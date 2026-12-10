@@ -1,8 +1,8 @@
-// Traits: each hired smith has one or two, a strength or a weakness. They only scale numbers
+// Traits: everyone but the player has exactly two: a strength and a weakness, rarely two strengths. They only scale numbers
 // the rules already have (wage, walking, spoiling, cracking, experience, drafting), so a trait
 // is one line in TRAITS and one multiplier where the rule reads it.
 
-import type { Worker } from './types';
+import type { Rng, Role, Worker } from './types';
 
 export type TraitId =
   | 'thrifty'
@@ -70,4 +70,37 @@ export function xpFactor(w: Worker) {
 /** Drafting time multiplier. */
 export function draftFactor(w: Worker) {
   return has(w, 'draftsman') ? 0.75 : 1;
+}
+
+/** Share of people born with two strengths and no weakness. */
+export const DOUBLE_STRENGTH_CHANCE = 0.1;
+
+export function traitPool(role: Role = 'smith'): TraitId[] {
+  return role === 'helper' ? HELPER_TRAITS : role === 'engineer' ? ENGINEER_TRAITS : TRAIT_IDS;
+}
+
+/** Two traits (never a trait and its opposite): usually a strength and a weakness, rarely two strengths.
+ *  `have` are traits he keeps (an old save's single trait): only the missing ones are rolled. */
+export function rollTraits(role: Role, rng: Rng, have: TraitId[] = []): TraitId[] {
+  const pool = traitPool(role);
+  const out = have.slice(0, 2);
+  const pick = (good: boolean) => {
+    const free = pool.filter((t) => TRAITS[t].good === good && !out.includes(t) && !out.some((x) => TRAITS[x].not === t));
+    if (free.length) out.push(free[Math.floor(rng() * free.length)]);
+  };
+  if (out.length === 0) {
+    pick(true);
+    pick(rng() >= DOUBLE_STRENGTH_CHANCE ? false : true);
+  } else if (out.length === 1) {
+    // complete the pair: opposite kind to what he has, with the same rare chance of a second strength
+    const double = rng() < DOUBLE_STRENGTH_CHANCE;
+    pick(double ? TRAITS[out[0]].good : !TRAITS[out[0]].good);
+  }
+  // a pool too small for the kind asked: fill with anything free
+  while (out.length < 2) {
+    const free = pool.filter((t) => !out.includes(t) && !out.some((x) => TRAITS[x].not === t));
+    if (!free.length) break;
+    out.push(free[Math.floor(rng() * free.length)]);
+  }
+  return out;
 }
