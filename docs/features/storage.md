@@ -35,4 +35,4 @@ and costs `STORE2_COST` (bin 90, chest 70; `storeCost(kind, lvl)`, also the refu
 `chestCap(st)` (storageCap sums them). Two ways to get one: the «Хранение» group of «Мастерская» lists them after the level-1 tiles (grey with
 «2 ур.» tag until the node is learned; build mode carries `lvl`, `layout.ts` `build(..., lvl)`), or the arrow button at the top of the storage / chest
 window (`ui/UpgradeButton.tsx`, rules `layout.ts` `upgradeBlocker`/`upgradeStation`: pays the price difference, same place). Names get «, 2 ур.»
-(`stationName`). Look: `scene3d/storeModels2.ts` `addLevel2` adds steel corners and brass trim to the level-1 model (scene `stations3d.ts`, thumbs `stationThumbs.ts`).
+(`stationName`). Look: `scene3d/storeModels2.ts` `addLevel2` adds steel corners and brass trim to the level-1 model (a level-2 pallet also has side boards and stacks 4 layers of ingots, `palletModel(.., lvl2)`) (scene `stations3d.ts`, thumbs `stationThumbs.ts`).

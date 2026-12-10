@@ -10,11 +10,13 @@ import { box, cyl, itemColor, mat, rock } from './models';
 
 /** How many ingots a pallet shows: two layers of 5 x 3, one per ingot up to a full storage. */
 export const PALLET_SLOTS = 30;
+/** A level-2 pallet stacks four layers. */
+export const PALLET_SLOTS_2 = 60;
 /** How many log ends a rack shows when full: 4 rows of 4. */
 export const RACK_SLOTS = 16;
 
 /** Low pallet with ingots in rows of 5 x 3, two layers: one bar per ingot held. */
-export function palletModel(item: ItemId, n: number) {
+export function palletModel(item: ItemId, n: number, lvl2 = false) {
   const g = new THREE.Group();
   const frame = mat(PAL.wood);
   const dark = mat(PAL.woodDark);
@@ -25,7 +27,7 @@ export function palletModel(item: ItemId, n: number) {
   // carving: small dark blocks along the rails
   for (let i = -3; i <= 3; i++) g.add(box(0.05, 0.01, 0.02, dark, i * 0.12, 0.07, 0.4), box(0.05, 0.01, 0.02, dark, i * 0.12, 0.07, -0.4));
   const m = mat(itemColor(item), 0.7, 0.25);
-  const shown = Math.max(0, Math.min(PALLET_SLOTS, n));
+  const shown = Math.max(0, Math.min(lvl2 ? PALLET_SLOTS_2 : PALLET_SLOTS, n));
   for (let i = 0; i < shown; i++) {
     const layer = Math.floor(i / 15);
     const k = i % 15;
@@ -33,7 +35,7 @@ export function palletModel(item: ItemId, n: number) {
     const row = Math.floor(k / 5);
     // the second layer sits a little off the first, like a hand-laid stack
     const bar = box(0.13, 0.055, 0.2, m);
-    bar.position.set(-0.3 + col * 0.15 + layer * 0.04, 0.04 + layer * 0.06 + 0.0275, -0.24 + row * 0.24);
+    bar.position.set(-0.3 + col * 0.15 + (layer % 2) * 0.04, 0.04 + layer * 0.06 + 0.0275, -0.24 + row * 0.24);
     g.add(bar);
   }
   return g;
