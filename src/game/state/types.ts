@@ -42,10 +42,14 @@ export interface WorkerStats {
   carpentry: number;
   /** Helpers only: «Размер сумки», units carried in one trip (helpers.ts). */
   bag?: number;
+  /** Engineers only: «Исследование», how fast he draws (workers.ts draftTime). */
+  research?: number;
+  /** Engineers only: «Сотрудничество», the share added to his ideas while other engineers work too. */
+  coop?: number;
 }
 
 /** What a worker is hired as: a smith makes things, a helper carries and smelts (helpers.ts). */
-export type Role = 'smith' | 'helper';
+export type Role = 'smith' | 'helper' | 'engineer';
 
 /**
  * A helper's chores (any mix of them, set in his info card): carry finished pieces from the
@@ -73,6 +77,8 @@ export interface Worker {
   task?: HelperTask | null;
   /** Helpers: what is in his bag (inventory keys). */
   load?: Record<string, number>;
+  /** Engineers: the part of an idea earned but not paid out yet (the cooperation bonus is a fraction). */
+  ideaPart?: number;
   level: number;
   xp: number;
   /** 1..STAT_MAX each; see workers.ts for what they change. */
@@ -199,6 +205,8 @@ export interface GameState {
   candidates: (Candidate | null)[];
   /** The same for helpers, once «Помощники» is learned. */
   helperCandidates: (Candidate | null)[];
+  /** The same for engineers. */
+  engineerCandidates: (Candidate | null)[];
 }
 
 /** Someone who would come to work here: what he is like, what he asks a day and to sign on. */

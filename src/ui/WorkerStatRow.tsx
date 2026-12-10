@@ -3,15 +3,16 @@
 
 import { ITEMS, STAT_MAX } from '../game/data';
 import { WALK_SPEED } from '../game/movement';
-import { bagSize, materialTimes, statOf, walkFactor, type GameState, type StatId, type Worker } from '../game/state';
+import { DAY_SECONDS } from '../game/data';
+import { bagSize, coopBonus, ideasPerDay, materialTimes, statOf, walkFactor, type GameState, type StatId, type Worker } from '../game/state';
 import { ITEM_ICONS } from './orderArt';
 import { PixelIcon } from './PixelIcon';
-import { STAT_ICONS, STAT_NAMES } from './workerIcons';
+import { SPECIALTIES, STAT_ICONS, STAT_NAMES } from './workerIcons';
 
 const sec = (x: number) => x.toFixed(1).replace('.', ',');
 
 /** The tooltip line over a material's time, as in Ser's sample: «Кузнец придаёт форму слитку за 22 с.» */
-const VERB: Record<Exclude<StatId, 'speed' | 'bag'>, string> = {
+const VERB: Record<Exclude<StatId, 'speed' | 'bag' | 'research' | 'coop'>, string> = {
   smithing: 'Кузнец придаёт форму слитку за',
   carpentry: 'Столяр обрабатывает дерево за',
 };
@@ -27,7 +28,7 @@ function Pips({ n, add = 0 }: { n: number; add?: number }) {
 }
 
 export type Draft = Record<StatId, number>;
-export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0 };
+export const NO_DRAFT: Draft = { speed: 0, smithing: 0, carpentry: 0, bag: 0, research: 0, coop: 0 };
 
 /** «−2,0 с.» in green beside a value the planned points change. */
 function Delta({ d, unit }: { d: number; unit: string }) {
@@ -82,6 +83,41 @@ export function StatRow({ s, w, plan, st, left, onAdd }: { s: GameState; w: Work
           <span className="wi-tip">
             <strong>Размер сумки</strong>
             Уносит за одну ходку {v} шт.: материалов кузнецу или изделий в сундук.
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (st === 'research') {
+    const v = ideasPerDay(s.workers, plan, DAY_SECONDS);
+    const was = ideasPerDay(s.workers, w, DAY_SECONDS);
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          <PixelIcon icon={SPECIALTIES.engineer.icon} className="wi-item" />
+          {v}/д
+          {v !== was && <em className="wi-delta">{`+${v - was}/д`}</em>}
+          <span className="wi-tip">
+            <strong>Исследование</strong>
+            Создаёт около {v} идей в день за чертёжным столом.
+          </span>
+        </span>
+      </div>
+    );
+  }
+  if (st === 'coop') {
+    const pct = (x: Worker) => Math.round(coopBonus(s.workers, x) * 100);
+    const alone = s.workers.filter((x) => x.role === 'engineer').length < 2;
+    return (
+      <div className="wi-stat">
+        {head}
+        <span className="wi-val">
+          {pct(plan)}%
+          {pct(plan) !== pct(w) && <em className="wi-delta">{`+${pct(plan) - pct(w)}%`}</em>}
+          <span className="wi-tip">
+            <strong>Сотрудничество</strong>
+            Бонус к идеям, пока в кузне работают другие инженеры.{alone ? ' Сейчас он один: бонуса нет.' : ''}
           </span>
         </span>
       </div>

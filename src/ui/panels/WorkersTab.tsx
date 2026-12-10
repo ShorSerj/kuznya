@@ -6,7 +6,7 @@
 // Sizes are fixed so nothing moves when you click.
 
 import { useState } from 'react';
-import { CHORES, CHORE_NAMES, MOOD_MAX, activity, helpers, isHelper, moodLevel, setChores, setWorkMode, smiths, teamMood, totalWage, type Chore, type GameState, type Role, type WorkMode, type Worker } from '../../game/state';
+import { CHORES, CHORE_NAMES, MOOD_MAX, activity, engineers, helpers, isHelper, moodLevel, setChores, setWorkMode, smiths, teamMood, totalWage, type Chore, type GameState, type Role, type WorkMode, type Worker } from '../../game/state';
 import { act, getSelected, select } from '../../game/store';
 import { HireWindow } from '../HireWindow';
 import { WorkerInfo } from '../WorkerInfo';
@@ -18,7 +18,7 @@ import { PixelIcon } from '../PixelIcon';
 const HIRE_MENU: { name: string; spec?: Specialty }[] = [
   { name: 'Кузнец', spec: 'smith' },
   { name: 'Помощник', spec: 'helper' },
-  { name: 'Учёный' },
+  { name: 'Инженер', spec: 'engineer' },
   { name: 'Кассир' },
   { name: 'Шахтёр' },
   { name: 'Лесоруб' },
@@ -56,7 +56,7 @@ let lastView: View = 'grid';
 let lastTab: Role = 'smith';
 
 function tipOf(s: GameState, w: Worker) {
-  const drag = isHelper(w) ? 'перетащите в колонку задачи — поручить только её' : 'перетащите в другую колонку — сменить работу';
+  const drag = w.role === 'engineer' ? 'он сам чертит за чертёжным столом' : isHelper(w) ? 'перетащите в колонку задачи — поручить только её' : 'перетащите в другую колонку — сменить работу';
   return `${w.name}${w.isPlayer ? ' (вы)' : ''}: ${activity(s, w)}. Клик — подробнее, ${drag}.`;
 }
 
@@ -119,7 +119,9 @@ export function WorkersTab({ s }: { s: GameState }) {
   };
   // one list of columns for either tab: who is in it, and what dropping a card there does
   const cols =
-    tab === 'helper'
+    tab === 'engineer'
+      ? [{ id: 'research', name: 'Разработка', soon: undefined as string | undefined, list: engineers(s.workers), drop: () => undefined }]
+      : tab === 'helper'
       ? HELPER_COLUMNS.map((c) => ({
           id: c.id as string,
           name: c.name,
@@ -148,6 +150,9 @@ export function WorkersTab({ s }: { s: GameState }) {
             onClick={() => setTab('helper')}
           >
             Помощник
+          </button>
+          <button className={`shop-tab${tab === 'engineer' ? ' active' : ''}`} onClick={() => setTab('engineer')}>
+            Инженер
           </button>
         </div>
         <div className="view-toggle" role="group" aria-label="Вид">
@@ -239,7 +244,7 @@ export function WorkersTab({ s }: { s: GameState }) {
                     }}
                   >
                     {m.name}
-                    {m.spec && <span className="hire-count"> ({(m.spec === 'helper' ? helpers : smiths)(s.workers).length})</span>}
+                    {m.spec && <span className="hire-count"> ({(m.spec === 'helper' ? helpers : m.spec === 'engineer' ? engineers : smiths)(s.workers).length})</span>}
                   </button>
                 ))}
               </div>

@@ -78,6 +78,7 @@ export function load(): GameState {
           w.role ??= 'smith';
         }
         s.helperCandidates ??= [];
+        s.engineerCandidates ??= [];
         // pieces a smith left on a station for a helper (PR #62) go to the chests: now smiths carry them there
         for (const st of s.stations) {
           if (st.kind === 'chest' || st.kind === 'showcase' || !st.goods) continue;

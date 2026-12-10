@@ -461,6 +461,12 @@ export const APPRENTICE_WAGE = 5;
 export const MAX_WORKERS = 3;
 /** Helpers are counted apart from the smiths. */
 export const MAX_HELPERS = 3;
+/** Engineers («Инженеры»: they draw at the drafting table for ideas) are counted apart too. */
+export const MAX_ENGINEERS = 3;
+/** An engineer's wage at the baseline (stats 2, level 1). */
+export const ENGINEER_WAGE = 4;
+/** Each point of «Сотрудничество» adds this share to the ideas when there are other engineers. */
+export const COOP_PER_POINT = 0.1;
 /** Ser's playtest: «Помощники» comes learned in every game (store.ts). Set to false to make it a tree node to buy again. */
 export const HELPERS_OPEN = true;
 /** Ser's playtest: every implemented «Дерево мастерства» node comes learned in every game, old saves too (store.ts openTree). Set to false to learn them for ideas/coins again. */

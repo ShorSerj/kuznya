@@ -11,7 +11,7 @@ export function WorkTab({ s }: { s: GameState }) {
   // without assigning, every task goes to the shared queue
   // helpers have no queue of their own: with one selected, work goes to anyone
   const picked = assigning ? getSelected() : null;
-  const sel = s.workers.some((x) => x.id === picked && x.role !== 'helper') ? picked : null;
+  const sel = s.workers.some((x) => x.id === picked && (x.role ?? 'smith') === 'smith') ? picked : null;
   const w = sel === null ? undefined : s.workers.find((x) => x.id === sel);
   const player = s.workers.find((x) => x.isPlayer)!;
   const known = RECIPES.filter((r) => s.unlocked.includes(r.id));

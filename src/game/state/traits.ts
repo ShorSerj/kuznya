@@ -40,6 +40,9 @@ export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
 /** Traits that mean something for a helper: he neither forges nor draws. */
 export const HELPER_TRAITS: TraitId[] = ['thrifty', 'greedy', 'swift', 'slow', 'quickLearner', 'slowLearner'];
 
+/** An engineer draws and walks: no forging traits. */
+export const ENGINEER_TRAITS: TraitId[] = ['thrifty', 'greedy', 'swift', 'slow', 'quickLearner', 'slowLearner', 'draftsman'];
+
 const has = (w: Worker, t: TraitId) => !!w.traits?.includes(t);
 
 /** Wage multiplier from traits, applied when a candidate is rolled. */

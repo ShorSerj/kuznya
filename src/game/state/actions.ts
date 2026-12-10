@@ -229,6 +229,7 @@ export function fireWorker(s: GameState, id: number) {
   if (!w || w.isPlayer) return false;
   // a helper's bag goes back to the stores, the smith he was bringing to fetches himself
   dropTask(s, w);
+  if (w.role === 'engineer') s.jobs = s.jobs.filter((j) => j.assignee !== id);
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (job) {
     const r = RECIPE_BY_ID[job.recipeId];
@@ -242,6 +243,7 @@ export function fireWorker(s: GameState, id: number) {
       Object.assign(job, { workerId: null, assignee: null, porter: null, phase: 'fetch', carried: {}, stepIndex: 0, progress: 0, quality: null, spoiled: false, stationUid: null });
     }
   }
+  // an engineer's own blueprint goes with him; a smith's personal queue becomes everyone's
   for (const j of s.jobs) if (j.assignee === id) j.assignee = null;
   s.workers = s.workers.filter((x) => x !== w);
   log(s, `${w.name} больше не работает в кузне.`);

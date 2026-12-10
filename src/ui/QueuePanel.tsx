@@ -54,7 +54,7 @@ export function QueuePanel({ s }: { s: GameState }) {
   const assigning = isAssigning();
   // helpers have no queue of their own: with one selected, work goes to anyone
   const picked = assigning ? getSelected() : null;
-  const sel = s.workers.some((x) => x.id === picked && x.role !== 'helper') ? picked : null;
+  const sel = s.workers.some((x) => x.id === picked && (x.role ?? 'smith') === 'smith') ? picked : null;
   const w = sel === null ? undefined : s.workers.find((x) => x.id === sel);
   // shared mode lists every waiting job, so ones assigned earlier are not lost from view
   const queue = assigning ? queueOf(s, sel) : s.jobs.filter((j) => j.workerId === null);

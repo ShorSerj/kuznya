@@ -49,7 +49,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   const left = (w.points ?? 0) - planned;
   const plan: Worker = {
     ...w,
-    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag },
+    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop },
   };
   const confirm = () => {
     act((g) => STAT_ROWS.forEach((st) => Array.from({ length: draft[st] }).forEach(() => spendStatPoint(g, w.id, st))));
@@ -111,7 +111,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                     onClose();
                   }
                 }}
-                title={helper ? 'Что у него в сумке, вернётся на склад' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
+                title={helper ? 'Что у него в сумке, вернётся на склад' : role === 'engineer' ? 'Начатый чертёж вернётся в очередь' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
               >
                 {sure ? 'Точно уволить?' : 'Уволить'}
               </button>
@@ -126,7 +126,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                 Уровень {w.level}
                 {w.points > 0 && <span className="wi-points"> — доступно очков навыков: {left}</span>}
               </div>
-              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : 'Опыт растёт с каждым изделием и чертежом'}>
+              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : role === 'engineer' ? 'Опыт растёт с каждым готовым чертежом' : 'Опыт растёт с каждым изделием и чертежом'}>
                 <span style={{ width: `${(w.xp / xpForNext(w.level)) * 100}%` }} />
                 <em>
                   опыт {w.xp} / {xpForNext(w.level)}
@@ -193,7 +193,14 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
             ))}
           </div>
 
-          {helper ? (
+          {role === 'engineer' ? (
+            <div className="wi-job">
+              <div className="wi-job-what">
+                <PixelIcon icon={spec.icon} className="wi-job-icon" />
+                <div className="wi-job-text">Улучшает чертежи, создавая очки разработки: работает за чертёжным столом</div>
+              </div>
+            </div>
+          ) : helper ? (
             <HelperChores w={w} />
           ) : (
           <div className="wi-job">
