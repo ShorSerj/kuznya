@@ -42,7 +42,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver; carrying/activity text
     tree.ts               tree rules: isLearned/nodeState/nodeBlocker/learnNode/learnableCount; goal progress goalPiece/goalOrder
     save.ts               localStorage save/load + migrations of old saves
-  movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
+  movement.ts             walking on small cells (2×2 per tile): pathfinding, not walking through each other, giving way, idle spots
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
   store.ts                React store around GameState: act(), useGame(); UI-only state (selected smith, build mode, open chest, pause, speed ×1-3 via advance()); autosave every 5 s
   events.ts               event bus (jobDone, coins, levelUp, ...) for sound/effects
@@ -222,6 +222,12 @@ onto the seat). Hiring needs a free seat (`hiring.ts` noSeatForHire, Ser: «Ку
 cannot be taken down. Comfort (`restComfort`: best seat + food, up to `COMFORT_MAX`) adds `MOOD_PER_COMFORT` per point to
 `moodTarget`; fewer seats than workers costs `MOOD_NO_SEAT`. New games have one bench (`DEFAULT_LAYOUT`, left wall);
 `load()` gives old saves benches with a seat for everyone (`giveBench`).
+Walking (`movement.ts`, Ser): a person takes one small cell, a quarter of a tile (the dashed half-tile lines of the placement
+grid), so two pass each other in a one-tile aisle and idle smiths stand up to four to a tile. Positions stay in tile
+coordinates (renderers unchanged); inside the file they become cell coordinates (`toCell`: cell c is centred at tile
+x = (c - 0.5) / 2). A* runs on cells; equipment still blocks whole tiles. At a station or a seat a smith stands on the tile
+centre and so takes all four of its cells; he walks to the nearest of them (`goalCell`) and slides the last quarter tile.
+Idle spots and new hires get a cell centre. Jams: re-plan, ask an idle one to step aside, head-on yield, as before.
 Planned next (Ser, 2026-12-10): settings, «Взять управление на себя», trade routes.
 
 ## Where each mechanic lives
@@ -246,7 +252,7 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 | Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
 | Working day, rest, seats, comfort | `state/workday.ts`; `sim.ts` endDay/startNextDay; `jobs.ts` stepWorker (rest, putJobBack); `data.ts` seats/comfort, WORK_*_HOUR; `hiring.ts` noSeatForHire; `mood.ts` moodTarget(w, rest) | `DayEndBanner.tsx`, `BuildTab.tsx` REST_GROUPS, `restModels.ts`, `smith3d.ts` sitting, `edit3d.ts` seat strip |
-| Walking | `movement.ts` walkTo/giveWay/idleSpot | |
+| Walking | `movement.ts` walkTo/giveWay/idleSpot (small cells: toCell/toTile) | |
 | Save / migrations | `save.ts` load (all migrations inside `version === 1`), SAVE_KEY | `store.ts` autosave |
 | Scene (3D) | | `scene3d/*`; material colours `models.ts` MAT_COLOR, palette `palette.ts` |
 | Sound | `events.ts` GameEvent + emit() | `audio/sound.ts` playEvent, wired in `main.tsx` |

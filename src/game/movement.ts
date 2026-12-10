@@ -1,10 +1,16 @@
-// How smiths walk around the workshop: on the tile grid, around equipment and
-// around each other. Two smiths never stand on, or walk through, the same tile.
+// How smiths walk around the workshop: around equipment and around each other.
+// Each tile is split into 2×2 small cells (the dashed half-tile lines of the
+// placement grid) and a walking smith takes one small cell, so two can pass each
+// other inside one tile. Two smiths never stand in, or walk through, the same cell.
 //
-// A smith "touches" every tile his position overlaps: one tile when he stands
-// on it, two (or four, on a diagonal) while he steps between tiles, and both
-// front tiles while he stands centred at a two-tile station. A step may start
-// only when no other smith touches the tiles it covers. A smith who is stuck
+// Positions stay in tile coordinates (x = tile column, its centre). Inside this
+// file they are turned into cell coordinates: cell c of a row has its centre at
+// tile x = (c - 0.5) / 2, so tile t holds cells 2t and 2t+1.
+//
+// A smith "touches" every cell his position overlaps: one cell when he stands
+// on its centre, two (or four, on a diagonal) while he steps between cells, and
+// the whole tile (four cells) while he stands centred on it at a station or a
+// seat. A step may start only when no other smith touches the cells it covers. A smith who is stuck
 // first re-plans around the others; a stuck smith that stands idle is asked to
 // step aside; two smiths facing each other let the one with the larger id yield.
 
@@ -25,20 +31,31 @@ const EPS = 1e-6;
 type P = { x: number; y: number };
 const key = (x: number, y: number) => `${x},${y}`;
 const isInt = (v: number) => Math.abs(v - Math.round(v)) < EPS;
+/** Tile coordinate -> cell coordinate, and back. */
+const toCell = (p: P): P => ({ x: 2 * p.x + 0.5, y: 2 * p.y + 0.5 });
+const toTile = (c: P): P => ({ x: (c.x - 0.5) / 2, y: (c.y - 0.5) / 2 });
+/** Cell coordinates rounded off float noise (a cell centre is a whole number). */
+const roundCell = (c: P): P => ({ x: Math.round(c.x), y: Math.round(c.y) });
+const onCell = (p: P) => {
+  const c = toCell(p);
+  return isInt(c.x) && isInt(c.y);
+};
+const span = (v: number) => (isInt(v) ? [Math.round(v)] : [Math.floor(v), Math.ceil(v)]);
 
-/** Tiles a position overlaps. */
+/** Cells a position (tile coordinates) overlaps. */
 function touched(p: P): string[] {
-  const xs = isInt(p.x) ? [Math.round(p.x)] : [Math.floor(p.x), Math.ceil(p.x)];
-  const ys = isInt(p.y) ? [Math.round(p.y)] : [Math.floor(p.y), Math.ceil(p.y)];
+  const c = toCell(p);
   const out: string[] = [];
-  for (const x of xs) for (const y of ys) out.push(key(x, y));
+  for (const x of span(c.x)) for (const y of span(c.y)) out.push(key(x, y));
   return out;
 }
 
-/** Every tile covered while moving from a to b (one grid step at most). */
-function sweep(a: P, b: P): string[] {
-  const xs = [a.x, b.x].flatMap((v) => (isInt(v) ? [Math.round(v)] : [Math.floor(v), Math.ceil(v)]));
-  const ys = [a.y, b.y].flatMap((v) => (isInt(v) ? [Math.round(v)] : [Math.floor(v), Math.ceil(v)]));
+/** Every cell covered while moving from a to b (tile coordinates, one cell step at most). */
+function sweep(ta: P, tb: P): string[] {
+  const a = toCell(ta);
+  const b = toCell(tb);
+  const xs = [a.x, b.x].flatMap(span);
+  const ys = [a.y, b.y].flatMap(span);
   const out = new Set<string>();
   for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
     for (let y = Math.min(...ys); y <= Math.max(...ys); y++) out.add(key(x, y));
@@ -69,7 +86,16 @@ function floor(x: number, y: number, bodies: Set<string>) {
   return x >= 0 && x < GRID_W && y >= 1 && y < GRID_H && !bodies.has(key(x, y));
 }
 
-/** Tile -> the other smith touching it. */
+const tileOf = (cx: number, cy: number): P => ({ x: Math.floor(cx / 2), y: Math.floor(cy / 2) });
+const tileKey = (cx: number, cy: number) => key(Math.floor(cx / 2), Math.floor(cy / 2));
+
+/** Floor cell: a small cell of a floor tile. */
+function floorCell(cx: number, cy: number, bodies: Set<string>) {
+  const t = tileOf(cx, cy);
+  return floor(t.x, t.y, bodies);
+}
+
+/** Cell -> the other smith touching it. */
 function othersMap(s: GameState, me: Worker) {
   const map = new Map<string, Worker>();
   for (const o of s.workers) {
@@ -85,18 +111,26 @@ const DIRS: P[] = [
   { x: 1, y: 1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: -1, y: -1 },
 ];
 
+/** Back from a cell key to tile coordinates. */
+function routeTo(prev: Map<string, string>, start: string, k: string): P[] {
+  const path: P[] = [];
+  while (k !== start) {
+    const [x, y] = k.split(',').map(Number);
+    path.unshift(toTile({ x, y }));
+    k = prev.get(k)!;
+  }
+  return path;
+}
+
 /**
- * A* on the floor grid, 8 directions, no cutting corners of equipment.
- * `avoid`: tiles of other smiths. 'hard' never enters them, 'soft' only pays extra.
+ * A* on the cell grid, 8 directions, no cutting corners of equipment.
+ * `from`/`to` are cells; the route comes back in tile coordinates.
+ * Other smiths' cells: 'hard' never enters them, 'soft' only pays extra.
  */
 function findPath(s: GameState, me: Worker, from: P, to: P, mode: 'hard' | 'soft' | 'none'): P[] | null {
   const bodies = bodyTiles(s);
   const others = othersMap(s, me);
   const goal = key(to.x, to.y);
-  const blockedBySmith = (x: number, y: number) => {
-    const o = others.get(key(x, y));
-    return o !== undefined;
-  };
   const open: { k: string; x: number; y: number; f: number }[] = [];
   const g = new Map<string, number>();
   const prev = new Map<string, string>();
@@ -108,29 +142,24 @@ function findPath(s: GameState, me: Worker, from: P, to: P, mode: 'hard' | 'soft
   const start = key(from.x, from.y);
   g.set(start, 0);
   open.push({ k: start, x: from.x, y: from.y, f: h(from.x, from.y) });
+  const closed = new Set<string>();
   while (open.length) {
     let bi = 0;
     for (let i = 1; i < open.length; i++) if (open[i].f < open[bi].f) bi = i;
     const cur = open.splice(bi, 1)[0];
-    if (cur.k === goal) {
-      const path: P[] = [];
-      let k: string | undefined = goal;
-      while (k && k !== start) {
-        const [x, y] = k.split(',').map(Number);
-        path.unshift({ x, y });
-        k = prev.get(k);
-      }
-      return path;
-    }
+    if (closed.has(cur.k)) continue;
+    closed.add(cur.k);
+    if (cur.k === goal) return routeTo(prev, start, goal);
     const gc = g.get(cur.k)!;
     for (const d of DIRS) {
       const nx = cur.x + d.x;
       const ny = cur.y + d.y;
       const nk = key(nx, ny);
-      if (!floor(nx, ny, bodies) && nk !== goal) continue;
-      if (d.x !== 0 && d.y !== 0 && (!floor(cur.x + d.x, cur.y, bodies) || !floor(cur.x, cur.y + d.y, bodies))) continue;
+      if (closed.has(nk)) continue;
+      if (!floorCell(nx, ny, bodies) && nk !== goal) continue;
+      if (d.x !== 0 && d.y !== 0 && (!floorCell(cur.x + d.x, cur.y, bodies) || !floorCell(cur.x, cur.y + d.y, bodies))) continue;
       let cost = d.x !== 0 && d.y !== 0 ? Math.SQRT2 : 1;
-      if (mode !== 'none' && blockedBySmith(nx, ny)) {
+      if (mode !== 'none' && others.has(nk)) {
         if (mode === 'hard' && nk !== goal) continue;
         cost += 6;
       }
@@ -163,7 +192,7 @@ function advance(w: Worker, dt: number) {
   return false;
 }
 
-/** Start a step to `to` if nobody else is in the way; returns the smith in the way. */
+/** Start a step to `to` (tile coordinates) if nobody else is in the way; returns the smith in the way. */
 function tryStep(s: GameState, w: Worker, to: P, dt: number): Worker | null {
   const others = othersMap(s, w);
   const mine = new Set(touched(w));
@@ -178,54 +207,44 @@ function tryStep(s: GameState, w: Worker, to: P, dt: number): Worker | null {
 }
 
 /**
- * Route to the nearest tile out of the way: off `avoid` (the other smith's
- * route), through tiles nobody stands on, preferring tiles not in front of
- * equipment. Null when there is nowhere to go.
+ * Route to the nearest cell out of the way: off `avoid` (cells of the other
+ * smith's route), through cells nobody stands in, preferring cells not in front
+ * of equipment. Null when there is nowhere to go.
  */
-function retreatPath(s: GameState, w: Worker, avoid: P[]): P[] | null {
+function retreatPath(s: GameState, w: Worker, avoid: Set<string>): P[] | null {
   const bodies = bodyTiles(s);
   const fronts = frontTiles(s);
   const others = othersMap(s, w);
-  const bad = new Set(avoid.map((p) => key(p.x, p.y)));
-  const start = { x: Math.round(w.x), y: Math.round(w.y) };
+  const start = roundCell(toCell(w));
   const sk = key(start.x, start.y);
   const prev = new Map<string, string>([[sk, '']]);
   const queue: P[] = [start];
   let fallback: string | null = null;
-  const route = (k: string) => {
-    const path: P[] = [];
-    while (k !== sk) {
-      const [x, y] = k.split(',').map(Number);
-      path.unshift({ x, y });
-      k = prev.get(k)!;
-    }
-    return path;
-  };
   while (queue.length) {
     const p = queue.shift()!;
     const pk = key(p.x, p.y);
-    if (pk !== sk && !bad.has(pk)) {
-      if (!fronts.has(pk)) return route(pk);
+    if (pk !== sk && !avoid.has(pk)) {
+      if (!fronts.has(tileKey(p.x, p.y))) return routeTo(prev, sk, pk);
       fallback ??= pk;
     }
     for (const d of DIRS.slice(0, 4)) {
       const n = { x: p.x + d.x, y: p.y + d.y };
       const nk = key(n.x, n.y);
-      if (prev.has(nk) || !floor(n.x, n.y, bodies) || others.has(nk)) continue;
+      if (prev.has(nk) || !floorCell(n.x, n.y, bodies) || others.has(nk)) continue;
       prev.set(nk, pk);
       queue.push(n);
     }
   }
-  return fallback ? route(fallback) : null;
+  return fallback ? routeTo(prev, sk, fallback) : null;
 }
 
-/** Where the other smith is going next: his step and route. */
-function routeOf(o: Worker): P[] {
-  return [{ x: Math.round(o.x), y: Math.round(o.y) }, ...(o.seg ? [o.seg] : []), ...(o.path ?? [])];
+/** Cells the other smith takes next: where he is, his step and his route. */
+function routeOf(o: Worker): Set<string> {
+  return new Set([o, ...(o.seg ? [o.seg] : []), ...(o.path ?? [])].flatMap(touched));
 }
 
 /** Step off someone's route; returns false if there is nowhere to go. */
-function makeWay(s: GameState, w: Worker, avoid: P[]) {
+function makeWay(s: GameState, w: Worker, avoid: Set<string>) {
   const back = retreatPath(s, w, avoid);
   if (!back || !back.length) return false;
   w.detour = back;
@@ -251,15 +270,19 @@ function followDetour(s: GameState, w: Worker, dt: number) {
   return true;
 }
 
-/** Nearest grid tile to stand on when off the grid (e.g. leaving a two-tile station). */
-function snapTile(s: GameState, w: Worker): P {
+/**
+ * Cell centre to step onto when between cells (e.g. leaving a station, where he
+ * stands centred on the tile): one he overlaps, the nearest to where he goes.
+ */
+function snapCell(s: GameState, w: Worker, toward: P): P {
   const bodies = bodyTiles(s);
-  const cands = [
-    { x: Math.floor(w.x), y: Math.floor(w.y) }, { x: Math.ceil(w.x), y: Math.floor(w.y) },
-    { x: Math.floor(w.x), y: Math.ceil(w.y) }, { x: Math.ceil(w.x), y: Math.ceil(w.y) },
-  ];
-  cands.sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y));
-  return cands.find((p) => floor(p.x, p.y, bodies)) ?? cands[0];
+  const c = toCell(w);
+  const t = toCell(toward);
+  const cands: P[] = [];
+  for (const x of span(c.x)) for (const y of span(c.y)) cands.push({ x, y });
+  const d = (p: P) => Math.hypot(p.x - c.x, p.y - c.y) * 100 + Math.hypot(p.x - t.x, p.y - t.y);
+  cands.sort((a, b) => d(a) - d(b));
+  return toTile(cands.find((p) => floorCell(p.x, p.y, bodies)) ?? cands[0]);
 }
 
 /** Who gives way in a jam: a smith without a job, then the larger id. */
@@ -280,8 +303,25 @@ function stuck(s: GameState, w: Worker, by: Worker, dt: number) {
   if (headOn || w.waitT > GIVE_WAY_AFTER) makeWay(s, w, routeOf(by));
 }
 
+/** The cell to walk to before the last slide onto `to`: one of the cells it overlaps, nearest to `cur`. */
+function goalCell(s: GameState, w: Worker, to: P, cur: P): P {
+  const t = toCell(to);
+  const cands: P[] = [];
+  for (const x of span(t.x)) for (const y of span(t.y)) cands.push({ x, y });
+  if (w.goal) {
+    const kept = cands.find((c) => key(c.x, c.y) === w.goal);
+    if (kept) return kept;
+  }
+  const bodies = bodyTiles(s);
+  const ok = cands.filter((c) => floorCell(c.x, c.y, bodies));
+  const list = ok.length ? ok : cands;
+  list.sort((a, b) => Math.hypot(a.x - cur.x, a.y - cur.y) - Math.hypot(b.x - cur.x, b.y - cur.y));
+  return list[0];
+}
+
 /**
- * Walk one tick toward `to` (may be between tiles, e.g. centred at a forge).
+ * Walk one tick toward `to` (tile coordinates: a tile centre at a station or a
+ * seat, between two tiles at a two-tile station, a cell centre when idle).
  * Returns true once the smith stands there.
  */
 export function walkTo(s: GameState, w: Worker, to: P, dt: number): boolean {
@@ -301,37 +341,39 @@ export function walkTo(s: GameState, w: Worker, to: P, dt: number): boolean {
     w.blockedBy = null;
     return true;
   }
-  if (!isInt(w.x) || !isInt(w.y)) {
-    // off the grid: first step onto a tile we already overlap
-    const t = snapTile(s, w);
+  if (!onCell(w)) {
+    // between cells: first step onto a cell we already overlap (or straight on, when the goal is in reach)
+    const t = sweep(w, to).every((k) => touched(w).includes(k) || touched(to).includes(k)) &&
+      Math.hypot(to.x - w.x, to.y - w.y) <= 0.75 ? to : snapCell(s, w, to);
     const by = tryStep(s, w, t, dt);
     if (by) stuck(s, w, by, dt);
     return false;
   }
-  const cur = { x: Math.round(w.x), y: Math.round(w.y) };
-  const tile = { x: Math.floor(to.x + EPS), y: Math.floor(to.y + EPS) };
+  const cur = roundCell(toCell(w));
+  const gc = goalCell(s, w, to, cur);
   let next: P;
-  if (cur.x === tile.x && cur.y === tile.y) {
-    next = to; // the last half-tile slide to a two-tile station
+  if (cur.x === gc.x && cur.y === gc.y) {
+    next = to; // the last slide from a cell to the tile centre (or between two tiles)
   } else {
-    const goal = key(tile.x, tile.y);
-    const fresh = w.path && w.path.length && w.goal === goal &&
-      Math.max(Math.abs(w.path[0].x - cur.x), Math.abs(w.path[0].y - cur.y)) === 1;
+    const goal = key(gc.x, gc.y);
+    const first = w.path?.length ? toCell(w.path[0]) : null;
+    const fresh = first && onCell(w.path![0]) && w.goal === goal &&
+      Math.max(Math.abs(Math.round(first.x) - cur.x), Math.abs(Math.round(first.y) - cur.y)) === 1;
     // re-plan around the others each time we have been stuck another REPLAN_AFTER
     const wt = w.waitT ?? 0;
     const replan = wt > REPLAN_AFTER && Math.floor(wt / REPLAN_AFTER) !== Math.floor((wt - dt) / REPLAN_AFTER);
     if (!fresh || replan) {
       w.path =
-        (replan ? findPath(s, w, cur, tile, 'hard') : null) ??
-        findPath(s, w, cur, tile, 'soft') ??
-        findPath(s, w, cur, tile, 'none') ?? undefined;
+        (replan ? findPath(s, w, cur, gc, 'hard') : null) ??
+        findPath(s, w, cur, gc, 'soft') ??
+        findPath(s, w, cur, gc, 'none') ?? undefined;
       w.goal = goal;
     }
     if (!w.path || !w.path.length) {
       // walled in by equipment: walk straight, as before
-      const dx = Math.sign(tile.x - cur.x);
-      const dy = Math.sign(tile.y - cur.y);
-      w.path = [{ x: cur.x + dx, y: cur.y + dy }];
+      const dx = Math.sign(gc.x - cur.x);
+      const dy = Math.sign(gc.y - cur.y);
+      w.path = [toTile({ x: cur.x + dx, y: cur.y + dy })];
     }
     next = w.path[0];
   }
@@ -363,38 +405,46 @@ export function giveWay(s: GameState, w: Worker, dt: number): boolean {
 }
 
 /**
- * Where an idle smith waits: near the storage, off the tiles in front of
- * equipment, and not where another smith stands or is heading.
+ * Where an idle smith waits (a cell centre, tile coordinates): near the
+ * storage, off the tiles in front of equipment, and not where another smith
+ * stands or is heading.
  */
 export function idleSpot(s: GameState, w: Worker, home: Station | undefined, stayAnywhere = false): P | null {
   if (!home) return null;
   const bodies = bodyTiles(s);
   const fronts = frontTiles(s);
   const others = othersMap(s, w);
-  const claimed = new Set(
-    s.workers.filter((o) => o !== w && o.idleAt).map((o) => key(o.idleAt!.x, o.idleAt!.y)),
-  );
+  const claimed = new Set(s.workers.filter((o) => o !== w && o.idleAt).flatMap((o) => touched(o.idleAt!)));
   const ok = (x: number, y: number) =>
-    floor(x, y, bodies) && !fronts.has(key(x, y)) && !others.has(key(x, y)) && !claimed.has(key(x, y));
-  const hs = standSpot(home);
-  const origin = { x: Math.floor(hs.x + EPS), y: Math.floor(hs.y + EPS) };
+    floorCell(x, y, bodies) && !fronts.has(tileKey(x, y)) && !others.has(key(x, y)) && !claimed.has(key(x, y));
+  const origin = roundCell({ x: Math.floor(toCell(standSpot(home)).x + EPS), y: Math.floor(toCell(standSpot(home)).y + EPS) });
   // keep the current spot if it is still a good one
-  if (w.idleAt && ok(w.idleAt.x, w.idleAt.y)) return w.idleAt;
-  const cx = Math.round(w.x);
-  const cy = Math.round(w.y);
-  if (isInt(w.x) && isInt(w.y) && ok(cx, cy) && (stayAnywhere || Math.hypot(cx - origin.x, cy - origin.y) <= 3)) {
-    return (w.idleAt = { x: cx, y: cy });
+  if (w.idleAt && onCell(w.idleAt)) {
+    const c = roundCell(toCell(w.idleAt));
+    if (ok(c.x, c.y)) return w.idleAt;
+  }
+  if (onCell(w)) {
+    const c = roundCell(toCell(w));
+    if (ok(c.x, c.y) && (stayAnywhere || Math.hypot(c.x - origin.x, c.y - origin.y) <= 6)) {
+      return (w.idleAt = toTile(c));
+    }
   }
   // breadth-first from the storage
-  const seen = new Set([key(origin.x, origin.y)]);
-  const queue: P[] = [origin];
+  const p = nearestCell(origin, ok);
+  return p ? (w.idleAt = toTile(p)) : null;
+}
+
+/** Breadth-first over the room's cells from `start` to the first one that is `ok`. */
+function nearestCell(start: P, ok: (x: number, y: number) => boolean): P | null {
+  const seen = new Set([key(start.x, start.y)]);
+  const queue: P[] = [start];
   while (queue.length) {
     const p = queue.shift()!;
-    if (ok(p.x, p.y)) return (w.idleAt = p);
+    if (ok(p.x, p.y)) return p;
     for (const d of DIRS.slice(0, 4)) {
       const n = { x: p.x + d.x, y: p.y + d.y };
       const k = key(n.x, n.y);
-      if (seen.has(k) || n.x < 0 || n.x >= GRID_W || n.y < 1 || n.y >= GRID_H) continue;
+      if (seen.has(k) || n.x < 0 || n.x >= 2 * GRID_W || n.y < 2 || n.y >= 2 * GRID_H) continue;
       seen.add(k);
       queue.push(n);
     }
@@ -402,23 +452,12 @@ export function idleSpot(s: GameState, w: Worker, home: Station | undefined, sta
   return null;
 }
 
-/** A free floor tile for a new smith, nearest to `near`. */
+/** A free floor cell for a new smith (tile coordinates of its centre), nearest to `near`. */
 export function freeTile(s: GameState, near: P): P {
   const bodies = bodyTiles(s);
   const taken = new Set(s.workers.flatMap((o) => touched(o)));
-  const start = { x: Math.round(near.x), y: Math.round(near.y) };
-  const seen = new Set([key(start.x, start.y)]);
-  const queue: P[] = [start];
-  while (queue.length) {
-    const p = queue.shift()!;
-    if (floor(p.x, p.y, bodies) && !taken.has(key(p.x, p.y))) return p;
-    for (const d of DIRS.slice(0, 4)) {
-      const n = { x: p.x + d.x, y: p.y + d.y };
-      const k = key(n.x, n.y);
-      if (seen.has(k) || n.x < 0 || n.x >= GRID_W || n.y < 1 || n.y >= GRID_H) continue;
-      seen.add(k);
-      queue.push(n);
-    }
-  }
-  return start;
+  const c = toCell(near);
+  const start = { x: Math.floor(c.x + EPS), y: Math.floor(c.y + EPS) };
+  const p = nearestCell(start, (x, y) => floorCell(x, y, bodies) && !taken.has(key(x, y)));
+  return toTile(p ?? start);
 }
