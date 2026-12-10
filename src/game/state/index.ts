@@ -13,7 +13,7 @@ export * from './work';
 export * from './levelup';
 export * from './mood';
 export { hireBlocker, hireCandidate, refreshCandidates, noSeatForHire, NO_SEAT_TEXT, candidatesOf, roleFull, fullText } from './hiring';
-export { CHORES, CHORE_NAMES, CHORE_TEXT, XP_PER_UNIT, setChore, setChores, doesChore, isSmelting, loadOf } from './helpers';
+export { CHORES, CHORE_NAMES, CHORE_TEXT, XP_PER_UNIT, setChore, setChores, openHelpers, doesChore, isSmelting, loadOf } from './helpers';
 export * from './workday';
 export { newGame } from './newgame';
 export * from './actions';

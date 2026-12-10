@@ -226,7 +226,8 @@ onto the seat). Hiring needs a free seat (`hiring.ts` noSeatForHire, Ser: «Ку
 cannot be taken down. Comfort (`restComfort`: best seat + food, up to `COMFORT_MAX`) adds `MOOD_PER_COMFORT` per point to
 `moodTarget`; fewer seats than workers costs `MOOD_NO_SEAT`. New games have one bench (`DEFAULT_LAYOUT`, left wall);
 `load()` gives old saves benches with a seat for everyone (`giveBench`).
-Helpers («Помощники», `state/helpers.ts`, Ser's sample text): the tree node is the upgrade `helpers` (coins); then «Нанять» →
+Helpers («Помощники», `state/helpers.ts`, Ser's sample text): the tree node is the upgrade `helpers` (coins; for Ser's
+playtest `data.ts` HELPERS_OPEN = true makes `store.ts` learn it for free in every game via `openHelpers`); then «Нанять» →
 «Помощник» opens `HireWindow` with `role="helper"` (`GameState.helperCandidates`, `candidatesOf`; `MAX_HELPERS` apart from the
 `MAX_WORKERS` smiths, both need seats). `Worker.role` 'helper' (missing = smith), stats speed + `bag` («Размер сумки», units a trip,
 `bagSize`; `ROLE_STATS` per role drives cards, info rows, level-ups, `fairWage` via `statValue` from `HELPER_WAGE`), helper traits only

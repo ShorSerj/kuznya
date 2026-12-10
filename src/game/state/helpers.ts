@@ -14,7 +14,8 @@ import { besideSpot, tileTaken, walkTo } from '../movement';
 import { add, chestCount, chests, count, parseKey, putInChest, takeAny, trays } from './inventory';
 import { gainXp, missingInputs, nearest, storesFor } from './jobs';
 import { standSpot } from './layout';
-import type { Chore, GameState, Job, Worker } from './types';
+import type { Chore, GameState, Job, Rng, Worker } from './types';
+import { fillCandidates } from './hiring';
 import { bagSize, isHelper } from './workers';
 
 export const CHORES: Chore[] = ['items', 'restock', 'smelt'];
@@ -47,6 +48,13 @@ const units = (load: Record<string, number> | undefined) => Object.values(load ?
 /** Free for a new trip: no trip, no smelting, the day still on. */
 function free(s: GameState, w: Worker) {
   return !s.dayOver && !w.task && w.jobId === null && w.state !== 'minigame';
+}
+
+/** Playtest (HELPERS_OPEN): «Помощники» learned for free, and helpers ask for work at once. */
+export function openHelpers(s: GameState, rng: Rng = Math.random) {
+  if (!s.upgrades.includes('helpers')) s.upgrades.push('helpers');
+  fillCandidates(s, rng);
+  return s;
 }
 
 /** Toggle one of a helper's chores (his info card). */

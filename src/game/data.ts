@@ -369,6 +369,8 @@ export const APPRENTICE_WAGE = 5;
 export const MAX_WORKERS = 3;
 /** Helpers are counted apart from the smiths. */
 export const MAX_HELPERS = 3;
+/** Ser's playtest: «Помощники» comes learned in every game (store.ts). Set to false to make it a tree node to buy again. */
+export const HELPERS_OPEN = true;
 /** A helper's wage at the baseline (stats 2, level 1). */
 export const HELPER_WAGE = 3;
 /** Smith stats run 1..STAT_MAX; STAT_BASE is the one step times are written for. */

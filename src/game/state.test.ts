@@ -1666,3 +1666,17 @@ describe('helpers', () => {
     expect(s.helperCandidates).toEqual([]);
   });
 });
+
+describe('helpers playtest switch', () => {
+  it('openHelpers learns «Помощники» for free and brings helpers asking for work', async () => {
+    const { openHelpers } = await import('./state');
+    const s = freshGame();
+    const coins = s.coins;
+    openHelpers(s, rng);
+    expect(s.upgrades).toContain('helpers');
+    expect(s.coins).toBe(coins);
+    expect(candidatesOf(s, 'helper').filter(Boolean).length).toBe(3);
+    openHelpers(s, rng);
+    expect(s.upgrades.filter((u) => u === 'helpers').length).toBe(1);
+  });
+});
