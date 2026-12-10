@@ -36,7 +36,7 @@ describe('ore crates', () => {
     expect(canPlace(s, 'anvil', 4, 6)).toBe(false); // inside the crate
   });
 
-  it('a one-tile crate from an old save that no longer fits moves; with no room it is refunded', () => {
+  it('a one-tile crate from an old save that no longer fits moves, outside the walls if need be', () => {
     const old = newGame();
     const ore = old.stations.find((x) => x.item === 'copper_ore')!;
     const coal = old.stations.find((x) => x.item === 'coal')!;
@@ -50,13 +50,16 @@ describe('ore crates', () => {
     }
     expect(s.inv).toEqual(old.inv);
 
-    // a workshop with no room left for a 3x3 crate (one-tile storages along rows 4 and 6, over the crates' tiles):
-    // both crates are taken down for their full price, the stock stays
+    // no room left for a 3x3 crate inside the walls (one-tile storages along rows 4 and 6): they move outside them,
+    // the whole plot is open (with no room anywhere they would be taken down for their full price)
     const full = newGame();
-    for (let x = 0; x < 14; x += 1) for (const y of [4, 6]) full.stations.push({ uid: 500 + x * 10 + y, kind: 'bin', x, y, item: 'wood' });
+    for (let x = 0; x < 16; x += 1) for (const y of [4, 6]) full.stations.push({ uid: 500 + x * 10 + y, kind: 'bin', x, y, item: 'wood' });
     const r = reload(full);
-    expect(r.stations.some((x) => x.item === 'coal' || x.item === 'copper_ore')).toBe(false);
-    expect(r.coins).toBe(full.coins + 80);
+    for (const item of ['copper_ore', 'coal'] as const) {
+      const st = r.stations.find((x) => x.item === item)!;
+      expect(st.y >= 9 || st.x >= 16).toBe(true);
+    }
+    expect(r.coins).toBe(full.coins);
     expect(r.inv).toEqual(full.inv);
   });
 });

@@ -1,11 +1,12 @@
 // «Мастерская», second red side tab: «Строительство». Tabs like the equipment side; «Построить» sells
 // wall segments (a wall, a wall with a door, a wall with a window) and the X that takes one down.
-// A click picks the piece and the scene shows the plot's 4x4 blocks: walls go on their edges.
+// A click picks the piece and the scene shows the plot's 4x4 blocks: walls go on their edges. The whole plot is
+// usable from the start; walls are only for the look and passages (Ser).
 // The other tabs (the look of the upper and lower wall, the floor) come later.
 
 import { useState, type ReactNode } from 'react';
 import { PLOT_H, PLOT_W, REFUND, WALL_DEFS, WALL_KINDS, type WallKind } from '../../game/data';
-import { hallOf, parseEdge, removeWallBlocker, wallBlocker, type GameState } from '../../game/state';
+import { parseEdge, removeWallBlocker, wallBlocker, type GameState } from '../../game/state';
 import { getMode, getWallHover, setMode } from '../../game/store';
 import { wallThumb } from '../stationThumbs';
 
@@ -25,7 +26,7 @@ type Pick = WallKind | 'remove';
 const pickName = (p: Pick) => (p === 'remove' ? 'Снести стену' : WALL_DEFS[p].name);
 const pickDesc = (p: Pick) =>
   p === 'remove'
-    ? `Убирает стену, дверь или окно; вернётся половина цены. Снесите стену между старой и новой частью, когда огородите новую.`
+    ? `Убирает стену, дверь или окно; вернётся половина цены. Кузня может стоять и совсем без стен.`
     : WALL_DEFS[p].desc;
 
 interface Tip {
@@ -47,7 +48,6 @@ export function WallsTab({ s }: { s: GameState }) {
   const mode = getMode();
   const picked = mode?.type === 'wall' ? mode.kind : null;
   const cur = TABS.find((t) => t.id === tab)!;
-  const blocks = hallOf(s.walls).size;
 
   const tile = (p: Pick) => {
     const cost = p === 'remove' ? 0 : WALL_DEFS[p].cost;
@@ -125,7 +125,7 @@ export function WallsTab({ s }: { s: GameState }) {
             <span>{cur.soon}</span>
           </>
         ) : (
-          <span className="shop-hint-main">Стены ставятся по линиям огромных клеток 4×4. Огородите новую часть, затем снесите стену между.</span>
+          <span className="shop-hint-main">Стены ставятся по линиям огромных клеток 4×4. Они только для вида и проходов: оборудование можно ставить на весь участок.</span>
         )}
       </div>
 
@@ -145,7 +145,7 @@ export function WallsTab({ s }: { s: GameState }) {
             <h4>Стены</h4>
             <div className="shop-grid">{(['remove', ...WALL_KINDS] as Pick[]).map(tile)}</div>
             <p className="walls-size">
-              Кузня: {blocks} из {PLOT_W * PLOT_H} огромных клеток (участок {PLOT_W}×{PLOT_H}).
+              Участок {PLOT_W}×{PLOT_H} огромных клеток: оборудование можно ставить везде, стены — для вида и проходов.
             </p>
           </section>
         )}

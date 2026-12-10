@@ -25,7 +25,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
     bins.ts               resource storage window rules: BIN_KINDS (pallet/rack/crate), retype, room, restock (no debt)
     layout.ts             station footprints, stand spots, canPlace/build/move/remove, storage caps, giveChest (old saves)
-    walls.ts              «Строительство»: wall segments on block edges (edge keys), hallOf (blocks the walls close in), inside/passable/reachable, place/remove walls and their blockers, the pickup window against a wall (showcaseFits), giveWalls (old saves)
+    walls.ts              «Строительство»: wall segments on block edges (edge keys), hallOf (the whole plot), enclosedBlocks (walled part, for the look), inside/passable/reachable, place/remove walls and their blockers, the pickup window against a wall (showcaseFits), giveWalls (old saves)
     actions.ts            player actions: buy/sell/sellFromChest, enqueue/cancel/move/reassign jobs, unlock, upgrades, finishMinigame
     orders.ts             orders: accept/decline; planOrder queues a taken order's crafts (tagged orderId) and intermediates; deliverPiece, self-completion
     sim.ts                tick(): clock (stops at 19:00: endDay), wages, orders, runs each smith; startNextDay («Начать следующий день»)
