@@ -2,11 +2,12 @@
 // unlocking, upgrades, the end of the mini-game (orders are in orders.ts).
 
 import {
-  ITEMS, MAX_WORKERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
+  MAX_WORKERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
 } from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
 import { add, chestCount, count, invKey, isGood, log, parseKey, putInChest, stock } from './inventory';
+import { blueprintPrice } from './blueprints';
 import { advanceStep, missingInputs } from './jobs';
 import { storageCap } from './layout';
 import { makeWorker } from './newgame';
@@ -26,17 +27,17 @@ export function buy(s: GameState, item: ItemId, n: number) {
 }
 
 /** What the merchant pays for one piece. */
-export function sellPrice(key: string) {
+export function sellPrice(s: GameState, key: string) {
   const { item, quality } = parseKey(key);
   const mult = quality === undefined ? 1 : QUALITY_PRICE[quality];
-  return Math.max(1, Math.round(ITEMS[item].price * mult));
+  return Math.max(1, Math.round(blueprintPrice(s, item) * mult));
 }
 
 /** Sell from the stock: goods come out of whichever chest holds them. */
 export function sell(s: GameState, key: string, n = 1) {
   if ((stock(s)[key] ?? 0) < n) return false;
   add(s, key, -n);
-  earn(s, sellPrice(key) * n);
+  earn(s, sellPrice(s, key) * n);
   return true;
 }
 
@@ -45,7 +46,7 @@ export function sellFromChest(s: GameState, uid: number, key: string, n = 1) {
   const st = s.stations.find((x) => x.uid === uid && x.kind === 'chest');
   if (!st || (st.goods?.[key] ?? 0) < n) return false;
   putInChest(st, key, -n);
-  earn(s, sellPrice(key) * n);
+  earn(s, sellPrice(s, key) * n);
   return true;
 }
 

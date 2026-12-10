@@ -30,6 +30,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     jobs: [],
     orders: [],
     mastery: {},
+    blueprintLevel: {},
     crafted: [],
     log: ['Вы открыли кузню. Покупайте слитки у торговца и куйте из них.'],
     nextId: 2,

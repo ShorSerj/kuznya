@@ -18,7 +18,7 @@ export function StoreTab({ s }: { s: GameState }) {
           {quality !== undefined && <span className={`q q${quality}`}> {QUALITY_NAMES[quality]}</span>} ×{all[k]}
         </span>
         <button className="small" onClick={() => act((g) => sell(g, k))}>
-          Продать за {sellPrice(k)}
+          Продать за {sellPrice(s, k)}
         </button>
       </div>
     );

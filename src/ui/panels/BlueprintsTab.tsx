@@ -47,13 +47,13 @@ export function BlueprintsTab({ s }: { s: GameState }) {
             <button key={c.recipe.id} className={`bp-card ${c.known ? '' : 'locked'}`} onClick={() => setInfo(c.item)} aria-label={name}>
               <span className="bp-name">{name}</span>
               <span className="bp-price">
-                {ITEMS[c.item].price}
+                {c.price}
                 <PixelIcon icon={ICONS.coins} className="info-coin" />
               </span>
               {ITEM_ICONS[c.item] && <PixelIcon icon={ITEM_ICONS[c.item]!} className="bp-pic" />}
               {!c.known && <span className="bp-lock">изучить в «Развитии»</span>}
-              {c.known && c.toMaster > 0 && (
-                <span className="bp-up has-tip" data-tip={`Ещё не освоен: нужно изделий для мастерства — ${c.toMaster}`}>
+              {c.canUpgrade && (
+                <span className="bp-up has-tip" data-tip="Чертёж можно улучшить: хватает идей">
                   ↑
                 </span>
               )}

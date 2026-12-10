@@ -7,6 +7,7 @@ import {
 } from '../data';
 import { emit } from '../events';
 import { log } from './inventory';
+import { blueprintPrice } from './blueprints';
 import { stepWorker } from './jobs';
 import type { GameState, Rng } from './types';
 import { fillCandidates } from './hiring';
@@ -78,7 +79,7 @@ function updateOrders(s: GameState, rng: Rng) {
   const qty = lo + Math.floor(rng() * (hi - lo + 1));
   const minQuality: Quality = rng() < 0.3 ? 2 : 1;
   const urgent = rng() < URGENT_CHANCE;
-  const reward = Math.round(ITEMS[item].price * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
+  const reward = Math.round(blueprintPrice(s, item) * qty * (minQuality === 2 ? 2 : 1.5) * (urgent ? URGENT_BONUS : 1));
   const ideas = rng() < ORDER_IDEAS_CHANCE ? Math.max(1, Math.round(qty / ORDER_IDEAS_PER_QTY)) : 0;
   s.orders.push({ id: s.nextId++, item, qty, minQuality, reward, ideas, urgent, accepted: false, expiresAt: s.time + OFFER_TTL, delivered: 0 });
   log(s, `${urgent ? 'Срочный заказ' : 'Новый заказ'}: ${ITEMS[item].name} × ${qty}. Ждёт ответа.`);

@@ -19,3 +19,9 @@
 .bp-empty { padding: 10px; }
 .bp-foot { display: flex; justify-content: flex-end; }
 .bp-new { padding: 8px 18px; font-size: 14px; }
+
+/* «Информация о предмете»: improving the blueprint */
+.info-upgrade { flex: none; margin: 0 24px 12px; text-align: center; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.info-upgrade b { color: var(--text); }
+.info-upgrade b.info-next { color: #7fb0d6; }
+.info-upgrade-btn { margin-top: 8px; padding: 8px 28px; font-size: 16px; display: inline-flex; align-items: center; gap: 6px; }

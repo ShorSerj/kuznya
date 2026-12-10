@@ -4,7 +4,9 @@
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ITEMS, RECIPES, type ItemId } from '../game/data';
-import type { GameState } from '../game/state';
+import { BP_PRICE_MULT } from '../game/data';
+import { blueprintLevel, blueprintPrice, blueprintQualityName, blueprintUpgradeCost, upgradeBlueprint, type GameState } from '../game/state';
+import { act } from '../game/store';
 import { useEsc } from './escape';
 import { ARROW, ITEM_ICONS } from './orderArt';
 import { PixelIcon } from './PixelIcon';
@@ -112,12 +114,13 @@ export function ItemInfo({ s, item: first, onClose }: { s: GameState; item: Item
           <div className="info-card">
             <div className="info-card-name">{ITEMS[item].name}</div>
             <div className="info-card-price" title="Цена обычного качества">
-              {ITEMS[item].price}
+              {Math.round(blueprintPrice(s, item))}
               <PixelIcon icon={ICONS.coins} className="info-coin" />
             </div>
             {ITEM_ICONS[item] && <PixelIcon icon={ITEM_ICONS[item]!} className="info-card-icon" />}
           </div>
         </div>
+        {r && <Upgrade s={s} recipeId={r.id} item={item} />}
         <div className="item-info-foot">
           <span className="muted">{inputs.some(([it]) => recipeOf(it)) ? 'Нажмите на слиток: из чего он.' : ''}</span>
           <span>
@@ -134,6 +137,39 @@ export function ItemInfo({ s, item: first, onClose }: { s: GameState; item: Item
           </span>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Improving the blueprint: ideas buy the next quality name and a higher sale price. */
+function Upgrade({ s, recipeId, item }: { s: GameState; recipeId: string; item: ItemId }) {
+  const r = recipeOf(item)!;
+  const lvl = blueprintLevel(s, recipeId);
+  const cost = blueprintUpgradeCost(s, r);
+  const base = ITEMS[item].price;
+  if (cost === null && lvl === 0) return <div className="info-upgrade muted">Изучите чертёж в «Развитии», чтобы его улучшать.</div>;
+  if (cost === null)
+    return (
+      <div className="info-upgrade">
+        Чертёж улучшен до предела: <b>{blueprintQualityName(lvl)} качество</b>.
+      </div>
+    );
+  const missing = cost - s.knowledge;
+  return (
+    <div className="info-upgrade">
+      <div>
+        Улучшите этот чертёж с «<b>{blueprintQualityName(lvl)} качество</b>» до «<b className="info-next">{blueprintQualityName(lvl + 1)} качество</b>», чтобы
+        поднять цену продажи с <b>{Math.round(base * BP_PRICE_MULT[lvl])}</b> до <b>{Math.round(base * BP_PRICE_MULT[lvl + 1])}</b>.
+      </div>
+      <button
+        className="info-upgrade-btn has-tip"
+        data-tip={missing > 0 ? `Не хватает идей: ${missing}` : 'Улучшить чертёж'}
+        disabled={missing > 0}
+        onClick={() => act((g) => upgradeBlueprint(g, recipeId))}
+      >
+        {cost}
+        <PixelIcon icon={ICONS.idea} className="info-coin" />
+      </button>
     </div>
   );
 }

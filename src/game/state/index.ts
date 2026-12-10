@@ -18,6 +18,7 @@ export { hireBlocker, hireCandidate, refreshCandidates, noSeatForHire, NO_SEAT_T
 export { CHORES, CHORE_NAMES, CHORE_TEXT, XP_PER_UNIT, setChore, setChores, openHelpers, doesChore, isSmelting, loadOf } from './helpers';
 export * from './workday';
 export { newGame } from './newgame';
+export * from './blueprints';
 export * from './actions';
 export * from './orders';
 export { tick, startNextDay } from './sim';

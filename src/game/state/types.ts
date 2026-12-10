@@ -181,6 +181,8 @@ export interface GameState {
   workers: Worker[];
   jobs: Job[];
   orders: Order[];
+  /** Blueprint quality steps bought with ideas per recipe id (state/blueprints.ts). */
+  blueprintLevel: Record<string, number>;
   /** Good crafts per recipe, drives mastery. */
   mastery: Record<string, number>;
   /** Items crafted at least once (first craft gives knowledge). */

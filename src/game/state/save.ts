@@ -48,6 +48,7 @@ export function load(): GameState {
           o.delivered ??= 0;
           o.ideas ??= 0;
         }
+        s.blueprintLevel ??= {};
         // saves from before blueprints: the drafting work is known from the start
         if (!s.unlocked.includes('blueprint')) s.unlocked.unshift('blueprint');
         // the oil upgrade is gone (copper and bronze are not quenched): its price comes back
