@@ -247,6 +247,19 @@ export function playQuench() {
   noise(c, t, 0.9, bp, env(c, t, 0.4, 0.01, 0.85));
 }
 
+/** Grindstone: a short rasp of steel on stone. */
+export function playGrind() {
+  const c = ready();
+  if (!c) return;
+  const t = c.currentTime;
+  const bp = c.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.Q.value = 2;
+  bp.frequency.setValueAtTime(3500, t);
+  bp.frequency.linearRampToValueAtTime(5000, t + 0.5);
+  noise(c, t, 0.6, bp, env(c, t, 0.25, 0.05, 0.5));
+}
+
 // ---------- UI ----------
 
 export function playCoins() {
@@ -322,6 +335,7 @@ export function playEvent(e: GameEvent) {
     case 'jobDone':
       if (e.spoiled) playFail();
       else if (e.station === 'forge' || e.station === 'smelter') playSmelt();
+      else if (e.station === 'grindstone') playGrind();
       else playQuench();
       break;
     case 'quench':

@@ -44,7 +44,7 @@ src/scene3d/              the workshop scene (Three.js), the only view (the 2D P
   Scene3D.ts              createScene3D(): renderer, orbit camera, lights, frame loop (calls tick()); App.tsx mounts it, no WebGL -> a notice
   stations3d.ts           station models in step with the state: rebuild on stock change, labels, forge lights
   edit3d.ts               pointer: ray onto the floor -> tile; click smiths and chests, build/move ghost
-  models.ts               low-poly station models from primitives, shared materials
+  models.ts               low-poly station models from primitives (incl. grindstoneModel), shared materials
   storeModels.ts          3D ingot pallet, wood rack, big 3x3 ore crate (stock piece by piece), chest
   lightModels.ts          «Освещение» fixtures: candle on a block, torch, lantern on a post, oil lamp, candelabrum; LIGHT_LOOK (flame height, colour, power, flicker)
   restModels.ts           rest corner: benches, stool, armchair, bread basket, feast table; «скоро» pouf/sofa/banquet (soonModel); SEAT_Y/SEAT_Z

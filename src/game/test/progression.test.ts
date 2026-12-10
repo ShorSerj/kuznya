@@ -289,7 +289,7 @@ describe('mini-game', () => {
 
 describe('cooling and the cold-hammered edge', () => {
   /** A knife forged by hand to «Хорошее» (score 0.6), then left to the smith; rng picks the edge roll. */
-  function forgeKnife(withBarrel: boolean, roll = 0.5, seconds = 60) {
+  function forgeKnife(withBarrel: boolean, roll = 0.5, seconds = 60, withStone = false) {
     const s = newGame();
     s.unlocked.push('knife');
     s.inv.copper_ingot = 1;
@@ -297,6 +297,12 @@ describe('cooling and the cold-hammered edge', () => {
       s.coins = 500;
       const spot = [...Array(14 * 9).keys()].map((i) => ({ x: i % 14, y: Math.floor(i / 14) })).find((p) => canPlace(s, 'barrel', p.x, p.y));
       expect(build(s, 'barrel', spot!.x, spot!.y)).toBe(true);
+    }
+    if (withStone) {
+      s.coins = 500;
+      s.upgrades.push('whetstone');
+      const spot = [...Array(14 * 9).keys()].map((i) => ({ x: i % 14, y: Math.floor(i / 14) })).find((p) => canPlace(s, 'grindstone', p.x, p.y));
+      expect(build(s, 'grindstone', spot!.x, spot!.y)).toBe(true);
     }
     expect(enqueue(s, 'knife')).toBe(true);
     const smith = s.workers[0];
@@ -324,6 +330,20 @@ describe('cooling and the cold-hammered edge', () => {
     const s = forgeKnife(true, 0.05);
     expect(stock(s)['knife@1']).toBe(1);
     expect(s.log.some((l) => l.includes('трещину'))).toBe(true);
+  });
+
+  it('the grindstone waits for its upgrade, then sharpens the edge a grade', () => {
+    const s = newGame();
+    s.coins = 1000;
+    const spot = [...Array(14 * 9).keys()].map((i) => ({ x: i % 14, y: Math.floor(i / 14) })).find((p) => canPlace(s, 'grindstone', p.x, p.y))!;
+    expect(build(s, 'grindstone', spot.x, spot.y)).toBe(false);
+    s.unlocked.push('axe');
+    expect(buyUpgrade(s, 'whetstone')).toBe(true);
+    expect(build(s, 'grindstone', spot.x, spot.y)).toBe(true);
+    expect(RECIPE_BY_ID.knife.steps.some((st) => st.sharpen && st.optional)).toBe(true);
+    // without a stone the blade goes on dull: knife@3, with one: knife@4
+    expect(stock(forgeKnife(true))['knife@3']).toBe(1);
+    expect(stock(forgeKnife(true, 0.5, 60, true))['knife@4']).toBe(1);
   });
 
   it('the barrel is optional: the last one can be taken down', () => {

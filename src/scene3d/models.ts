@@ -236,6 +236,31 @@ export function barrelModel() {
   return g;
 }
 
+/** Grindstone: a stone wheel in an oak frame over a water trough, with a crank handle. */
+export function grindstoneModel() {
+  const g = new THREE.Group();
+  const wood = mat(PAL.wood);
+  const dark = mat(PAL.woodDark);
+  g.add(box(0.8, 0.12, 0.3, dark, 0, 0.18, 0), box(0.8, 0.04, 0.3, mat('#2f4a52', 0.15, 0), 0, 0.3, 0));
+  for (const x of [-0.34, 0.34]) {
+    g.add(box(0.08, 0.7, 0.08, wood, x, 0, 0.1), box(0.08, 0.7, 0.08, wood, x, 0, -0.1));
+    g.add(box(0.08, 0.08, 0.28, wood, x, 0.6, 0));
+  }
+  g.add(box(0.7, 0.05, 0.05, wood, 0, 0.1, 0.1), box(0.7, 0.05, 0.05, wood, 0, 0.1, -0.1));
+  const wheel = cyl(0.3, 0.3, 0.12, mat(PAL.stoneLight, 0.95), 14);
+  wheel.rotation.z = Math.PI / 2;
+  wheel.position.y = 0.55;
+  g.add(wheel);
+  const axle = cyl(0.025, 0.025, 0.86, IRON(), 6);
+  axle.rotation.z = Math.PI / 2;
+  axle.position.y = 0.55;
+  g.add(axle);
+  const arm = box(0.04, 0.3, 0.04, IRON(), 0.45, 0.55, 0);
+  arm.position.set(0.45, 0.55 + 0.1, 0);
+  g.add(arm, box(0.12, 0.05, 0.05, wood, 0.45, 0.82, 0));
+  return g;
+}
+
 const MAT_COLOR: Record<string, string> = {
   copper_ore: '#8a5a3c',
   coal: '#2b2522',

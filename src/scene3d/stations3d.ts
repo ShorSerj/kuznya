@@ -8,7 +8,7 @@ import { binStock, chestCount, count, footprint, parseKey, type GameState, type 
 import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
 import { chestModel, crateModel, palletModel, rackModel, showcaseModel } from './storeModels';
-import { anvilModel, barrelModel, box, draftingModel, forgeModel, mat, smelterModel, storageModel, workbenchModel } from './models';
+import { anvilModel, barrelModel, box, draftingModel, forgeModel, grindstoneModel, mat, smelterModel, storageModel, workbenchModel } from './models';
 import { stationCentre } from './smith3d';
 import { restModel } from './restModels';
 import { LIGHT_LOOK, lightModel } from './lightModels';
@@ -46,6 +46,8 @@ export function stationModel(s: GameState, st: Station): [string, () => { group:
       return ['drafting', () => ({ group: draftingModel() })];
     case 'barrel':
       return ['barrel', () => ({ group: barrelModel() })];
+    case 'grindstone':
+      return ['grindstone', () => ({ group: grindstoneModel() })];
     case 'storage': {
       const stock = {
         ore: count(s, 'copper_ore'),
