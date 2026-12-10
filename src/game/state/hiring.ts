@@ -48,6 +48,9 @@ export function rollCandidate(s: GameState, rng: Rng, role: Role = 'smith'): Can
   return helper || engineer ? { name, role, level, stats, traits, wage, price } : { name, level, stats, traits, wage, price };
 }
 
+/** Helpers and engineers can be hired once their tree node is learned; smiths always. */
+export const roleOpen = (s: GameState, role: Role) => role === 'smith' || s.upgrades.includes(role === 'helper' ? 'helpers' : 'engineers');
+
 /** The three slots of a role. */
 export function candidatesOf(s: GameState, role: Role = 'smith') {
   if (role === 'helper') return (s.helperCandidates ??= []);
@@ -57,7 +60,7 @@ export function candidatesOf(s: GameState, role: Role = 'smith') {
 
 /** Fill every empty slot (a new day); helpers ask only once «Помощники» is learned. */
 export function fillCandidates(s: GameState, rng: Rng) {
-  const roles: Role[] = s.upgrades.includes('helpers') ? ['smith', 'helper', 'engineer'] : ['smith', 'engineer'];
+  const roles = (['smith', 'helper', 'engineer'] as Role[]).filter((r) => roleOpen(s, r));
   for (const role of roles) {
     const list = candidatesOf(s, role);
     for (let i = 0; i < HIRE_SLOTS; i++) if (!list[i]) list[i] = rollCandidate(s, rng, role);
@@ -67,7 +70,7 @@ export function fillCandidates(s: GameState, rng: Rng) {
 /** «Обновить»: three new people for coins. */
 export function refreshCandidates(s: GameState, rng: Rng = Math.random, role: Role = 'smith') {
   if (s.coins < HIRE_REFRESH_COST) return false;
-  if (role === 'helper' && !s.upgrades.includes('helpers')) return false;
+  if (!roleOpen(s, role)) return false;
   s.coins -= HIRE_REFRESH_COST;
   const list = candidatesOf(s, role);
   list.length = 0;
@@ -89,7 +92,7 @@ export const fullText = (role: Role = 'smith') =>
 /** Why a candidate cannot be hired now, or null. */
 export function hireBlocker(s: GameState, slot: number, role: Role = 'smith') {
   const c = candidatesOf(s, role)[slot];
-  if (role === 'helper' && !s.upgrades.includes('helpers')) return 'Сначала изучите «Помощники» в «Дереве мастерства».';
+  if (!roleOpen(s, role)) return `Сначала изучите «${role === 'engineer' ? 'Инженеры' : 'Помощники'}» в «Дереве мастерства».`;
   if (!c) return 'Здесь никого нет.';
   if (roleFull(s, role)) return fullText(role);
   if (noSeatForHire(s)) return NO_SEAT_TEXT;

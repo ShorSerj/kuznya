@@ -3,7 +3,7 @@
 // (stationThumbs.ts); the rest are pixel icons drawn here or borrowed from goods.
 
 import type { ItemId, StationKind } from '../game/data';
-import { SHIRT_HELPER, SHIRT_PLAYER } from '../scene3d/palette';
+import { SHIRT_ENGINEER, SHIRT_HELPER, SHIRT_PLAYER } from '../scene3d/palette';
 import { BLAST, FURNACE, SHAFT, WATERWHEEL } from './furnaceIcons';
 import { MATERIAL_ICONS } from './materialIcons';
 import { ITEM_ICONS, PORTRAITS } from './orderArt';
@@ -135,6 +135,7 @@ const PICS: Record<string, Pic> = {
   floor2: { icon: STAIRS },
   rest: { station: 'bench' },
   helpers: { smith: SHIRT_HELPER },
+  engineers: { smith: SHIRT_ENGINEER },
   miner: { icon: PICK },
   lumber: { icon: MATERIAL_ICONS.wood },
   // the furnace line (game/treeFurnaces.ts)

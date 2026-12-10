@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_SECONDS } from '../data';
-import { candidatesOf, fireWorker, hireBlocker, hireCandidate, ideasPerDay, newGame as freshGame, fairWage, type GameState } from '../state';
+import { candidatesOf, fireWorker, learnNode, hireBlocker, hireCandidate, ideasPerDay, newGame as freshGame, fairWage, type GameState } from '../state';
 import { newGame, run } from './setup';
 
 describe('engineers', () => {
   function withEngineers(n = 1, coop = 2) {
     const s = newGame();
     s.coins = 1000;
+    expect(learnNode(s, 'engineers')).toBe(true);
     s.stations.push({ uid: 901, kind: 'bench', x: 0, y: 4, rot: 3 }, { uid: 902, kind: 'bench', x: 0, y: 6, rot: 3 });
     for (let i = 0; i < n; i++) {
       s.engineerCandidates[i] = { name: `Инж${i}`, role: 'engineer', level: 1, stats: { speed: 2, smithing: 0, carpentry: 0, research: 2, coop }, traits: [], wage: 4, price: 60 };
@@ -16,8 +17,11 @@ describe('engineers', () => {
   }
   const eng = (s: GameState) => s.workers.filter((w) => w.role === 'engineer');
 
-  it('ask for work from the start: own stats and traits, wage by the same formula', () => {
+  it('are hired only after «Инженеры» in the tree: own stats and traits, wage by the same formula', () => {
     const s = freshGame();
+    s.coins = 1000;
+    expect(hireBlocker(s, 0, 'engineer')).toMatch(/Инженеры/);
+    expect(learnNode(s, 'engineers')).toBe(true);
     const list = candidatesOf(s, 'engineer');
     expect(list.length).toBe(3);
     for (const c of list) {
