@@ -99,7 +99,9 @@ at the drafting table (a recipe with `output: null` and `ideas`), plus first cra
 «Кузня» in the centre (x 0, y 0 in `tree.ts` TREE grid steps) and four branches: left workers (hiring, helpers, rest), right
 crafts (forging, knife, axe, barrel, casting, whetstone), up metals and raw (smelting, bellows, iron, steel, oil, miners,
 lumberjacks), down workshop and trade (storages, chests, floors, orders, cashier, routes, drafting, scientists). It scrolls
-both ways, drags like a map and opens centred on «Кузня»; the goal banner floats over its top. Our own nodes (Ser asked to copy
+both ways, drags like a map and opens centred on «Кузня»; the goal banner sits above it. Zoom (Ser: like PoE's
+passive tree): the wheel zooms toward the cursor (native non-passive wheel listener), «−»/«+», «Всё дерево» fits it
+(`ZOOM_MIN`..`ZOOM_MAX`); a sizer div takes the scaled size, the canvas inside is CSS-scaled. Our own nodes (Ser asked to copy
 another game's tree; we keep our own). Node kinds: `base` (what the smithy has from the start:
 forge, barrel, forging, drafting, orders, storages, chests, smiths, rest; always learned, shown so the player can read what
 it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows),
