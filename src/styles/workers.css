@@ -98,7 +98,7 @@
 /* «Информация о работнике»: centred over the workers window, fixed size */
 .stage .window-worker {
   z-index: 15; left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, calc(-50% - 30px));
-  width: min(860px, calc(100% - 24px)); height: min(540px, calc(100% - 110px)); max-height: none;
+  width: min(860px, calc(100% - 24px)); height: min(620px, calc(100% - 110px)); max-height: none;
 }
 .window-worker .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; color: var(--text); }
 .wi { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 14px; }
@@ -123,7 +123,8 @@ input.wi-name { outline: 2px solid var(--ember); }
   background: linear-gradient(#7a2e18, #5a1e10); border-color: #b5652c;
 }
 .wi-fire.sure { background: linear-gradient(#a8381c, #7a2410); border-color: var(--ember); }
-.wi-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.wi-right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-gutter: stable; }
+.wi-right > * { flex-shrink: 0; }
 .wi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .wi-level { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 700; }
 .wi-xp { position: relative; width: 260px; height: 16px; margin-top: 4px; background: #1a1511; border: 1px solid #4a3d30; }
@@ -134,8 +135,8 @@ input.wi-name { outline: 2px solid var(--ember); }
   background: #1a1511; border: 1px solid #4a3d30;
 }
 .wi-wage small { font-size: 12px; color: var(--muted); }
-.wi-stats { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
-.wi-stat { display: flex; align-items: center; gap: 14px; min-height: 30px; flex-wrap: wrap; }
+.wi-stats { display: flex; flex-direction: column; gap: 2px; padding: 2px 0; }
+.wi-stat { display: flex; align-items: center; gap: 14px; min-height: 28px; flex-wrap: wrap; }
 .wi-stat-head { flex: none; width: 92px; display: flex; align-items: center; gap: 6px; }
 .wi-stat-icon { width: 22px; height: 22px; filter: invert(0.85) sepia(0.3); }
 .wi-stat .pips i { width: 6px; height: 10px; background: rgba(232, 220, 200, 0.15); }
@@ -152,7 +153,7 @@ input.wi-name { outline: 2px solid var(--ember); }
 .wi-tip b { color: var(--text); }
 .wi-val:hover .wi-tip { display: block; }
 .wi-now { font-size: 13px; color: var(--muted); }
-.wi-traits { flex: 1; min-height: 0; overflow-y: auto; }
+.wi-traits { flex: none; }
 .wi-traits h4 { margin: 0 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; }
 .wi-traits p { margin: 0; }
 .wi-job { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #4a3d30; background: rgba(14, 11, 9, 0.5); }
