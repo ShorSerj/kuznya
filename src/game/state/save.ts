@@ -89,6 +89,8 @@ export function load(): GameState {
         // saves from before the forest
         s.lumberCandidates ??= [];
         s.forest ??= { cart: 0, felled: {}, taken: [] };
+        s.forest.logs ??= 0;
+        s.forest.billets ??= 0;
         // engineers hired before «Инженеры» became a tree node keep working
         if (s.workers.some((w) => w.role === 'engineer') && !s.upgrades.includes('engineers')) s.upgrades.push('engineers');
         // pieces a smith left on a station for a helper (PR #62) go to the chests: now smiths carry them there

@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
+  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, tasksOf, setLumberTask, type LumberTask, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
 import { shirtFor } from '../scene3d/palette';
@@ -19,6 +19,13 @@ import { Dropdown } from './Dropdown';
 import { TaskTypeWindow } from './TaskTypeWindow';
 import { MOOD_ICONS, MOOD_TEXT, PICK_ICONS, SPECIALTIES, WORK_ICONS } from './workerIcons';
 import { NO_DRAFT, StatRow, type Draft } from './WorkerStatRow';
+
+/** The parts of a woodcutter's work, as in Ser's sample; with a mate each can do his own part, the logs and billets wait between them. */
+const LUMBER_TASKS: [LumberTask, string, string][] = [
+  ['fell', 'Рубить деревья', 'Валит деревья: брёвна лежат у козел, пока их не распилят'],
+  ['saw', 'Пилить брёвна', 'Пилит брёвна на козлах: чурки ждут у колоды'],
+  ['split', 'Рубить древесину', 'Колет чурки на дрова и грузит их в телегу'],
+];
 
 /** «Удовлетворённость»: face and word; the tip says why and what to do about it. */
 function Mood({ s, w }: { s: GameState; w: Worker }) {
@@ -49,7 +56,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   const left = (w.points ?? 0) - planned;
   const plan: Worker = {
     ...w,
-    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop, chop: (w.stats.chop ?? 0) + draft.chop },
+    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag, research: (w.stats.research ?? 0) + draft.research, coop: (w.stats.coop ?? 0) + draft.coop, chop: (w.stats.chop ?? 0) + draft.chop, saw: (w.stats.saw ?? 0) + draft.saw, stamina: (w.stats.stamina ?? 0) + draft.stamina },
   };
   const confirm = () => {
     act((g) => STAT_ROWS.forEach((st) => Array.from({ length: draft[st] }).forEach(() => spendStatPoint(g, w.id, st))));
@@ -194,10 +201,25 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
           </div>
 
           {role === 'lumberjack' ? (
-            <div className="wi-job">
+            <div className="wi-job wi-lumber">
               <div className="wi-job-what">
                 <PixelIcon icon={spec.icon} className="wi-job-icon" />
-                <div className="wi-job-text">Валит деревья, пилит их на козлах, колет дрова и возит в телеге: на рассвете их забирают в кузню. Живёт в лесу, скамья не нужна.</div>
+                <div className="wi-job-text">
+                  <div>
+                    Место работы: <b>Лес</b>
+                  </div>
+                  <button disabled className="has-tip" data-tip="Скоро: другие леса">
+                    Изменить
+                  </button>
+                </div>
+              </div>
+              <div className="wi-tasks">
+                {LUMBER_TASKS.map(([id, label, tip]) => (
+                  <label key={id} className="has-tip" data-tip={tip}>
+                    <input type="checkbox" checked={tasksOf(w).includes(id)} onChange={(e) => act((g) => setLumberTask(g, w.id, id, e.target.checked))} />
+                    {label}
+                  </label>
+                ))}
               </div>
             </div>
           ) : role === 'engineer' ? (

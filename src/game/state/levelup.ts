@@ -22,8 +22,8 @@ export const LEVEL_UP_TEXT: Record<LevelUpPlan, string> = {
 const STAT_ORDER: StatId[] = ['smithing', 'carpentry', 'speed'];
 /** A helper's: the bag first, then his legs. */
 const HELPER_ORDER: StatId[] = ['bag', 'speed'];
-/** A woodcutter's: the axe first, then his legs. */
-const LUMBER_ORDER: StatId[] = ['chop', 'speed'];
+/** A woodcutter's: the axe, the saw, stamina, then his legs. */
+const LUMBER_ORDER: StatId[] = ['chop', 'saw', 'stamina', 'speed'];
 /** An engineer's: research first, then cooperation, then his legs. */
 const ENGINEER_ORDER: StatId[] = ['research', 'coop', 'speed'];
 

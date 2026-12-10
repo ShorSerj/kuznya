@@ -44,7 +44,7 @@ export function newGame(rng: Rng = Math.random, mode: 'test' | 'normal' = 'norma
     helperCandidates: [],
     engineerCandidates: [],
     lumberCandidates: [],
-    forest: { cart: 0, felled: {}, taken: [] },
+    forest: { cart: 0, felled: {}, taken: [], logs: 0, billets: 0 },
     goal: { i: 0, n: 0 },
   };
   fillCandidates(s, rng);

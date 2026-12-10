@@ -665,7 +665,23 @@ export const MAX_LUMBERJACKS = 2;
 /** A woodcutter's wage at the baseline (stats 2, level 1). */
 export const LUMBERJACK_WAGE = 4;
 /** The forest (state/forest.ts): seconds at the baseline pace for each part of the work, firewood a tree gives, the cart's size. */
-export const FOREST = { fell: 14, saw: 9, split: 9, yield: 3, cart: 40, regrowDays: 2, xpPerTree: 4 };
+export const FOREST = {
+  /** Axe blows to fell a tree and to split a log into firewood (fewer with «Рубка»), seconds a blow. */
+  hitsTree: 12,
+  hitsLog: 8,
+  hit: 1.2,
+  /** Seconds to saw a log at «Распил» 2; each point above saves a second. */
+  saw: 10,
+  yield: 3,
+  cart: 40,
+  regrowDays: 2,
+  xpPerTree: 4,
+  /** Seconds of work that cost one point of stamina, and seconds of sleep that give one back. */
+  tire: 6,
+  sleep: 1.5,
+  /** Felled logs and billets waiting for the next stage stop the felling when they pile up this high. */
+  buffer: 8,
+};
 /** Each point of «Сотрудничество» adds this share to the ideas when there are other engineers. */
 export const COOP_PER_POINT = 0.1;
 /** Forging mini-games. false (Ser, for now): every forging step is automatic and the «Вручную» button is hidden; the mini-game code stays. */

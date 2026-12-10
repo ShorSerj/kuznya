@@ -13,7 +13,9 @@ export type TraitId =
   | 'careless'
   | 'quickLearner'
   | 'slowLearner'
-  | 'draftsman';
+  | 'draftsman'
+  | 'axeman'
+  | 'frail';
 
 export interface TraitDef {
   id: TraitId;
@@ -34,9 +36,13 @@ export const TRAITS: Record<TraitId, TraitDef> = {
   quickLearner: { id: 'quickLearner', text: 'Набирает опыт на 25% быстрее', good: true, not: 'slowLearner' },
   slowLearner: { id: 'slowLearner', text: 'Набирает опыт на 25% медленнее', good: false, not: 'quickLearner' },
   draftsman: { id: 'draftsman', text: 'Чертит на 25% быстрее', good: true },
+  axeman: { id: 'axeman', text: 'Рубит древесину, делая на 2 удара меньше', good: true },
+  frail: { id: 'frail', text: 'Выносливость ниже на 10', good: false },
 };
 
-export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
+/** The woodcutters' own traits: they mean nothing at the forge. */
+export const LUMBER_ONLY: TraitId[] = ['axeman', 'frail'];
+export const TRAIT_IDS = (Object.keys(TRAITS) as TraitId[]).filter((t) => !LUMBER_ONLY.includes(t));
 /** Traits that mean something for a helper: he neither forges nor draws. */
 export const HELPER_TRAITS: TraitId[] = ['thrifty', 'greedy', 'swift', 'slow', 'quickLearner', 'slowLearner'];
 
@@ -72,11 +78,16 @@ export function draftFactor(w: Worker) {
   return has(w, 'draftsman') ? 0.75 : 1;
 }
 
+/** Axe blows fewer (a trait). */
+export const hitsBonus = (w: Worker) => (has(w, 'axeman') ? 2 : 0);
+/** Stamina points fewer or more (a trait). */
+export const staminaBonus = (w: Worker) => (has(w, 'frail') ? -10 : 0);
+
 /** Share of people born with two strengths and no weakness. */
 export const DOUBLE_STRENGTH_CHANCE = 0.1;
 
 export function traitPool(role: Role = 'smith'): TraitId[] {
-  return role === 'helper' || role === 'lumberjack' ? HELPER_TRAITS : role === 'engineer' ? ENGINEER_TRAITS : TRAIT_IDS;
+  return role === 'lumberjack' ? [...HELPER_TRAITS, ...LUMBER_ONLY] : role === 'helper' ? HELPER_TRAITS : role === 'engineer' ? ENGINEER_TRAITS : TRAIT_IDS;
 }
 
 /** Two traits (never a trait and its opposite): usually a strength and a weakness, rarely two strengths.

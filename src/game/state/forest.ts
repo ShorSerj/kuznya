@@ -10,22 +10,38 @@ import { add, count, log } from './inventory';
 import { gainXp } from './jobs';
 import { storageCap } from './layout';
 import { moodFactor } from './mood';
-import type { GameState, Lumber, Worker } from './types';
+import { hitsBonus, staminaBonus } from './traits';
+import type { GameState, Lumber, LumberTask, Worker } from './types';
 import { lumberjacks, statOf, walkFactor } from './workers';
 
-/** Time multiplier of his chopping: −8% a point of «Рубка» above the baseline, his mood counts too. */
-export function chopFactor(w: Worker) {
-  return (1 - (statOf(w, 'chop') - STAT_BASE) * 0.08) * moodFactor(w);
+/** Axe blows he needs for a tree and for a log of firewood: fewer with «Рубка» (the info card shows them). */
+export function hitsFor(w: Worker, base: number) {
+  return Math.max(2, base - (statOf(w, 'chop') - STAT_BASE) * 2 - hitsBonus(w));
 }
+export const treeHits = (w: Worker) => hitsFor(w, FOREST.hitsTree);
+export const logHits = (w: Worker) => hitsFor(w, FOREST.hitsLog);
+/** Seconds he saws a log: a second less for each point of «Распил» above the baseline. */
+export const sawSeconds = (w: Worker) => Math.max(2, FOREST.saw - (statOf(w, 'saw') - STAT_BASE));
+/** His stamina («оз» on the card): 10 a point, 50 to start with. */
+export const maxEnergy = (w: Worker) => Math.max(10, 50 + 20 * statOf(w, 'stamina') + staminaBonus(w));
+
+/** Seconds of each part, his mood counts too. */
+const mood = (w: Worker) => moodFactor(w);
+export const fellSeconds = (w: Worker) => treeHits(w) * FOREST.hit * mood(w);
+export const splitSeconds = (w: Worker) => logHits(w) * FOREST.hit * mood(w);
+const sawTime = (w: Worker) => sawSeconds(w) * mood(w);
 
 /** Seconds a full round takes him with nothing in the way, for the info card and the tests. */
 export function roundSeconds(w: Worker) {
-  return (FOREST.fell + FOREST.saw + FOREST.split) * chopFactor(w);
+  return fellSeconds(w) + sawTime(w) + splitSeconds(w);
 }
 
-/** Firewood a woodcutter brings in a working day of `seconds` (walking counted as 14 s a round; his info card shows it). */
+/** Firewood a woodcutter brings in a working day of `seconds` (walking counted as 14 s a round, sleep as the stamina allows; his info card shows it). */
 export function woodPerDay(w: Worker, seconds: number) {
-  return Math.floor(seconds / (roundSeconds(w) + 14)) * FOREST.yield;
+  const work = roundSeconds(w) + 14;
+  // work seconds per sleep second: stamina lasts maxEnergy*tire, sleeping it back takes maxEnergy*sleep
+  const awake = (FOREST.tire / (FOREST.tire + FOREST.sleep));
+  return Math.floor((seconds * awake) / work) * FOREST.yield;
 }
 
 export const dayOf = (s: GameState) => Math.floor(s.time / DAY_SECONDS);
@@ -80,14 +96,47 @@ export function dropLumber(s: GameState, w: Worker) {
   if (w.lj) release(s, w.lj);
 }
 
+export const ALL_TASKS: LumberTask[] = ['fell', 'saw', 'split'];
+export const tasksOf = (w: Worker) => lumberOf(w).tasks ?? ALL_TASKS;
+
+/** «Рубить деревья» / «Пилить брёвна» / «Рубить древесину»: switch one part of his work on or off. */
+export function setLumberTask(s: GameState, id: number, task: LumberTask, on: boolean) {
+  const w = s.workers.find((x) => x.id === id);
+  if (!w || w.role !== 'lumberjack' || !ALL_TASKS.includes(task)) return false;
+  const now = new Set(tasksOf(w));
+  if (on) now.add(task);
+  else now.delete(task);
+  lumberOf(w).tasks = ALL_TASKS.filter((x) => now.has(x));
+  return true;
+}
+
+/** The next part of work he can start, or null when there is none for him now (nothing to do, cart full, tired). */
+function nextWork(s: GameState, w: Worker, l: Lumber): 'split' | 'saw' | 'fell' | null {
+  const tasks = tasksOf(w);
+  const f = s.forest;
+  // downstream first: firewood to the cart, then the saw, then a new tree
+  if (tasks.includes('split') && (f.billets ?? 0) > 0 && f.cart < FOREST.cart) return 'split';
+  if (tasks.includes('saw') && (f.logs ?? 0) > 0) return 'saw';
+  const stacked = (f.logs ?? 0) + (f.billets ?? 0) + s.workers.filter((x) => x.role === 'lumberjack' && x.lj?.carry).length;
+  // a felled tree is firewood in the end: do not fell for a full cart, or when the piles are high
+  const room = f.cart + stacked * FOREST.yield < FOREST.cart;
+  if (tasks.includes('fell') && room && stacked < FOREST.buffer && nearestTree(s, l) !== null) return 'fell';
+  return null;
+}
+
 /** One tick of a woodcutter (called from jobs.ts stepWorker). */
 export function stepLumberjack(s: GameState, w: Worker, dt: number) {
   const l = lumberOf(w);
   l.slot = Math.max(0, lumberjacks(s.workers).indexOf(w)) % 2;
-  const cf = chopFactor(w);
+  l.energy ??= maxEnergy(w);
+  const f = s.forest;
+  f.logs ??= 0;
+  f.billets ??= 0;
+  const tasks = tasksOf(w);
   const stay = () => {
     w.state = 'working';
     l.t += dt;
+    l.energy = Math.max(0, l.energy! - dt / FOREST.tire);
   };
   // 19:00 before he felled the tree: leave it standing
   if (s.dayOver && (l.phase === 'toTree' || l.phase === 'fell')) {
@@ -96,18 +145,21 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
   }
   switch (l.phase) {
     case null: {
-      if (s.dayOver || s.forest.cart >= FOREST.cart) {
+      const work = s.dayOver || l.energy <= 0 ? null : nextWork(s, w, l);
+      if (work === null) {
         l.phase = 'toBed';
-        return;
+      } else if (work === 'split') {
+        f.billets!--;
+        Object.assign(l, { phase: 'toBlock', t: 0, carry: 'billets' });
+      } else if (work === 'saw') {
+        f.logs!--;
+        Object.assign(l, { phase: 'toSaw', t: 0, carry: 'log' });
+      } else {
+        const t = nearestTree(s, l)!;
+        l.tree = t;
+        f.taken.push(t);
+        l.phase = 'toTree';
       }
-      const t = nearestTree(s, l);
-      if (t === null) {
-        l.phase = 'toBed';
-        return;
-      }
-      l.tree = t;
-      s.forest.taken.push(t);
-      l.phase = 'toTree';
       return;
     }
     case 'toTree': {
@@ -117,10 +169,15 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'fell': {
       stay();
-      if (l.t < FOREST.fell * cf) return;
-      s.forest.felled[l.tree!] = dayOf(s);
+      if (l.t < fellSeconds(w)) return;
+      f.felled[l.tree!] = dayOf(s);
       release(s, l);
-      Object.assign(l, { phase: 'toSaw', t: 0, carry: 'log' });
+      // he drags the log to the sawhorse himself, or leaves it lying for whoever saws
+      if (tasks.includes('saw')) Object.assign(l, { phase: 'toSaw', t: 0, carry: 'log' });
+      else {
+        f.logs!++;
+        Object.assign(l, { phase: null, t: 0, carry: null });
+      }
       return;
     }
     case 'toSaw': {
@@ -130,8 +187,12 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'saw': {
       stay();
-      if (l.t < FOREST.saw * cf) return;
-      Object.assign(l, { phase: 'toBlock', t: 0, carry: 'billets' });
+      if (l.t < sawTime(w)) return;
+      if (tasks.includes('split')) Object.assign(l, { phase: 'toBlock', t: 0, carry: 'billets' });
+      else {
+        f.billets!++;
+        Object.assign(l, { phase: null, t: 0, carry: null });
+      }
       return;
     }
     case 'toBlock': {
@@ -141,14 +202,14 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
     }
     case 'split': {
       stay();
-      if (l.t < FOREST.split * cf) return;
+      if (l.t < splitSeconds(w)) return;
       Object.assign(l, { phase: 'toCart', t: 0, carry: 'firewood' });
       return;
     }
     case 'toCart': {
       w.state = 'walking';
       if (!walk(w, standAt('cart', l.slot), dt)) return;
-      s.forest.cart += FOREST.yield;
+      f.cart += FOREST.yield;
       l.carry = null;
       l.phase = null;
       gainXp(s, w, FOREST.xpPerTree);
@@ -161,8 +222,10 @@ export function stepLumberjack(s: GameState, w: Worker, dt: number) {
         return;
       }
       w.state = 'resting';
-      // wakes when a new day starts, or when there is room in the cart again
-      if (!s.dayOver && s.forest.cart < FOREST.cart && nearestTree(s, l) !== null) l.phase = null;
+      // sleeping gives stamina back; he gets up rested (or when the day is over he sleeps on) and when there is work
+      const max = maxEnergy(w);
+      if (l.energy < max) l.energy = Math.min(max, l.energy + dt / FOREST.sleep);
+      if (!s.dayOver && l.energy >= max && nextWork(s, w, l) !== null) l.phase = null;
       return;
     }
   }
@@ -194,6 +257,10 @@ const PHASE_TEXT: Record<string, string> = {
 export function lumberActivity(s: GameState, w: Worker) {
   const l = lumberOf(w);
   if (l.phase && PHASE_TEXT[l.phase]) return PHASE_TEXT[l.phase];
-  if (w.state === 'resting') return s.dayOver ? 'спит на лежанке' : s.forest.cart >= FOREST.cart ? 'отдыхает: телега полна' : 'отдыхает: деревья кончились';
+  if (w.state === 'resting') {
+    if (s.dayOver) return 'спит на лежанке';
+    if ((l.energy ?? 0) < maxEnergy(w)) return 'спит: набирается сил';
+    return s.forest.cart >= FOREST.cart ? 'отдыхает: телега полна' : 'отдыхает: для него нет работы';
+  }
   return l.phase === 'toBed' ? 'идёт отдыхать' : 'ищет дерево';
 }
