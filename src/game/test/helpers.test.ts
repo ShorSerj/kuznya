@@ -20,6 +20,22 @@ describe('helpers', () => {
     return { s, h, smith: s.workers[0] };
   }
 
+  it('a helper on «Плавка слитков» smelts by himself until the ore or the room runs out', () => {
+    const { s, h } = withHelper();
+    s.inv.copper_ore = 8;
+    s.inv.coal = 10;
+    expect(s.jobs).toHaveLength(0);
+    run(s, 200);
+    expect(s.inv.copper_ingot).toBe(4); // 8 ore, 2 per ingot
+    expect(count(s, 'copper_ore')).toBe(0);
+    expect(h.jobId).toBeNull();
+    // with that chore off he queues nothing
+    s.inv.copper_ore = 4;
+    setChore(s, h.id, 'smelt', false);
+    run(s, 60);
+    expect(s.inv.copper_ore).toBe(4);
+  });
+
   it('are hired only after «Помощники»: own stats, own traits, counted apart from the smiths', () => {
     const s = newGame();
     s.coins = 1000;
@@ -219,4 +235,5 @@ describe('helpers playtest switch', () => {
     openHelpers(s, rng);
     expect(s.upgrades.filter((u) => u === 'helpers').length).toBe(1);
   });
+
 });

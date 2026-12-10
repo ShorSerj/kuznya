@@ -16,7 +16,7 @@ import { deliverPiece, planOrder } from './orders';
 import { goalPiece } from './tree';
 import { byPreference, takesJob } from './work';
 import { jobStarted, putJobBack, rest } from './workday';
-import { anyHelperDoes, callPorter, doesChore, helperTrip, isSmelting } from './helpers';
+import { anyHelperDoes, autoSmelt, callPorter, doesChore, helperTrip, isSmelting } from './helpers';
 import { hasWindow, leaveAtWindow, orderTakes, showcases, smithCarry, viaShowcase } from './showcase';
 import { coopBonus, isEngineer, isHelper, isLumberjack, isMiner, isSmith } from './workers';
 import { stepLumberjack } from './forest';
@@ -39,6 +39,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   if (!job && isHelper(w) && helperTrip(s, w, dt)) return;
   // without helpers, a free smith carries what the orders wait for from the chests to the pickup window
   if (!job && isSmith(w) && smithCarry(s, w, dt)) return;
+  if (!job && isHelper(w)) autoSmelt(s, w);
   if (!job) {
     // own queue first, then the shared one: only the kind of work he takes, in the order he prefers
     // a job whose materials are not in the store yet is skipped for now

@@ -10,7 +10,7 @@
 // (units a trip). Ser's sample also has «Переноска слитков между хранилищами»: here every material's
 // stock is pooled over its storages, so there is nothing to carry between them.
 
-import { MATERIALS, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
+import { MATERIALS, RECIPES, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
 import { besideSpot, standsOnCell, tileTaken, walkTo } from '../movement';
 import { add, count, parseKey, takeAny } from './inventory';
 import { carryToShowcase, chestToEmpty } from './showcase';
@@ -18,6 +18,7 @@ import { gainXp, missingInputs, nearest, storesFor } from './jobs';
 import { standSpot } from './layout';
 import type { Chore, GameState, Job, Rng, Worker } from './types';
 import { fillCandidates } from './hiring';
+import { enqueue } from './actions';
 import { bagSize, isHelper } from './workers';
 
 export const CHORES: Chore[] = ['items', 'restock', 'smelt'];
@@ -222,4 +223,22 @@ export function tripActivity(s: GameState, w: Worker, list: string): string | nu
     return units(w.load) ? `несёт ${list}${to}` : `идёт на склад за материалами${to}`;
   }
   return units(w.load) ? `несёт к окну выдачи: ${list}` : 'идёт к сундуку за изделиями для заказа';
+}
+
+const RAW: ItemId[] = ['copper_ore', 'tin', 'coal'];
+
+/**
+ * «Плавка слитков» is supply, not an order: a helper with this chore and nothing to do puts the next melt
+ * in the queue himself, for as long as there is ore (and coal) and room for the ingots (Ser).
+ * Only ingots made from raw ore and coal: alloys eat other ingots and wait for the player's queue.
+ * The ingot the smithy has least of goes first.
+ */
+export function autoSmelt(s: GameState, w: Worker) {
+  if (s.dayOver || !doesChore(w, 'smelt')) return;
+  // a melt already waits in the queue for him (or someone else is on it): nothing to add
+  if (s.jobs.some((j) => j.workerId === null && isSmelting(RECIPE_BY_ID[j.recipeId]))) return;
+  const raw = RECIPES.filter(
+    (r) => isSmelting(r) && s.unlocked.includes(r.id) && Object.keys(r.inputs).every((it) => RAW.includes(it as ItemId)),
+  ).sort((a, b) => count(s, a.output!) - count(s, b.output!));
+  for (const r of raw) if (enqueue(s, r.id)) return;
 }
