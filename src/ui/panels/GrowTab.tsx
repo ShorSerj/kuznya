@@ -1,8 +1,10 @@
-// «Дерево мастерства»: the skills of the smithy as a graph that scrolls sideways.
+// «Дерево мастерства»: the skills of the smithy as a radial graph: «Кузня» in the
+// centre, four branches (left workers, right crafts, up metals, down workshop and trade).
+// It scrolls both ways and can be dragged like a map; it opens centred on «Кузня».
 // Learned nodes and the lines between them are green; a node's hover shows
 // «НАЗВАНИЕ – описание», a click opens its card (what it gives, a picture, «Изучить»).
 
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NODE_BY_ID, TREE, goalAt, type TreeNode } from '../../game/tree';
 import {
@@ -23,13 +25,18 @@ import { ProcessButton } from '../ProcessCard';
 import { ICONS as RES_ICONS } from '../ResourceBar';
 import { nodeArt, nodeShot, type Art } from '../treeArt';
 
-const COL_W = 210;
-const ROW_H = 78;
+const GAP_X = 124;
+const GAP_Y = 100;
 const NODE = 56;
-const PAD = 28;
+const PAD = 40;
+const MIN_X = Math.min(...TREE.map((n) => n.x));
+const MIN_Y = Math.min(...TREE.map((n) => n.y));
+const WIDTH = PAD * 2 + (Math.max(...TREE.map((n) => n.x)) - MIN_X) * GAP_X + NODE;
+const HEIGHT = PAD * 2 + (Math.max(...TREE.map((n) => n.y)) - MIN_Y) * GAP_Y + NODE;
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
-const pos = (n: TreeNode) => ({ x: PAD + n.col * COL_W, y: PAD / 2 + n.row * ROW_H });
+/** Top-left corner of a node on the canvas. */
+const pos = (n: TreeNode) => ({ x: PAD + (n.x - MIN_X) * GAP_X, y: PAD + (n.y - MIN_Y) * GAP_Y });
 
 function ArtView({ art, className }: { art: Art; className: string }) {
   return 'img' in art ? <img className={className} src={art.img} alt="" draggable={false} /> : <PixelIcon icon={art.icon} className={className} />;
@@ -57,12 +64,19 @@ export function GrowTab({ s }: { s: GameState }) {
   const [tip, setTip] = useState<{ id: string; r: DOMRect } | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
 
-  const cols = Math.max(...TREE.map((n) => n.col)) + 1;
-  const rows = Math.max(...TREE.map((n) => n.row)) + 1;
-  const width = PAD * 2 + (cols - 1) * COL_W + NODE;
-  const height = PAD + (rows - 1) * ROW_H + NODE;
+  const width = WIDTH;
+  const height = HEIGHT;
+
+  // open with «Кузня» in the middle of the view
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const c = pos(NODE_BY_ID.smithy);
+    el.scrollLeft = c.x + NODE / 2 - el.clientWidth / 2;
+    el.scrollTop = c.y + NODE / 2 - el.clientHeight / 2;
+  }, []);
 
   const goal = goalAt(s.goal.i);
   const [before, bold, after] = goalText(s.goal.i);
@@ -74,12 +88,18 @@ export function GrowTab({ s }: { s: GameState }) {
       const p = NODE_BY_ID[pid];
       const a = pos(p);
       const b = pos(n);
-      const x1 = a.x + NODE;
+      // centre to centre (the nodes hide the ends), bending along the way the branch runs
+      const x1 = a.x + NODE / 2;
       const y1 = a.y + NODE / 2;
-      const x2 = b.x;
+      const x2 = b.x + NODE / 2;
       const y2 = b.y + NODE / 2;
       const mx = (x1 + x2) / 2;
-      return { key: `${pid}-${n.id}`, d: `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`, on: isLearned(s, p) && isLearned(s, n) };
+      const my = (y1 + y2) / 2;
+      const d =
+        Math.abs(x2 - x1) >= Math.abs(y2 - y1)
+          ? `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`
+          : `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`;
+      return { key: `${pid}-${n.id}`, d, on: isLearned(s, p) && isLearned(s, n) };
     }),
   ).sort((e1, e2) => Number(e1.on) - Number(e2.on));
 
@@ -101,18 +121,19 @@ export function GrowTab({ s }: { s: GameState }) {
       <div
         className="tree-scroll"
         ref={scroll}
-        // the wheel scrolls sideways, and the graph can be dragged like a map
-        onWheel={(e) => {
-          if (scroll.current && Math.abs(e.deltaY) > Math.abs(e.deltaX)) scroll.current.scrollLeft += e.deltaY;
-        }}
+        // the graph can be dragged like a map
         onPointerDown={(e) => {
-          drag.current = { x: e.clientX, left: scroll.current!.scrollLeft, moved: false };
+          const el = scroll.current!;
+          drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
         }}
         onPointerMove={(e) => {
           const d = drag.current;
-          if (!d || !scroll.current) return;
-          if (Math.abs(e.clientX - d.x) > 4) d.moved = true;
-          if (d.moved) scroll.current.scrollLeft = d.left - (e.clientX - d.x);
+          const el = scroll.current;
+          if (!d || !el) return;
+          if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) d.moved = true;
+          if (!d.moved) return;
+          el.scrollLeft = d.left - (e.clientX - d.x);
+          el.scrollTop = d.top - (e.clientY - d.y);
         }}
         onPointerUp={() => setTimeout(() => (drag.current = null))}
         onPointerLeave={() => (drag.current = null)}

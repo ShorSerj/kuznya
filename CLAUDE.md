@@ -18,7 +18,7 @@ Read this map first and open only the files the task needs. Do not read `package
 ```
 src/main.tsx              entry: mounts React, wires game events to sound
 src/game/                 game rules, pure TS, no rendering (tests drive it directly)
-  tree.ts                 «Дерево мастерства» data: TREE nodes (kind base/recipe/upgrade/soon, col/row, tier, after), goals (goalAt)
+  tree.ts                 «Дерево мастерства» data: TREE nodes (kind base/recipe/upgrade/soon, x/y from the centre, tier, after), goals (goalAt)
   process.ts              real-life process of each product («Техпроцесс» card), with notes where the game simplifies
   data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
   state/                  the game state and every rule that changes it; import from '../game/state'
@@ -95,11 +95,15 @@ src/styles.css            all CSS
 Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
 at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts, orders and milestones.
 
-«Дерево мастерства» (dock «Развитие», `panels/GrowTab.tsx`, Ser's sample): a sideways-scrolling graph (wheel or drag) of
-square nodes joined by curves, laid out by `tree.ts` TREE col/row. Node kinds: `base` (what the smithy has from the start:
+«Дерево мастерства» (dock «Развитие», `panels/GrowTab.tsx`, Ser's sample): a radial graph of square nodes joined by curves,
+«Кузня» in the centre (x 0, y 0 in `tree.ts` TREE grid steps) and four branches: left workers (hiring, helpers, rest), right
+crafts (forging, knife, axe, barrel, casting, whetstone), up metals and raw (smelting, bellows, iron, steel, oil, miners,
+lumberjacks), down workshop and trade (storages, chests, floors, orders, cashier, routes, drafting, scientists). It scrolls
+both ways, drags like a map and opens centred on «Кузня»; the goal banner floats over its top. Our own nodes (Ser asked to copy
+another game's tree; we keep our own). Node kinds: `base` (what the smithy has from the start:
 forge, barrel, forging, drafting, orders, storages, chests, smiths, rest; always learned, shown so the player can read what
 it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows),
-`soon` (planned: iron, steel, oil, casting, helpers, scientist, cashier, routes, storages II, miners, lumberjacks; greyed «скоро»).
+`soon` (planned: iron, steel, oil, casting, whetstone, hiring II, helpers, scientist, cashier, routes, storages II, second floor, miners, lumberjacks; greyed «скоро»).
 A node needs all its `after` nodes learned (a test checks the recipes' own after/requires lie on that path). Learned nodes and
 lines between learned nodes are green with a ✓; roman numerals = `tier`. Hover: «НАЗВАНИЕ – описание» + price/blocker. Click
 opens the info card (title, `info` text, big picture from `treeArt.ts`, «Изучить» or «Изучено», ⚒ for recipes). The banner on
@@ -271,7 +275,7 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   the rule is; an icon in `ui/traitIcons.ts` TRAIT_ICONS. Candidates roll it on their own.
 - **Add a seat or rest furniture**: `data.ts` RestKind + STATION_DEFS (`seats` ≤ w, `comfort`) + SEAT_KINDS/FOOD_KINDS;
   model in `restModels.ts` restModel (seat at SEAT_Y, back half, facing +z). Thumbs, shop tile and placement come by themselves.
-- **Add a skill to «Дерево мастерства»**: an entry in `tree.ts` TREE (free col/row, `after`, `desc` for the tooltip, `info` for the card;
+- **Add a skill to «Дерево мастерства»**: an entry in `tree.ts` TREE (a free x/y in its branch's direction, `after`, `desc` for the tooltip, `info` for the card;
   `kind: 'soon'` until it works, then `recipe`/`upgrade` pointing at RECIPES/UPGRADES); a picture in `ui/treeArt.ts` PICS.
 - **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.
 - **Change the save format**: field in `types.ts`, default in `newgame.ts`, `??=` in `save.ts` load() inside `version === 1`

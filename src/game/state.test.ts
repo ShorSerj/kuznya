@@ -1460,6 +1460,9 @@ describe('«Дерево мастерства»', () => {
     // every recipe to learn and every upgrade on sale has a node
     for (const r of RECIPES.filter((x) => x.unlockCost > 0)) expect(TREE.some((n) => n.recipe === r.id)).toBe(true);
     expect(TREE.some((n) => n.upgrade === 'bellows')).toBe(true);
+    // radial layout: «Кузня» in the centre, no two nodes on one spot
+    expect(NODE_BY_ID.smithy).toMatchObject({ x: 0, y: 0 });
+    expect(new Set(TREE.map((n) => `${n.x},${n.y}`)).size).toBe(TREE.length);
   });
 
   it('nodes are learned for ideas (recipes) or coins (upgrades), in order', () => {
