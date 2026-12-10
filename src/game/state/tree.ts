@@ -1,7 +1,7 @@
 // «Дерево мастерства» rules: which node is learned, which can be learned now,
 // learning one, and the milestone that pays ideas (tree.ts holds the data).
 
-import { ITEMS, RECIPE_BY_ID, UPGRADES, QUALITY_NAMES, type ItemId } from '../data';
+import { BP_POINTS_PER_SKILL, ITEMS, RECIPE_BY_ID, UPGRADES, QUALITY_NAMES, type ItemId } from '../data';
 import { emit } from '../events';
 import { NODE_BY_ID, TREE, goalAt, type TreeNode } from '../tree';
 import { buyUpgrade, unlock } from './actions';
@@ -94,8 +94,14 @@ function advanceGoal(s: GameState, n: number) {
 /** Playtest (TREE_OPEN): every implemented node (recipes, upgrades) learned for free; «скоро» nodes stay grey. */
 export function openTree(s: GameState, rng: Rng = Math.random) {
   for (const n of TREE) {
-    if (n.kind === 'recipe' && !s.unlocked.includes(n.recipe!)) s.unlocked.push(n.recipe!);
-    if (n.kind === 'upgrade' && !s.upgrades.includes(n.upgrade!)) s.upgrades.push(n.upgrade!);
+    if (n.kind === 'recipe' && !s.unlocked.includes(n.recipe!)) {
+      s.unlocked.push(n.recipe!);
+      s.bpPoints += BP_POINTS_PER_SKILL;
+    }
+    if (n.kind === 'upgrade' && !s.upgrades.includes(n.upgrade!)) {
+      s.upgrades.push(n.upgrade!);
+      s.bpPoints += BP_POINTS_PER_SKILL;
+    }
   }
   giveSmelter(s);
   openHelpers(s, rng);

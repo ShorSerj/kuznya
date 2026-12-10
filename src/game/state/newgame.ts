@@ -1,6 +1,6 @@
 // A fresh game and new smiths.
 
-import { DEFAULT_LAYOUT, GRID_H, RECIPES } from '../data';
+import { BP_POINTS_START, DEFAULT_LAYOUT, GRID_H, RECIPES } from '../data';
 import { isStore, standSpot } from './layout';
 import { fillCandidates } from './hiring';
 import { CHORES } from './helpers';
@@ -21,7 +21,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     coins: 60,
     knowledge: 0,
     inv: { copper_ingot: 4, wood: 2 },
-    unlocked: RECIPES.filter((r) => r.unlockCost === 0).map((r) => r.id),
+    unlocked: RECIPES.filter((r) => r.unlockCost === 0 && !r.blueprint).map((r) => r.id),
     upgrades: [],
     stations,
     walls: defaultWalls(),
@@ -31,6 +31,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     orders: [],
     mastery: {},
     blueprintLevel: {},
+    bpPoints: BP_POINTS_START,
     crafted: [],
     log: ['Вы открыли кузню. Покупайте слитки у торговца и куйте из них.'],
     nextId: 2,

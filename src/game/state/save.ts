@@ -1,6 +1,6 @@
 // Saving to localStorage and loading old saves (with migrations).
 
-import { APPRENTICE_WAGE, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
+import { APPRENTICE_WAGE, BP_POINTS_PER_SKILL, BP_POINTS_START, GENERAL_STORAGE, RECIPE_BY_ID } from '../data';
 import { fillCandidates } from './hiring';
 import { add } from './inventory';
 import { fitCrates, giveBench, giveChest, giveShowcase, giveSmelter, replaceGeneralStorage } from './layout';
@@ -49,6 +49,8 @@ export function load(): GameState {
           o.ideas ??= 0;
         }
         s.blueprintLevel ??= {};
+        // saves from before «Новый чертёж»: the start point plus one for every skill already learned
+        s.bpPoints ??= BP_POINTS_START + BP_POINTS_PER_SKILL * (s.upgrades.length + s.unlocked.filter((id) => RECIPE_BY_ID[id]?.unlockCost > 0).length);
         // saves from before blueprints: the drafting work is known from the start
         if (!s.unlocked.includes('blueprint')) s.unlocked.unshift('blueprint');
         // the oil upgrade is gone (copper and bronze are not quenched): its price comes back

@@ -83,7 +83,8 @@ src/ui/                   React
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
   state/blueprints.ts     blueprint quality: upgradeBlueprint, blueprintPrice (ideas -> sale price)
-  game/blueprints.ts      «Чертежи» catalogue: categories, cards, sorting (pure rules)
+  game/blueprints.ts      «Чертежи» catalogue: categories, cards, sorting; unlockCards (lists of «Новый чертёж», FUTURE_BLUEPRINTS)
+  ui/UnlockBlueprint.tsx  «Разблокировать новый чертёж» window and the locked item card
   styles/blueprints.css   «Чертежи» window
   panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская; red side tabs: equipment / WallsTab «Строительство»), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники), BlueprintsTab (Чертежи)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card

@@ -81,8 +81,44 @@ const axe = sprite(16, 16, { ...WOOD, b: '#b08a3c', h: '#e0c070', d: '#7a5a22' }
   set(6, 5, 'd');
 });
 
+const hoe = sprite(16, 16, { ...COPPER, ...WOOD }, (set) => {
+  for (let t = 0; t <= 12; t++) {
+    set(2 + t, 14 - t, 'w');
+    set(3 + t, 14 - t, 'l');
+  }
+  // the blade turned toward the worker at the upper end
+  for (let y = 1; y <= 4; y++) for (let x = 11; x <= 15; x++) set(x, y + (x - 11) * 0, y === 1 ? 'h' : x > 13 ? 'd' : 'm');
+});
+
+const sickle = sprite(16, 16, { ...COPPER, ...WOOD }, (set) => {
+  for (let t = 0; t <= 4; t++) {
+    set(1 + t, 14 - t, 'w');
+    set(2 + t, 14 - t, 'l');
+  }
+  // the curved blade, an arc around the upper right
+  for (let a = 0; a <= 100; a++) {
+    const r = (a / 100) * Math.PI * 1.15 - 0.35;
+    const x = Math.round(6 + 7 * Math.cos(-r + 0.6));
+    const y = Math.round(8 + 6.5 * Math.sin(-r + 0.6));
+    set(x, y, a < 40 ? 'm' : a < 80 ? 'h' : 'd');
+  }
+});
+
+const chisel = sprite(16, 16, { ...COPPER, h: '#e0a870' }, (set) => {
+  for (let t = 0; t <= 12; t++) {
+    set(1 + t, 14 - t, 'm');
+    set(2 + t, 14 - t, t > 8 ? 'h' : 'd');
+  }
+  // the striking head, a flat end at the bottom left
+  set(0, 15, 'h');
+  set(1, 15, 'h');
+  set(0, 14, 'h');
+  set(14, 1, 'h');
+  set(13, 0, 'h');
+});
+
 /** Icon of any item: goods drawn here, materials from the toolbar set. */
-export const ITEM_ICONS: Partial<Record<ItemId, Icon>> = { ...MATERIAL_ICONS, nails, horseshoe, knife, axe };
+export const ITEM_ICONS: Partial<Record<ItemId, Icon>> = { ...MATERIAL_ICONS, nails, horseshoe, knife, axe, hoe, sickle, chisel };
 
 export const ARROW: Icon = {
   pal: { o: '#2c241d', a: '#4f4338' },
@@ -176,6 +212,21 @@ const LINES: Partial<Record<ItemId, string[]>> = {
     'Зима близко, а дров не нарублено. Нужен топор.',
     'Артель идёт валить лес, топоров не хватает.',
     'Плотничаем у мельника. Старые топоры совсем затупились.',
+  ],
+  hoe: [
+    'Огород сам себя не вскопает, а мотыга треснула.',
+    'Весной всей деревней сажаем репу. Нужны мотыги.',
+    'Мотыга у меня одна на троих. Выкуй ещё.',
+  ],
+  sickle: [
+    'Жатва на носу, а серпы затупились.',
+    'Рожь поспела. Нужен хороший серп.',
+    'Жена просит серп: старый потерялся в поле.',
+  ],
+  chisel: [
+    'Каменотёсу нужно зубило: старое сточилось.',
+    'Делаю резной столб, нужно зубило потвёрже.',
+    'Ищу бронзовое зубило, чтобы камень не крошился.',
   ],
 };
 

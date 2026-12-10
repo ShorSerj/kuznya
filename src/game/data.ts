@@ -11,7 +11,10 @@ export type ItemId =
   | 'nails'
   | 'horseshoe'
   | 'knife'
-  | 'axe';
+  | 'axe'
+  | 'hoe'
+  | 'sickle'
+  | 'chisel';
 
 export type StationId = 'forge' | 'smelter' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel' | 'grindstone';
 
@@ -35,6 +38,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   horseshoe: { id: 'horseshoe', name: 'Подкова', price: 12, hasQuality: true },
   knife: { id: 'knife', name: 'Нож', price: 25, hasQuality: true },
   axe: { id: 'axe', name: 'Топор', price: 70, hasQuality: true },
+  hoe: { id: 'hoe', name: 'Мотыга', price: 30, hasQuality: true },
+  sickle: { id: 'sickle', name: 'Серп', price: 45, hasQuality: true },
+  chisel: { id: 'chisel', name: 'Зубило', price: 40, hasQuality: true },
 };
 
 export const QUALITY_NAMES = ['Плохое', 'Обычное', 'Хорошее', 'Отличное', 'Шедевр'] as const;
@@ -45,6 +51,14 @@ export type Quality = 0 | 1 | 2 | 3 | 4;
 export const BP_MAX_LEVEL = 3;
 export const BP_PRICE_MULT = [1, 1.15, 1.35, 1.6] as const;
 export const BP_UPGRADE_COST = [4, 8, 16] as const;
+
+/**
+ * «Новый чертёж»: blueprints are unlocked with points. A point is given at the start and for every skill
+ * learned in the mastery tree (a recipe or an upgrade); each blueprint costs BP_UNLOCK_COST.
+ */
+export const BP_POINTS_START = 1;
+export const BP_POINTS_PER_SKILL = 1;
+export const BP_UNLOCK_COST = 1;
 
 /** Ideas one engineering blueprint gives. */
 export const BLUEPRINT_IDEAS = 1;
@@ -103,6 +117,11 @@ export interface RecipeDef {
   desc?: string;
   /** Its name in the development tree when that differs from the product. */
   study?: string;
+  /**
+   * Not a skill of the tree: unlocked in «Новый чертёж» for a blueprint point, once the tree node `need` is learned.
+   * unlockCost stays 0 (no ideas); the recipe is not known until unlocked.
+   */
+  blueprint?: { need: string };
 }
 
 export const RECIPES: RecipeDef[] = [
@@ -199,6 +218,46 @@ export const RECIPES: RecipeDef[] = [
     level: 3,
     unlockCost: 5,
     after: 'knife',
+  },
+  {
+    id: 'hoe',
+    name: 'Мотыга',
+    output: 'hoe',
+    qty: 1,
+    inputs: { copper_ingot: 2, wood: 1 },
+    steps: [heat(4), forge(14, 'Расковать полотно, пробить проух под черенок'), { station: 'workbench', time: 10, label: 'Насадить черенок' }],
+    level: 2,
+    unlockCost: 0,
+    blueprint: { need: 'forging' },
+  },
+  {
+    id: 'sickle',
+    name: 'Серп',
+    output: 'sickle',
+    qty: 1,
+    inputs: { bronze_ingot: 1, wood: 1 },
+    steps: [
+      heat(4),
+      forge(18, 'Выковать изогнутое полотно с тонким лезвием'),
+      cool,
+      coldEdge(5),
+      sharpen,
+      { station: 'workbench', time: 10, label: 'Насадить рукоять' },
+    ],
+    level: 3,
+    unlockCost: 0,
+    blueprint: { need: 'knife' },
+  },
+  {
+    id: 'chisel',
+    name: 'Зубило',
+    output: 'chisel',
+    qty: 1,
+    inputs: { bronze_ingot: 1 },
+    steps: [heat(4), forge(12, 'Вытянуть четырёхгранный стержень, оттянуть рабочий конец'), cool, coldEdge(5), sharpen],
+    level: 3,
+    unlockCost: 0,
+    blueprint: { need: 'bronze' },
   },
 ];
 
