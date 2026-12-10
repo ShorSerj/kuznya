@@ -203,9 +203,9 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
     log(s, `${name} теперь работает в кузне.`);
   } else {
     s.upgrades.push(id);
-    log(s, id === 'helpers' ? 'Изучено: «Помощники». Их можно нанять в окне «Работники».' : `Куплено: ${u.name}.`);
+    log(s, id === 'helpers' || id === 'engineers' ? `Изучено: «${u.name}». Их можно нанять в окне «Работники».` : `Куплено: ${u.name}.`);
     // helpers start asking for work at once
-    if (id === 'helpers') fillCandidates(s, Math.random);
+    if (id === 'helpers' || id === 'engineers') fillCandidates(s, Math.random);
   }
   return true;
 }

@@ -112,7 +112,8 @@ export function WorkersTab({ s }: { s: GameState }) {
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [hiring, setHiring] = useState<Role | null>(null);
   const learned = s.upgrades.includes('helpers');
-  const [tab, setTabState] = useState<Role>(learned ? lastTab : 'smith');
+  const engLearned = s.upgrades.includes('engineers');
+  const [tab, setTabState] = useState<Role>(lastTab === 'helper' && !learned ? 'smith' : lastTab === 'engineer' && !engLearned ? 'smith' : lastTab);
   const setTab = (t: Role) => {
     lastTab = t;
     setTabState(t);
@@ -151,7 +152,12 @@ export function WorkersTab({ s }: { s: GameState }) {
           >
             Помощник
           </button>
-          <button className={`shop-tab${tab === 'engineer' ? ' active' : ''}`} onClick={() => setTab('engineer')}>
+          <button
+            className={`shop-tab${engLearned ? '' : ' has-tip'}${tab === 'engineer' ? ' active' : ''}`}
+            disabled={!engLearned}
+            data-tip={engLearned ? undefined : 'Изучите «Инженеры» в «Дереве мастерства»'}
+            onClick={() => setTab('engineer')}
+          >
             Инженер
           </button>
         </div>
@@ -235,8 +241,8 @@ export function WorkersTab({ s }: { s: GameState }) {
                   <button
                     key={m.name}
                     role="menuitem"
-                    disabled={!m.spec || (m.spec === 'helper' && !learned)}
-                    title={!m.spec ? 'Скоро' : m.spec === 'helper' && !learned ? 'Сначала изучите «Помощники» в «Дереве мастерства»' : undefined}
+                    disabled={!m.spec || (m.spec === 'helper' && !learned) || (m.spec === 'engineer' && !engLearned)}
+                    title={!m.spec ? 'Скоро' : m.spec === 'helper' && !learned ? 'Сначала изучите «Помощники» в «Дереве мастерства»' : m.spec === 'engineer' && !engLearned ? 'Сначала изучите «Инженеры» в «Дереве мастерства»' : undefined}
                     onClick={() => {
                       setMenu(false);
                       setHiring(m.spec!);

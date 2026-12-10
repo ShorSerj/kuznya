@@ -217,7 +217,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -241,6 +241,12 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Помощники',
     desc: 'Можно нанимать помощников: носят изделия и материалы, выплавляют слитки.',
     cost: 120,
+  },
+  {
+    id: 'engineers',
+    name: 'Инженеры',
+    desc: 'Можно нанимать инженеров: они чертят за чертёжным столом и приносят идеи.',
+    cost: 100,
   },
   {
     id: 'apprentice',

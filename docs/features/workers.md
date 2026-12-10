@@ -41,8 +41,7 @@ Hiring (Ser's sample): «Нанять» pops a list of specialties above it (К�
 on a new day in `sim.ts` payWages, or all three anew by «Обновить» for `HIRE_REFRESH_COST`). A candidate has level 1–2, stats
 1–3, one or two traits (never a trait and its opposite), wage and price from his stats, level and traits (`hiring.ts`
 rollCandidate). Traits (`state/traits.ts`): thrifty/greedy wage, swift/slow walking ×1.2/×0.8, steady spoils half as often,
-careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. Engineers («Инженер», `Worker.role` 'engineer', Ser's sample «Учёный»; docs below): hired from the start (no tree
-node), `GameState.engineerCandidates`, `MAX_ENGINEERS` = 3 apart from smiths and helpers, traits as a helper's plus
+careless cracks the edge twice as often, quick/slow learner xp ×1.25/×0.75, draftsman drafting ×0.75. Engineers («Инженер», `Worker.role` 'engineer', Ser's sample «Учёный»; docs below): hired once the tree node «Инженеры» (upgrade `engineers`, 100 coins, after «Чертёжный стол»; `hiring.ts` roleOpen) is learned, `GameState.engineerCandidates`, `MAX_ENGINEERS` = 3 apart from smiths and helpers, traits as a helper's plus
 `draftsman`. Stats: speed, «Исследование» (`research`: −8% drawing time a point, shown as ideas a day `workers.ts`
 ideasPerDay) and «Сотрудничество» (`coop`: +10% a point to his ideas while another engineer is hired; the fraction is kept in
 `Worker.ideaPart` and paid out as whole ideas in `jobs.ts` ideasFor). He needs no queue: with no job `stepWorker` gives him his
