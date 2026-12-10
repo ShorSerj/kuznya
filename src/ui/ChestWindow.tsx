@@ -46,7 +46,7 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
                 {wanted(k) && <span className="muted"> · ждёт заказчик</span>}
               </span>
               <button className="small" onClick={() => act((g) => sellFromChest(g, uid, k))}>
-                Продать за {sellPrice(k)}
+                Продать за {sellPrice(s, k)}
               </button>
             </div>
           );

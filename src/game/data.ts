@@ -41,6 +41,11 @@ export const QUALITY_NAMES = ['Плохое', 'Обычное', 'Хорошее'
 export const QUALITY_PRICE = [0.6, 1, 1.3, 1.7, 2.5] as const;
 export type Quality = 0 | 1 | 2 | 3 | 4;
 
+/** Blueprint quality steps above «Обычное»; the price multiplier and ideas cost of each step. */
+export const BP_MAX_LEVEL = 3;
+export const BP_PRICE_MULT = [1, 1.15, 1.35, 1.6] as const;
+export const BP_UPGRADE_COST = [4, 8, 16] as const;
+
 /** Ideas one engineering blueprint gives. */
 export const BLUEPRINT_IDEAS = 1;
 

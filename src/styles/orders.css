@@ -43,7 +43,7 @@
 .tip-input { display: flex; align-items: center; gap: 3px; font-size: 16px; }
 .tip-icon { width: 20px; height: 20px; }
 .item-info { width: 520px; }
-.item-info-body { display: flex; align-items: center; justify-content: center; gap: 24px; padding: 28px 20px; min-height: 220px; }
+.item-info-body { flex: none; display: flex; align-items: center; justify-content: center; gap: 24px; padding: 28px 20px; min-height: 220px; }
 .info-inputs { display: flex; flex-direction: column; gap: 10px; }
 .info-slot { position: relative; width: 64px; height: 64px; padding: 0; margin: 0; display: grid; place-items: center; background: #15110d; border: 2px solid #4a3d30; border-radius: 3px; cursor: default; }
 .info-slot-made { cursor: pointer; }

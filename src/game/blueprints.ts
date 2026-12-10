@@ -1,8 +1,8 @@
 // «Чертежи»: the catalogue of everything the smithy can make, grouped like the reference screenshot.
 // Pure rules, no UI. Categories nobody can fill yet are listed as «скоро».
 
-import { ITEMS, MASTERY_CRAFTS, RECIPES, type ItemId, type RecipeDef } from './data';
-import type { GameState } from './state';
+import { ITEMS, RECIPES, type ItemId, type RecipeDef } from './data';
+import { blueprintPrice, canUpgradeBlueprint, type GameState } from './state';
 
 export type BlueprintCategory = 'all' | 'ingots' | 'inventory' | 'weapons' | 'shields' | 'tools' | 'ceramics' | 'jewelry';
 
@@ -35,8 +35,10 @@ export interface BlueprintCard {
   category: BlueprintCategory;
   /** Learned in «Развитие» (or known from the start). */
   known: boolean;
-  /** Crafts still needed to master it (0 once mastered, and for smelting). */
-  toMaster: number;
+  /** An improvement is on offer and the ideas for it are there: the green arrow. */
+  canUpgrade: boolean;
+  /** Base price with the blueprint's improvement. */
+  price: number;
 }
 
 export function blueprintCards(s: GameState, category: BlueprintCategory, sort: BlueprintSort): BlueprintCard[] {
@@ -46,11 +48,10 @@ export function blueprintCards(s: GameState, category: BlueprintCategory, sort: 
     const cat = CATEGORY_OF[recipe.output];
     if (!cat || (category !== 'all' && cat !== category)) continue;
     const known = recipe.unlockCost === 0 || s.unlocked.includes(recipe.id);
-    const toMaster = recipe.level === 0 ? 0 : Math.max(0, MASTERY_CRAFTS - (s.mastery[recipe.id] ?? 0));
-    cards.push({ recipe, item: recipe.output, category: cat, known, toMaster });
+    cards.push({ recipe, item: recipe.output, category: cat, known, canUpgrade: canUpgradeBlueprint(s, recipe), price: Math.round(blueprintPrice(s, recipe.output)) });
   }
   const by = {
-    price: (a: BlueprintCard, b: BlueprintCard) => ITEMS[b.item].price - ITEMS[a.item].price,
+    price: (a: BlueprintCard, b: BlueprintCard) => b.price - a.price,
     name: (a: BlueprintCard, b: BlueprintCard) => ITEMS[a.item].name.localeCompare(ITEMS[b.item].name, 'ru'),
     level: (a: BlueprintCard, b: BlueprintCard) => a.recipe.level - b.recipe.level,
   }[sort];
