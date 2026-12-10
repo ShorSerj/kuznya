@@ -10,7 +10,7 @@
 // stock is pooled over its storages, so there is nothing to carry between them.
 
 import { CHEST_CAP, MATERIALS, RECIPE_BY_ID, type ItemId, type RecipeDef } from '../data';
-import { besideSpot, tileTaken, walkTo } from '../movement';
+import { besideSpot, standsOnCell, tileTaken, walkTo } from '../movement';
 import { add, chestCount, chests, count, parseKey, putInChest, takeAny, trays } from './inventory';
 import { gainXp, missingInputs, nearest, storesFor } from './jobs';
 import { standSpot } from './layout';
@@ -109,10 +109,10 @@ export function dropTask(s: GameState, w: Worker) {
   w.state = 'idle';
 }
 
-/** Walk to p; when another worker stands there, to a tile beside it. True once there. */
+/** Walk to p; when another worker stands there, to a small cell beside it. True once there. */
 function reach(s: GameState, w: Worker, p: { x: number; y: number }, dt: number) {
   if (tileTaken(s, w, p)) {
-    if (Math.hypot(p.x - w.x, p.y - w.y) <= 1.6 && Number.isInteger(w.x) && Number.isInteger(w.y)) return true;
+    if (Math.hypot(p.x - w.x, p.y - w.y) <= 1.6 && !w.seg && standsOnCell(w)) return true;
     const b = besideSpot(s, w, p);
     if (b) return walkTo(s, w, b, dt);
   }

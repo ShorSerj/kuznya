@@ -6,6 +6,7 @@ import { goalOrder, goalPiece } from './state/tree';
 import { makeWorker } from './state/newgame';
 import { createMinigame, isDone, score, strike, update } from './minigame';
 import { ITEM_ICONS, customerOf } from '../ui/orderArt';
+import { idleSpot, walkTo } from './movement';
 import {
   activity, binStock, build, buy, carrying, cancelJob, buyUpgrade, canPlace, standSpot, stationAt, enqueue, moveStation, removeStation, storageCap, finishMinigame, fulfill, acceptOrder, declineOrder, startOrder, isMastered, moveJob, queueOf,
   newGame as freshGame, ideasWord, load, reassignJob, sell, stepTime, tick, unlock, canBuy, knownMaterial, stock, sellFromChest, removeBlocker,
@@ -644,9 +645,12 @@ describe('carrying materials', () => {
 });
 
 describe('smiths do not walk through each other', () => {
+  /** Small cells (2×2 per tile) a smith overlaps: cell c is centred at tile x = (c - 0.5) / 2. */
   const cells = (w: { x: number; y: number }) => {
-    const xs = [Math.floor(w.x + 1e-6), Math.ceil(w.x - 1e-6)];
-    const ys = [Math.floor(w.y + 1e-6), Math.ceil(w.y - 1e-6)];
+    const cx = 2 * w.x + 0.5;
+    const cy = 2 * w.y + 0.5;
+    const xs = [Math.floor(cx + 1e-6), Math.ceil(cx - 1e-6)];
+    const ys = [Math.floor(cy + 1e-6), Math.ceil(cy - 1e-6)];
     return new Set(xs.flatMap((x) => ys.map((y) => `${x},${y}`)));
   };
 
@@ -679,6 +683,47 @@ describe('smiths do not walk through each other', () => {
         }
     }
     expect(s.jobs.length).toBe(0);
+  });
+
+  it('a smith takes one small cell: two pass each other in a one-tile corridor', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    const [a, b] = s.workers;
+    // a corridor one tile wide (row 4): storages line rows 3 and 5 from x 0 to 12
+    s.stations = [];
+    for (let x = 0; x <= 12; x++) {
+      s.stations.push({ uid: 100 + x, kind: 'bin', item: 'coal', x, y: 3, rot: 2 });
+      s.stations.push({ uid: 200 + x, kind: 'bin', item: 'coal', x, y: 5, rot: 0 });
+    }
+    a.x = 2.25; a.y = 3.75;
+    b.x = 9.25; b.y = 3.75;
+    for (const w of [a, b]) Object.assign(w, { state: 'idle', seg: null, path: undefined, detour: undefined, idleAt: null, jobId: null });
+    const ta = { x: 9.25, y: 3.75 };
+    const tb = { x: 2.25, y: 3.75 };
+    let done = false;
+    for (let t = 0; t < 10 && !done; t += 0.05) {
+      const da = walkTo(s, a, ta, 0.05);
+      const db = walkTo(s, b, tb, 0.05);
+      done = da && db;
+      for (const w of [a, b]) expect(Math.floor(w.y + 0.5 + 1e-6), 'stays in row 4').toBe(4);
+      const shared = [...cells(a)].filter((k) => cells(b).has(k));
+      expect(shared, `t=${t.toFixed(2)}`).toEqual([]);
+    }
+    expect(done).toBe(true);
+  });
+
+  it('idle smiths can share one tile, each in his own small cell', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    const [a, b] = s.workers;
+    const home = s.stations.find((x) => x.kind === 'bin')!;
+    const pa = idleSpot(s, a, home)!;
+    Object.assign(a, pa);
+    const pb = idleSpot(s, b, home)!;
+    expect(pb).not.toEqual(pa);
+    expect(Math.hypot(pb.x - pa.x, pb.y - pa.y)).toBeLessThanOrEqual(0.5 + 1e-9);
   });
 
   it('a newly hired smith appears on a free tile', () => {
