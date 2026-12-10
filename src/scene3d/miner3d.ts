@@ -30,8 +30,8 @@ export class Miner3D {
     body.scale.setScalar(1.25);
     hammer.visible = false;
     ring.visible = false;
-    // a pickaxe: a haft and a curved head
-    this.pick.add(box(0.05, 0.62, 0.05, mat(PAL.wood), 0, -0.1), box(0.5, 0.06, 0.07, mat(PAL.metalMid, 0.45, 0.75), 0, 0.46));
+    // a pickaxe: a haft and a head lying in the swing plane (along local Z), so a tip meets the vein, not the flat side
+    this.pick.add(box(0.05, 0.62, 0.05, mat(PAL.wood), 0, -0.1), box(0.07, 0.06, 0.5, mat(PAL.metalMid, 0.45, 0.75), 0, 0.46));
     this.pick.position.set(0, -0.4, 0.06);
     this.pick.rotation.x = Math.PI / 2;
     armR.add(this.pick);

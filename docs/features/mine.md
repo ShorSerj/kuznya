@@ -34,3 +34,5 @@ dropdown «Добывать» picks «Авто — чего меньше» (defa
 Save: `mine` and `minerCandidates` are defaulted in `save.ts` load(). Tests: `src/game/test/mine.test.ts`.
 
 **Visibility.** The camera looks from the south, the player can turn it, so faces and wall rocks are drawn low all round (below a miner's shoulder), few props stand and none on the south side, and a miner stands 1.4 tiles in front of his face: he is never hidden behind the ore.
+
+Pickaxe model (`scene3d/miner3d.ts`): the head lies in the swing plane (along the haft's local Z), so the tip, not the flat side, goes into the vein.
