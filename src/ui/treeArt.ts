@@ -66,22 +66,6 @@ const PICK: Icon = {
   ],
 };
 
-const WHEEL: Icon = {
-  pal: { o: O, s: '#9a948c', l: '#c4beb4', d: '#6a645c', w: '#8a5a32' },
-  rows: [
-    '...oooo...',
-    '..ollsso..',
-    '.olssssdo.',
-    '.olsswsdo.',
-    '.osswwsdo.',
-    '.osssssdo.',
-    '..osssdo..',
-    '...oooo...',
-    '.owwwwwwo.',
-    'oooooooooo',
-  ],
-};
-
 const STAIRS: Icon = {
   pal: { o: O, w: '#8a5a32', l: '#b07a48' },
   rows: [
@@ -109,6 +93,7 @@ type Pic = { station: StationKind; item?: ItemId; bellows?: boolean } | { smith:
 const PICS: Record<string, Pic> = {
   smithy: { station: 'anvil' },
   barrel: { station: 'barrel' },
+  whetstone: { station: 'grindstone' },
   iron: { icon: ingot('#6f7377', '#9aa0a5', '#44484c') },
   steel: { icon: ingot('#9fb0bd', '#d4e0e8', '#66727c') },
   oil: { icon: OIL },
@@ -131,7 +116,6 @@ const PICS: Record<string, Pic> = {
   storage2: { station: 'bin', item: 'wood' },
   workers: { smith: SHIRT_PLAYER },
   hiring4: { smith: SHIRT_HIRE },
-  whetstone: { icon: WHEEL },
   floor2: { icon: STAIRS },
   rest: { station: 'bench' },
   helpers: { smith: SHIRT_HELPER },

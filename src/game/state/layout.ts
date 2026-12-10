@@ -1,7 +1,7 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STORAGE_CAP, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { BIN_CAP, CHEST_CAP, CRATE_ITEMS, CRATE_SIZE, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STATION_UPGRADE, STORAGE_CAP, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
@@ -98,7 +98,8 @@ export function stationBusy(s: GameState, uid: number) {
 /** Is this equipment open to the smithy yet? The smelter comes with «Плавка меди». */
 export function canBuild(s: GameState, kind: StationKind) {
   const after = STATION_AFTER[kind];
-  return !after || s.unlocked.includes(after);
+  const up = STATION_UPGRADE[kind];
+  return (!after || s.unlocked.includes(after)) && (!up || s.upgrades.includes(up));
 }
 
 export function build(s: GameState, kind: StationKind, x: number, y: number, item?: ItemId, rot: Rot = 0) {
@@ -138,7 +139,7 @@ export function removeBlocker(s: GameState, uid: number): string | null {
   if (st.kind === 'chest' && chestCount(st) > 0) return 'в сундуке есть изделия: сначала продайте или отдайте их';
   // the barrel, the rest corner and the lights are optional: the smithy can work without them
   if (isRestKind(st.kind) && isSeat(st.kind) && seatCount(s) - (STATION_DEFS[st.kind].seats ?? 0) < s.workers.length) return 'работникам не хватит мест на скамьях';
-  if (st.kind !== 'bin' && st.kind !== 'barrel' && !isFurnishing(st.kind) && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
+  if (st.kind !== 'bin' && st.kind !== 'barrel' && st.kind !== 'grindstone' && !isFurnishing(st.kind) && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
   return null;
 }
 

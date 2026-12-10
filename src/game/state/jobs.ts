@@ -110,6 +110,7 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   }
   if (step.cool) emit({ type: 'quench' });
   if (step.harden) hardenEdge(s, w, job, r, rng);
+  if (step.sharpen) sharpenEdge(job);
   advanceStep(s, w, job);
 }
 
@@ -145,6 +146,12 @@ function hardenEdge(s: GameState, w: Worker, job: Job, r: RecipeDef, rng: Rng) {
     emit({ type: 'crack' });
     log(s, `${w.name}: перебил лезвие, ${r.name.toLowerCase()} дал трещину, качество хуже.`);
   }
+}
+
+/** Sharpening on the grindstone: the edge is one grade better (a spoiled piece stays as it is). */
+function sharpenEdge(job: Job) {
+  if (job.quality === null || job.spoiled) return;
+  job.quality = Math.min(4, job.quality + 1) as Quality;
 }
 
 /**

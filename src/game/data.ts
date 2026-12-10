@@ -13,7 +13,7 @@ export type ItemId =
   | 'knife'
   | 'axe';
 
-export type StationId = 'forge' | 'smelter' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel';
+export type StationId = 'forge' | 'smelter' | 'anvil' | 'workbench' | 'drafting' | 'storage' | 'barrel' | 'grindstone';
 
 export interface ItemDef {
   id: ItemId;
@@ -59,6 +59,8 @@ export interface StepDef {
   cool?: boolean;
   /** Cold hammering of the edge: work-hardens copper and bronze, may crack an overworked blade. */
   harden?: boolean;
+  /** Sharpening on the grindstone: the finished edge is a grade higher (optional step). */
+  sharpen?: boolean;
   /** Skipped when the workshop has no such station (a smithy works without a barrel). */
   optional?: boolean;
   /** What the step is, for the process card. */
@@ -73,6 +75,8 @@ export const HARDEN_CRACK = 0.1;
 export const AIR_COOL = 12;
 const cool: StepDef = { station: 'barrel', time: 3, cool: true, optional: true, label: 'Остудить в бочке с водой' };
 /** Before the anvil the blank is heated in the forge: cold metal cannot be forged. */
+/** Sharpening: only where the smithy has a grindstone, otherwise the blade goes to the handle dull. */
+const sharpen: StepDef = { station: 'grindstone', time: 6, sharpen: true, optional: true, label: 'Заточить на точильном камне' };
 const heat = (time: number): StepDef => ({ station: 'forge', time, label: 'Нагреть заготовку в горне' });
 const forge = (time: number, label: string): StepDef => ({ station: 'anvil', time, forging: true, label });
 const coldEdge = (time: number): StepDef => ({ station: 'anvil', time, harden: true, label: 'Проковать лезвие холодным (наклёп)' });
@@ -158,7 +162,8 @@ export const RECIPES: RecipeDef[] = [
       forge(15, 'Вытянуть клинок и хвостовик'),
       cool,
       coldEdge(5),
-      { station: 'workbench', time: 10, label: 'Заточить, насадить рукоять' },
+      sharpen,
+      { station: 'workbench', time: 10, label: 'Насадить рукоять' },
     ],
     level: 2,
     unlockCost: 3,
@@ -188,7 +193,8 @@ export const RECIPES: RecipeDef[] = [
       forge(25, 'Пробить проух, оттянуть лезвие'),
       cool,
       coldEdge(7),
-      { station: 'workbench', time: 15, label: 'Заточить, насадить топорище' },
+      sharpen,
+      { station: 'workbench', time: 15, label: 'Насадить топорище' },
     ],
     level: 3,
     unlockCost: 5,
@@ -217,7 +223,7 @@ export const SHOP_AFTER: Partial<Record<ItemId, string>> = {
   tin: 'bronze_ingot',
 };
 
-export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers';
+export type UpgradeId = 'bellows' | 'apprentice' | 'helpers' | 'engineers' | 'whetstone';
 
 export interface UpgradeDef {
   id: UpgradeId;
@@ -235,6 +241,13 @@ export const UPGRADES: UpgradeDef[] = [
     desc: 'Горн и плавильня жарче: открывает выплавку бронзы, плавка на 25% быстрее.',
     cost: 150,
     after: 'copper_ingot',
+  },
+  {
+    id: 'whetstone',
+    name: 'Точильный камень',
+    desc: 'Открывает точильный камень в «Мастерской»: заточенный нож или топор на ступень качества выше.',
+    cost: 90,
+    after: 'axe',
   },
   {
     id: 'helpers',
@@ -311,6 +324,13 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
     w: 1,
     cost: 40,
   },
+  grindstone: {
+    kind: 'grindstone',
+    name: 'Точильный камень',
+    desc: 'Каменный круг в деревянной раме с корытом воды. Кузнец доводит им лезвие ножа или топора: заточенное изделие на ступень качества выше. Без камня клинок идёт на рукоять тупым.',
+    w: 1,
+    cost: 70,
+  },
   storage: {
     kind: 'storage',
     name: 'Склад',
@@ -355,6 +375,8 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
 
 /** Equipment that can be built only once the smithy knows this recipe. */
 export const STATION_AFTER: Partial<Record<StationKind, string>> = { smelter: 'copper_ingot' };
+/** Equipment that waits for a bought upgrade («Дерево мастерства»). */
+export const STATION_UPGRADE: Partial<Record<StationKind, UpgradeId>> = { grindstone: 'whetstone' };
 
 /** Seats in the order the «Места» tiles show them, then food. */
 export const SEAT_KINDS: RestKind[] = ['bench', 'stool', 'backbench', 'armchair'];

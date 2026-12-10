@@ -7,6 +7,14 @@ Forged items go forge -> anvil -> (barrel) -> anvil -> workbench, as in a real c
 on air), `coldEdge()` cold hammering that work-hardens the edge (+1 grade, `HARDEN_CRACK` chance of −1). Copper and bronze are
 not hardened by quenching: real quench and temper come with steel. Every step has a `label`; real-life text lives in `process.ts`.
 
+## Grindstone («Точильный камень»)
+
+Forged blades (knife, axe) now go forge -> anvil -> barrel -> anvil (cold edge) -> grindstone -> workbench (handle). The `sharpen` step
+is `optional` like the barrel: `skipsStep` passes it over when the workshop has no grindstone, and the blade simply goes on dull. With one,
+`jobs.ts` sharpenEdge gives +1 quality grade (cap «Шедевр»; a spoiled piece gains nothing). The station is unlocked by the `whetstone` upgrade
+(tree node «Точильный камень», 90 coins, after axe and barrel): `data.ts` STATION_UPGRADE, checked in `layout.ts` canBuild; the «Мастерская»
+tile shows locked until then. Built from «Обработка металла»; the last one can be taken down. Tests: `progression.test.ts`.
+
 ## Smelter («Плавильня»)
 
 Ingots are smelted at their own station, `smelter` (a clay shaft furnace taller than a man, 2×2 tiles, 200 coins; Ser: real ones were big, bigger than the forge): copper from ore and coal,

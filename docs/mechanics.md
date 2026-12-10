@@ -16,6 +16,7 @@ Rules file -> UI file per mechanic. Add a row for a new mechanic.
 | Materials, storage caps | `data.ts` MATERIALS/STORAGE_CAP/BIN_CAP/GENERAL_STORAGE/STARTING_BINS/CRATE_ITEMS/CRATE_SIZE; `rules.ts` knownMaterial; `layout.ts` storageCap/binStock/isStore/replaceGeneralStorage | `ResourceBar.tsx` (Materials), `materialIcons.ts`, `TopBar.tsx` |
 | Storage pictures, count tags | `layout.ts` binStock | `storeModels.ts` + `stations3d.ts` (CSS2D `.tag3d`) |
 | Coins, ideas (lightbulb) | `s.coins`, `s.knowledge`; ideas from `jobs.ts` finishJob (blueprint, first craft), `orders.ts` fulfill | `TopBar.tsx` |
+| Grindstone («Точильный камень») | `sharpen` step in knife/axe RECIPES (optional); upgrade `whetstone` (tree node, 90 coins) gates the station via `data.ts` STATION_UPGRADE / `layout.ts` canBuild; `jobs.ts` sharpenEdge | `models.ts` grindstoneModel, `sound.ts` playGrind |
 | Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `models.ts` barrelModel, steam in `Scene3D.ts` |
 | Process card («Техпроцесс») | `process.ts` PROCESS; step `label`s in `data.ts` | `ui/ProcessCard.tsx` |
 | Blueprints («Чертежи») | `blueprints.ts` (categories, cards, sort), `state/blueprints.ts` (quality upgrade for ideas, price multiplier); see `docs/features/blueprints.md` | `panels/BlueprintsTab.tsx`, `ItemInfo.tsx` |
