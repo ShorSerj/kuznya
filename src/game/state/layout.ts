@@ -1,7 +1,7 @@
 // Workshop layout: station footprints, where smiths stand, placing,
 // moving and removing equipment, storage capacity.
 
-import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
+import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, SHOWCASE_SPOT, STARTING_BINS, STATION_AFTER, STATION_DEFS, STORAGE_CAP, isFurnishing, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
 import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
@@ -34,9 +34,9 @@ export function tilesOf(kind: StationKind, x: number, y: number, rot: Rot = 0) {
   const body: [number, number][] = [];
   const front: [number, number][] = [];
   for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) body.push([x + i, y + j]);
-  // rest furniture has no work line: a bench fills the back half of its tiles, the front half is
+  // rest furniture and lights have no work line: a bench fills the back half of its tiles, the front half is
   // the gap a worker steps into to sit (seatSpot), so it stands one tile deep in all (Ser's sample)
-  for (let i = 0; i < (isRestKind(kind) ? 0 : STATION_DEFS[kind].w); i++) {
+  for (let i = 0; i < (isFurnishing(kind) ? 0 : STATION_DEFS[kind].w); i++) {
     if (rot === 0) front.push([x + i, y + f.h]);
     else if (rot === 2) front.push([x + i, y - 1]);
     else if (rot === 1) front.push([x - 1, y + i]);
@@ -122,9 +122,9 @@ export function removeBlocker(s: GameState, uid: number): string | null {
   if (STATION_DEFS[st.kind].fixed) return 'встроено в стену';
   if (stationBusy(s, uid)) return 'занято кузнецом';
   if (st.kind === 'chest' && chestCount(st) > 0) return 'в сундуке есть изделия: сначала продайте или отдайте их';
-  // the barrel and the rest corner are optional: the smithy can work without them
+  // the barrel, the rest corner and the lights are optional: the smithy can work without them
   if (isRestKind(st.kind) && isSeat(st.kind) && seatCount(s) - (STATION_DEFS[st.kind].seats ?? 0) < s.workers.length) return 'работникам не хватит мест на скамьях';
-  if (st.kind !== 'bin' && st.kind !== 'barrel' && !isRestKind(st.kind) && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
+  if (st.kind !== 'bin' && st.kind !== 'barrel' && !isFurnishing(st.kind) && s.stations.filter((x) => x.kind === st.kind).length === 1) return 'последний такой';
   return null;
 }
 
