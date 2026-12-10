@@ -163,6 +163,15 @@ function findPath(s: GameState, me: Worker, from: P, to: P, mode: 'hard' | 'soft
         if (mode === 'hard' && nk !== goal) continue;
         cost += 6;
       }
+      // a diagonal step sweeps both corner cells (tryStep): someone standing in one of them blocks it too, so
+      // plan around him, or the smith keeps trying the same blocked step beside a smith at work
+      if (mode !== 'none' && d.x !== 0 && d.y !== 0) {
+        const corner = others.has(key(cur.x + d.x, cur.y)) || others.has(key(cur.x, cur.y + d.y));
+        if (corner) {
+          if (mode === 'hard') continue;
+          cost += 6;
+        }
+      }
       const ng = gc + cost;
       if (ng < (g.get(nk) ?? Infinity)) {
         g.set(nk, ng);

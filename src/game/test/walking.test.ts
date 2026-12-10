@@ -203,3 +203,23 @@ describe('smiths do not walk through each other', () => {
     expect(`${a.x},${a.y}`).not.toBe(`${b.x},${b.y}`);
   });
 });
+
+describe('routes past a smith at work', () => {
+  it('a smith does not retry a diagonal step cutting the corner of one who stands at the anvil', () => {
+    const s = newGame();
+    s.coins = 1000;
+    buyUpgrade(s, 'apprentice');
+    // a second anvil facing the first, one tile of aisle between their work tiles
+    expect(build(s, 'anvil', 6, 6, undefined, 2)).toBe(true);
+    const [player, appr] = s.workers;
+    s.mastery.nails = 0; // the player stays in the mini-game at the first anvil
+    s.inv.copper_ingot = 6;
+    enqueue(s, 'nails', false, player.id);
+    enqueue(s, 'nails', false, appr.id);
+    run(s, 25);
+    const anvilJob = s.jobs.find((j) => j.workerId === appr.id);
+    // he reached the second anvil and forged, instead of walking against the player for ever
+    expect(player.state).toBe('minigame');
+    expect(anvilJob === undefined || anvilJob.stepIndex >= 2 || appr.state === 'working').toBe(true);
+  });
+});
