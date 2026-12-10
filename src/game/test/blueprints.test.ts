@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BP_MAX_LEVEL, BP_UPGRADE_COST, RECIPE_BY_ID } from '../data';
-import { blueprintLevel, blueprintUpgradeCost, sellPrice, upgradeBlueprint } from '../state';
-import { blueprintCards } from '../blueprints';
+import { blueprintLevel, blueprintUpgradeCost, load, sellPrice, unlock, unlockBlueprint, upgradeBlueprint } from '../state';
+import { blueprintCards, unlockCards } from '../blueprints';
 import { newGame } from './setup';
 
 describe('blueprints catalogue', () => {
@@ -57,5 +57,56 @@ describe('blueprints catalogue', () => {
     s.knowledge = 100;
     expect(upgradeBlueprint(s, 'axe')).toBe(false); // not learned
     expect(s.knowledge).toBe(100);
+  });
+});
+
+describe('unlocking new blueprints', () => {
+  it('starts with one point; blueprints wait in the lists, not in the catalogue', () => {
+    const s = newGame();
+    expect(s.bpPoints).toBe(1);
+    expect(s.unlocked).not.toContain('hoe');
+    expect(unlockCards(s, true).map((c) => c.key)).toEqual(['hoe']); // «Ковка» is known from the start
+    expect(unlockCards(s, false).map((c) => c.key)).toContain('sickle');
+    expect(blueprintCards(s, 'all', 'price').map((c) => c.item)).not.toContain('hoe');
+  });
+
+  it('unlocking costs a point and opens the recipe', () => {
+    const s = newGame();
+    expect(unlockBlueprint(s, 'hoe')).toBe(true);
+    expect(s.bpPoints).toBe(0);
+    expect(s.unlocked).toContain('hoe');
+    expect(blueprintCards(s, 'tools', 'price').map((c) => c.item)).toContain('hoe');
+    expect(unlockBlueprint(s, 'hoe')).toBe(false); // already open
+  });
+
+  it('needs the tree node first, and a point', () => {
+    const s = newGame();
+    s.bpPoints = 3;
+    expect(unlockBlueprint(s, 'sickle')).toBe(false); // «Нож» not learned
+    s.knowledge = 10;
+    expect(unlock(s, 'knife')).toBe(true);
+    expect(s.bpPoints).toBe(4); // a learned skill pays a point
+    expect(unlockBlueprint(s, 'sickle')).toBe(true);
+    s.bpPoints = 0;
+    expect(unlockBlueprint(s, 'hoe')).toBe(false);
+  });
+
+  it('planned blueprints stay unavailable', () => {
+    const s = newGame();
+    s.bpPoints = 9;
+    expect(unlockCards(s, false).some((c) => !c.recipe)).toBe(true);
+    expect(unlockCards(s, true).every((c) => !!c.recipe)).toBe(true);
+  });
+
+  it('old saves get a point for every skill they learned', () => {
+    const s = newGame();
+    s.unlocked.push('knife');
+    s.upgrades.push('bellows');
+    delete (s as Partial<typeof s>).bpPoints;
+    const saved = JSON.stringify(s);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    const skills = s.upgrades.length + s.unlocked.filter((id) => RECIPE_BY_ID[id].unlockCost > 0).length;
+    expect(skills).toBeGreaterThanOrEqual(2);
+    expect(load().bpPoints).toBe(1 + skills);
   });
 });

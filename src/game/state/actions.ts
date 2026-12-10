@@ -2,7 +2,7 @@
 // unlocking, upgrades, the end of the mini-game (orders are in orders.ts).
 
 import {
-  MAX_WORKERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
+  BP_POINTS_PER_SKILL, MAX_WORKERS, QUALITY_PRICE, RECIPE_BY_ID, SHOP, UPGRADES, type ItemId, type RecipeDef, type UpgradeId,
 } from '../data';
 import { emit } from '../events';
 import { freeTile } from '../movement';
@@ -181,6 +181,7 @@ export function unlock(s: GameState, recipeId: string) {
   if (!r || !canUnlock(s, r)) return false;
   s.knowledge -= r.unlockCost;
   s.unlocked.push(r.id);
+  s.bpPoints += BP_POINTS_PER_SKILL;
   log(s, `Открыт чертёж: ${r.name}.`);
   emit({ type: 'unlock' });
   return true;
@@ -203,6 +204,7 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
     log(s, `${name} теперь работает в кузне.`);
   } else {
     s.upgrades.push(id);
+    s.bpPoints += BP_POINTS_PER_SKILL;
     log(s, id === 'helpers' || id === 'engineers' ? `Изучено: «${u.name}». Их можно нанять в окне «Работники».` : `Куплено: ${u.name}.`);
     // helpers start asking for work at once
     if (id === 'helpers' || id === 'engineers') fillCandidates(s, Math.random);

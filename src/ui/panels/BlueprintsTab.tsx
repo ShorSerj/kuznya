@@ -8,6 +8,7 @@ import type { GameState } from '../../game/state';
 import { Dropdown } from '../Dropdown';
 import { ItemInfo } from '../ItemInfo';
 import { ITEM_ICONS } from '../orderArt';
+import { UnlockBlueprint } from '../UnlockBlueprint';
 import { PixelIcon } from '../PixelIcon';
 import { ICONS } from '../ResourceBar';
 
@@ -21,6 +22,7 @@ export function BlueprintsTab({ s }: { s: GameState }) {
   const [cat, setCat] = useState<BlueprintCategory>('all');
   const [sort, setSort] = useState<BlueprintSort>('price');
   const [info, setInfo] = useState<(typeof ITEMS)[keyof typeof ITEMS]['id'] | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
   const cards = blueprintCards(s, cat, sort);
   return (
     <div className="bp">
@@ -63,10 +65,12 @@ export function BlueprintsTab({ s }: { s: GameState }) {
         {cards.length === 0 && <div className="muted bp-empty">Здесь пока нет чертежей.</div>}
       </div>
       <div className="bp-foot">
-        <button className="bp-new bp-soon has-tip" data-tip="Скоро: свои чертежи" disabled>
+        <button className="bp-new has-tip" data-tip="Разблокировать новый чертёж" onClick={() => setNewOpen(true)}>
           Новый чертёж
+          {s.bpPoints > 0 && <span className="bp-new-n">{s.bpPoints}</span>}
         </button>
       </div>
+      {newOpen && <UnlockBlueprint s={s} onClose={() => setNewOpen(false)} />}
       {info && createPortal(<ItemInfo s={s} item={info} onClose={() => setInfo(null)} />, document.body)}
     </div>
   );

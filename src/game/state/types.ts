@@ -189,6 +189,8 @@ export interface GameState {
   orders: Order[];
   /** Blueprint quality steps bought with ideas per recipe id (state/blueprints.ts). */
   blueprintLevel: Record<string, number>;
+  /** Points to unlock new blueprints («Новый чертёж»): one at the start, one per skill learned. */
+  bpPoints: number;
   /** Good crafts per recipe, drives mastery. */
   mastery: Record<string, number>;
   /** Items crafted at least once (first craft gives knowledge). */
