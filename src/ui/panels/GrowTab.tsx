@@ -4,7 +4,7 @@
 // Learned nodes and the lines between them are green; a node's hover shows
 // «НАЗВАНИЕ – описание», a click opens its card (what it gives, a picture, «Изучить»).
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NODE_BY_ID, TREE, goalAt, type TreeNode } from '../../game/tree';
 import {
@@ -34,6 +34,10 @@ const MIN_Y = Math.min(...TREE.map((n) => n.y));
 const WIDTH = PAD * 2 + (Math.max(...TREE.map((n) => n.x)) - MIN_X) * GAP_X + NODE;
 const HEIGHT = PAD * 2 + (Math.max(...TREE.map((n) => n.y)) - MIN_Y) * GAP_Y + NODE;
 const ROMAN = ['', 'I', 'II', 'III', 'IV'];
+/** Zoom range; the wheel zooms toward the cursor, as on big passive trees. */
+const ZOOM_MIN = 0.3;
+const ZOOM_MAX = 1.6;
+const ZOOM_STEP = 1.15;
 
 /** Top-left corner of a node on the canvas. */
 const pos = (n: TreeNode) => ({ x: PAD + (n.x - MIN_X) * GAP_X, y: PAD + (n.y - MIN_Y) * GAP_Y });
@@ -68,6 +72,44 @@ export function GrowTab({ s }: { s: GameState }) {
 
   const width = WIDTH;
   const height = HEIGHT;
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  // where to scroll once the new size is laid out: keeps the point under the cursor in place
+  const pending = useRef<{ left: number; top: number } | null>(null);
+
+  /** Zooms to z around a point of the view (client coordinates); without one, around the view's centre. */
+  const zoomTo = (z: number, at?: { x: number; y: number }) => {
+    const el = scroll.current;
+    if (!el) return;
+    const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    const r = el.getBoundingClientRect();
+    const vx = at ? at.x - r.left : el.clientWidth / 2;
+    const vy = at ? at.y - r.top : el.clientHeight / 2;
+    // the graph point under (vx, vy), in unscaled canvas pixels
+    const gx = (el.scrollLeft + vx) / zoomRef.current;
+    const gy = (el.scrollTop + vy) / zoomRef.current;
+    zoomRef.current = next;
+    pending.current = { left: gx * next - vx, top: gy * next - vy };
+    setZoom(next);
+  };
+
+  /** The whole tree in view. */
+  const fitAll = () => {
+    const el = scroll.current;
+    if (!el) return;
+    const z = Math.min(el.clientWidth / width, el.clientHeight / height);
+    zoomRef.current = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+    pending.current = { left: 0, top: 0 };
+    setZoom(zoomRef.current);
+  };
+
+  useLayoutEffect(() => {
+    const el = scroll.current;
+    if (!el || !pending.current) return;
+    el.scrollLeft = pending.current.left;
+    el.scrollTop = pending.current.top;
+    pending.current = null;
+  }, [zoom]);
 
   // open with «Кузня» in the middle of the view
   useLayoutEffect(() => {
@@ -76,6 +118,20 @@ export function GrowTab({ s }: { s: GameState }) {
     const c = pos(NODE_BY_ID.smithy);
     el.scrollLeft = c.x + NODE / 2 - el.clientWidth / 2;
     el.scrollTop = c.y + NODE / 2 - el.clientHeight / 2;
+  }, []);
+
+  // the wheel zooms (React's wheel handler is passive and cannot stop the page scrolling)
+  useEffect(() => {
+    const el = scroll.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setTip(null);
+      zoomTo(zoomRef.current * (e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP), { x: e.clientX, y: e.clientY });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+    // zoomTo reads only refs, so the first one stays valid
   }, []);
 
   const goal = goalAt(s.goal.i);
@@ -138,7 +194,8 @@ export function GrowTab({ s }: { s: GameState }) {
         onPointerUp={() => setTimeout(() => (drag.current = null))}
         onPointerLeave={() => (drag.current = null)}
       >
-        <div className="tree-canvas" style={{ width, height }}>
+        <div className="tree-sizer" style={{ width: width * zoom, height: height * zoom }}>
+        <div className="tree-canvas" style={{ width, height, transform: `scale(${zoom})` }}>
           <svg className="tree-lines" width={width} height={height} aria-hidden>
             {edges.map((e) => (
               <path key={e.key} d={e.d} className={e.on ? 'on' : ''} />
@@ -170,6 +227,19 @@ export function GrowTab({ s }: { s: GameState }) {
             );
           })}
         </div>
+        </div>
+      </div>
+      <div className="tree-zoom">
+        <button className="small" onClick={() => zoomTo(zoomRef.current / ZOOM_STEP)} disabled={zoom <= ZOOM_MIN} aria-label="Отдалить">
+          −
+        </button>
+        <span className="tree-zoom-n">{Math.round(zoom * 100)}%</span>
+        <button className="small" onClick={() => zoomTo(zoomRef.current * ZOOM_STEP)} disabled={zoom >= ZOOM_MAX} aria-label="Приблизить">
+          +
+        </button>
+        <button className="small" onClick={fitAll}>
+          Всё дерево
+        </button>
       </div>
       {tip &&
         createPortal(
