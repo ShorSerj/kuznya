@@ -3,7 +3,14 @@ import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import { initSound, playEvent } from './audio/sound';
 import { onGameEvent } from './game/events';
-import './styles.css';
+// CSS split by area; the order matters (later files override earlier ones)
+import './styles/layout.css';
+import './styles/toolbar.css';
+import './styles/workshop.css';
+import './styles/orders.css';
+import './styles/workers.css';
+import './styles/controls.css';
+import './styles/tree.css';
 
 initSound();
 onGameEvent(playEvent);
