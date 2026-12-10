@@ -99,19 +99,22 @@ describe('orders complete by themselves', () => {
     expect(moveStation(s, win[0].uid, 15, 4)).toBe(true); // down the same wall
   });
 
-  it('a piece too poor for its order goes to the chest and the order waits', () => {
+  it('a piece too poor for its order goes to the chest and another is made for the order', () => {
     const s = newGame();
     s.mastery.horseshoe = 5;
-    s.inv.copper_ingot = 1;
+    s.inv.copper_ingot = 3;
     const o = take(s, 73, 1, 2);
     expect(orderComing(s, o)).toBe(1);
-    s.jobs[0].quality = 1; // decided already: plain
-    s.jobs[0].stepIndex = 1;
-    s.jobs[0].phase = 'work';
-    expect(runUntil(s, () => s.jobs.length === 0, 60)).toBe(true);
+    const first = s.jobs[0];
+    first.quality = 1; // decided already: plain
+    first.stepIndex = 1;
+    first.phase = 'work';
+    expect(runUntil(s, () => !s.jobs.includes(first), 60)).toBe(true);
     expect(s.orders).toContain(o);
     expect(o.delivered).toBe(0);
     expect(stock(s)['horseshoe@1']).toBe(1);
+    // the order is not left waiting: a new craft is queued for it
+    expect(orderComing(s, o)).toBe(1);
   });
 });
 
