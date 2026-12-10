@@ -22,6 +22,8 @@ This file is loaded into every turn, so it stays short. Details live in `docs/`,
 
 Do not read `package-lock.json`, `docs/demo.gif`, `docs/3d-preview/`. Read big files in parts (search first, then the lines you need).
 
+Doing a feature? Follow the skill `.claude/skills/kuznya-feature/SKILL.md` (find files fast, test, docs, ship).
+
 ## Commands
 
 - `npm ci` — install (once per fresh clone)
