@@ -167,3 +167,10 @@ select.small { font: inherit; font-size: 13px; color: var(--text); background: v
 .row .short { margin: 8px 0 0; }
 .queue-row .row .short { margin: 0; font-size: 12px; }
 
+/* quick refill hint over a storage (scene3d/edit3d.ts) */
+.bin-tip {
+  position: fixed; z-index: 50; max-width: 280px; padding: 8px 10px; background: rgba(21, 17, 14, 0.96); border: 1px solid #4a3b2e;
+  border-radius: 4px; color: #fff; font-size: 15px; line-height: 1.3; pointer-events: none;
+}
+.bin-tip .tip-icon { width: 18px; height: 18px; vertical-align: -4px; margin: 0 3px; }
+.bin-tip .bad { color: #e0654f; }

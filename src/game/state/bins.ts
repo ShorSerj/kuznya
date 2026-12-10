@@ -72,3 +72,17 @@ export function restockBin(s: GameState, uid: number, n: number) {
   if (restockBlocker(s, uid, n) !== null) return false;
   return buy(s, binOf(s, uid)!.item!, n);
 }
+
+/** Fill a storage to the brim in one go (right click in the scene): n = the room it has, cost = shop price of that, why = what stops it. */
+export function refillPlan(s: GameState, uid: number) {
+  const st = binOf(s, uid);
+  const n = st ? binRoom(s, uid) : 0;
+  const cost = n * (st ? SHOP[st.item!] ?? 0 : 0);
+  const why = !st ? null : n === 0 ? 'склад полон' : restockBlocker(s, uid, n);
+  return { n, cost, why, item: st?.item as ItemId | undefined };
+}
+
+export function refillBin(s: GameState, uid: number) {
+  const { n, why } = refillPlan(s, uid);
+  return why === null && restockBin(s, uid, n);
+}
