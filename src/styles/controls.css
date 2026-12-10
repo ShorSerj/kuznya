@@ -1,0 +1,122 @@
+/* Our own hover tooltips (data-tip, ui/Tooltip.tsx): shown at once and kept while the window redraws every tick,
+   unlike the browser's title tooltips, which wait and drop out */
+/* :where() keeps it weaker than a badge that is placed absolutely */
+:where(.has-tip) { position: relative; }
+.tip-layer {
+  position: fixed; z-index: 1000; display: none; left: 0; top: 0;
+  width: max-content; max-width: 260px; padding: 5px 10px; pointer-events: none; white-space: normal; text-align: left;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 400; line-height: 1.3; color: var(--text);
+  background: rgba(22, 17, 13, 0.97); border: 1px solid #5a4936; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+/* work assignment: drag a card to a column; «Изменить» on the info card opens the choices above it */
+.wdrag { cursor: grab; }
+.wcol-body.list .wdrag { width: 100%; }
+.wcol.drop .wcol-body { border-color: var(--ember); background: rgba(60, 36, 20, 0.5); }
+.wi-job-text { position: relative; }
+.wi-work-menu {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 6; width: 340px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+  background: #1d1814; border: 2px solid #5a4936; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+}
+.wi-work-menu button { text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; background: #2a221b; border-radius: 2px; }
+.wi-work-menu button.active { border-color: var(--ember); color: #f0c860; }
+
+/* a drop-down in the game's style (the browser's select looks foreign): the list opens below, above when no room */
+.dd { position: relative; width: 240px; }
+.dd-btn {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 15px; text-align: left; background: #1a1511; border: 1px solid #5a4936; border-radius: 2px;
+}
+.dd-btn.open { border-color: #8a6a3a; }
+.dd-arrow { flex: none; width: 0; height: 0; border: 5px solid transparent; border-bottom: 0; border-top: 6px solid var(--muted); }
+.dd-btn.open .dd-arrow { transform: rotate(180deg); }
+.dd-menu.up { top: auto; bottom: calc(100% + 4px); }
+.dd-btn:focus-visible { outline: none; border-color: #8a6a3a; }
+.dd-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 6; padding: 4px; display: flex; flex-direction: column; gap: 2px;
+  background: #1d1814; border: 2px solid #5a4936; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+}
+.dd-menu button { padding: 6px 10px; text-align: left; font-family: Georgia, 'Times New Roman', serif; font-size: 15px; background: transparent; border: 1px solid transparent; border-radius: 2px; }
+.dd-menu button:hover { background: #2a221b; border-color: #5a4936; }
+.dd-menu button.active { color: #f0c860; }
+.dd-menu button { display: flex; align-items: center; gap: 6px; }
+.dd-check { flex: none; width: 14px; color: var(--text); }
+.dd-pic { flex: none; width: 20px; display: grid; place-items: center; }
+.dd-icon { width: 18px; height: 18px; }
+.dd-wide { width: 270px; }
+
+/* stat points (Ser's sample): «−»/«+» before each stat, planned pips and changes in green, «Подтвердить» */
+.wi-pm { flex: none; display: flex; gap: 4px; }
+.wi-plus {
+  flex: none; width: 22px; height: 22px; padding: 0; line-height: 18px; font-size: 16px; font-weight: 700;
+  color: var(--text); background: #2a221b; border: 1px solid #6e5c48; border-radius: 2px;
+}
+.wi-plus:hover:not(:disabled) { background: #4a3a2a; }
+.wi-plus:disabled { opacity: 0.3; }
+.wi-stat .pips i.add { background: #6cc04a; }
+.wi-delta { margin-left: 4px; font-style: normal; font-size: 12px; color: #7ad05a; }
+.wi-points { color: #7ad05a; font-size: 15px; }
+.wi-confirm { border-color: #6cc04a; color: #b8f09a; background: #2a3a1e; }
+.wi-grow { flex: none; min-height: 40px; display: flex; justify-content: flex-start; align-items: center; gap: 10px; padding: 4px 0 8px; font-family: Georgia, 'Times New Roman', serif; font-size: 14px; }
+.wi-soon-btn { opacity: 0.5; }
+
+/* «Изменить тип задачи»: cards over the worker card */
+.stage .window-tasktype {
+  left: 50%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, calc(-50% - 30px)); z-index: 30;
+  width: min(700px, calc(100% - 24px)); height: auto; max-height: none;
+}
+.window-tasktype .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; }
+.tt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px; }
+.tt-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tt-ring {
+  width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(#15110e 58%, #6e5c48 60%, #9a8064 66%, #4a3d30 70%);
+}
+.tt-icon { width: 52px; height: 52px; }
+.tt-name {
+  width: 100%; height: 92px; display: grid; place-items: center; padding: 6px; text-align: center;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 15px; border: 1px solid #4a3d30; background: rgba(14, 11, 9, 0.5);
+}
+.tt-card.soon .tt-ring, .tt-card.soon .tt-name { opacity: 0.45; }
+.tt-chosen { height: 30px; display: grid; place-items: center; font-family: Georgia, 'Times New Roman', serif; color: var(--text); }
+.tt-card button { width: 100%; height: 30px; }
+.window-worker .dd { width: 270px; }
+.wi-left .wi-left-foot { height: 84px; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 6px; }
+.wi-left-foot .wi-soon-btn { font-size: 13px; padding: 4px 8px; }
+.wi-mood { margin-top: 6px; font-size: 13px; display: inline-block; }
+.window-tasktype .window-head h2 { color: var(--text); }
+.tt-name { font-weight: 700; }
+.mood-icon { width: 18px; height: 18px; vertical-align: -4px; }
+.workers-mood { margin-left: 18px; font-family: Georgia, 'Times New Roman', serif; font-size: 16px; }
+.wi-wage .wi-plus { margin: 0 4px; vertical-align: 2px; }
+
+/* «Мастерская → Работники»: «+N» seats in the top left of a seat tile */
+.shop-seats {
+  position: absolute; left: 4px; top: 2px; display: flex; align-items: center; gap: 2px; font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 0 #000, 0 0 3px #000;
+}
+.seat-icon { width: 10px; height: 10px; fill: #e8dcc8; filter: drop-shadow(0 1px 0 #000); }
+.shop-tile.soon { filter: grayscale(0.4) brightness(0.45); }
+
+/* «Предупреждение» over the hiring window (Ser's sample: no seat for a new worker) */
+.warn-layer { position: absolute; inset: -40px; z-index: 20; display: grid; place-items: center; background: rgba(0, 0, 0, 0.35); }
+.stage .warn-window { position: relative; left: auto; bottom: auto; width: 480px; min-height: 230px; }
+.warn-window .window-head h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 400; color: var(--text); }
+.warn-text { flex: 1; display: grid; place-items: center; margin: 0; padding: 30px 40px; text-align: center; font-family: Georgia, 'Times New Roman', serif; font-size: 19px; line-height: 1.4; }
+
+/* «День закончился»: a dark band across the scene, the button under the title, a warning below */
+.dayend { position: absolute; left: 0; right: 0; top: 14%; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.dayend-band {
+  width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0 18px; pointer-events: auto;
+  background: linear-gradient(90deg, rgba(14, 11, 9, 0) 0%, rgba(14, 11, 9, 0.86) 18%, rgba(14, 11, 9, 0.86) 82%, rgba(14, 11, 9, 0) 100%);
+  border-top: 1px solid rgba(90, 73, 54, 0.6); border-bottom: 1px solid rgba(90, 73, 54, 0.6);
+}
+.dayend-band h2 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 34px; font-weight: 400; color: #f2e8d8; text-shadow: 0 2px 4px #000; }
+.dayend-band button { font-family: Georgia, 'Times New Roman', serif; font-size: 15px; padding: 6px 14px; border: 3px double #8a7a66; background: #2a231d; }
+.dayend-band button:disabled { opacity: 0.6; cursor: default; }
+.dayend-warn { display: flex; align-items: center; gap: 10px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #cfc4b4; text-shadow: 0 1px 3px #000; pointer-events: auto; }
+.dayend-warn svg { width: 26px; height: 24px; flex: none; }
+.dayend-note { font-size: 14px; color: var(--muted); font-family: Georgia, 'Times New Roman', serif; text-shadow: 0 1px 3px #000; }
+/* beside the workshop panel, like the scene */
+.stage:has(.window-build) .dayend { right: 368px; }
+
