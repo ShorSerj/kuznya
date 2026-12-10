@@ -33,6 +33,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     dayOver: false,
     nextOrderAt: 8,
     candidates: [],
+    goal: { i: 0, n: 0 },
   };
   fillCandidates(s, rng);
   return s;

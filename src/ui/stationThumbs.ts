@@ -10,7 +10,7 @@ import { restModel, soonModel, type SoonRest } from '../scene3d/restModels';
 
 /** A «скоро» piece of the rest corner, for its greyed shop tile. */
 export function soonThumb(kind: SoonRest) {
-  return url(`soon:${kind}`, () => soonModel(kind));
+  return render(`soon:${kind}`, () => soonModel(kind));
 }
 
 const SIZE = 160;
@@ -40,7 +40,12 @@ function getStage() {
 }
 
 /** focus: look at this point of the model instead of its whole box, from `dist` away (portraits). */
-function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector3; dist: number; w?: number; h?: number }) {
+function render(
+  key: string,
+  make: () => THREE.Object3D,
+  focus?: { at: THREE.Vector3; dist: number; w?: number; h?: number },
+  size?: { w: number; h: number },
+) {
   let u = cache.get(key);
   if (u !== undefined) return u;
   const st = getStage();
@@ -56,8 +61,8 @@ function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector
   st.camera.position.copy(centre).add(side.normalize().multiplyScalar(dist));
   st.camera.lookAt(centre);
   // a bigger or taller picture (the worker info card) renders at its own size, then back to tiles
-  const w = focus?.w ?? SIZE;
-  const h = focus?.h ?? SIZE;
+  const w = focus?.w ?? size?.w ?? SIZE;
+  const h = focus?.h ?? size?.h ?? SIZE;
   st.renderer.setSize(w, h);
   st.camera.aspect = w / h;
   st.camera.updateProjectionMatrix();
@@ -74,8 +79,14 @@ function url(key: string, make: () => THREE.Object3D, focus?: { at: THREE.Vector
   return u;
 }
 
+/** A big picture of a station for the «Дерево мастерства» info card. */
+export function stationShot(kind: StationKind, item?: ItemId, bellows = false) {
+  return stationThumb(kind, item, bellows, { w: 420, h: 300 });
+}
+
 /** Picture of a station as it stands in the workshop; storages are shown part full. */
-export function stationThumb(kind: StationKind, item?: ItemId, bellows = false) {
+export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, size?: { w: number; h: number }) {
+  const url = (key: string, make: () => THREE.Object3D) => render(size ? `${key}@big` : key, make, undefined, size);
   switch (kind) {
     case 'forge':
       return url(`forge:${bellows}`, () => forgeModel(bellows).group);
@@ -105,7 +116,7 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false) 
 
 /** A smith from head to boots, facing us, for the worker info card. */
 export function smithFull(shirt: string) {
-  return url(
+  return render(
     `full:${shirt}`,
     () => {
       const rig = smithModel(shirt);
@@ -119,7 +130,7 @@ export function smithFull(shirt: string) {
 
 /** Head and shoulders of a smith in his shirt, for the worker cards. */
 export function smithPortrait(shirt: string) {
-  return url(
+  return render(
     `portrait:${shirt}`,
     () => {
       const rig = smithModel(shirt);

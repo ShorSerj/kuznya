@@ -158,6 +158,8 @@ export interface GameState {
   /** 19:00 came: the clock stands until the player starts the next day (workday.ts). */
   dayOver: boolean;
   nextOrderAt: number;
+  /** «Дерево мастерства» milestone: which one (tree.ts goalAt) and progress toward it. */
+  goal: { i: number; n: number };
   /** People asking for work: three slots, null where one was hired (refills next day or on «Обновить»). */
   candidates: (Candidate | null)[];
 }

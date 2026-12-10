@@ -12,6 +12,7 @@ import { autoQuality, hasInputs, needsMinigame, skipsStep, stepTime } from './ru
 import { crackFactor, spoilChance, xpFactor } from './traits';
 import type { GameState, Job, Rng, Station, Worker } from './types';
 import { deliverPiece } from './orders';
+import { goalPiece } from './tree';
 import { byPreference, takesJob } from './work';
 import { jobStarted, putJobBack, rest } from './workday';
 
@@ -249,6 +250,7 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station
     const poor = job.orderId != null && s.orders.some((o) => o.id === job.orderId) ? ' Для заказа не годится.' : '';
     log(s, `${w.name}: готово — ${r.name}${qText}, ${isGood(r.output) ? 'положил в сундук' : 'отнёс на склад'}.${poor}`);
   }
+  goalPiece(s, r.output, q, r.qty);
   if (r.level > 0 && q >= 1) s.mastery[r.id] = (s.mastery[r.id] ?? 0) + 1;
   if (!s.crafted.includes(r.output)) {
     s.crafted.push(r.output);

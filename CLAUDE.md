@@ -18,6 +18,7 @@ Read this map first and open only the files the task needs. Do not read `package
 ```
 src/main.tsx              entry: mounts React, wires game events to sound
 src/game/                 game rules, pure TS, no rendering (tests drive it directly)
+  tree.ts                 «Дерево мастерства» data: TREE nodes (kind base/recipe/upgrade/soon, col/row, tier, after), goals (goalAt)
   process.ts              real-life process of each product («Техпроцесс» card), with notes where the game simplifies
   data.ts                 static content: items, recipes, shop prices, upgrades, stations, grid size, balance constants
   state/                  the game state and every rule that changes it; import from '../game/state'
@@ -39,6 +40,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     sim.ts                tick(): clock (stops at 19:00: endDay), wages, orders, runs each smith; startNextDay («Начать следующий день»)
     workday.ts            working day and rest: seats (seatSpot, seatCount), rest() walks to a seat, jobStarted/putJobBack at 19:00, offDuty, nextDayBlocker, comfort (restComfort, restMood)
     jobs.ts               smith work cycle: pick job -> fetch inputs -> work steps at booked station -> deliver; carrying/activity text
+    tree.ts               tree rules: isLearned/nodeState/nodeBlocker/learnNode/learnableCount; goal progress goalPiece/goalOrder
     save.ts               localStorage save/load + migrations of old saves
   movement.ts             walking on the grid: pathfinding, not walking through each other, giving way, idle spots
   minigame.ts             forging mini-game rules (hammer rhythm + heat)
@@ -81,8 +83,9 @@ src/ui/                   React
   HireWindow.tsx          «Нанять кузнеца»: three candidates with trait tiles, wage, price; «Обновить»; stat legend; TraitTile; «Предупреждение» when no seat is free
   traitIcons.ts           pixel icons of traits (TRAIT_ICONS)
   BinWindow.tsx           a resource storage's window (opened by clicking it): material type + «Изменить», count, buy 1/5/10
-  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие), WorkersTab (Работники)
+  panels/Dock.tsx         bottom icon dock (HEADINGS: window titles longer than the dock label); each icon opens its section in a window; one file per section: WorkTab, StoreTab, OrdersTab, BuildTab (Мастерская), GrowTab (Развитие = «Дерево мастерства»), WorkersTab (Работники)
   stationThumbs.ts        «Мастерская» tile pictures: each station's 3D model rendered once off screen into a data URL; smithPortrait()/smithFull() for worker cards and the info card
+  treeArt.ts              «Дерево мастерства» pictures: nodeArt (small, on the node), nodeShot (big, info card; stationShot/smithFull renders or pixel icons)
   workerIcons.ts          pixel icons of «Работники»: dock button, stat icons, SPECIALTIES (badge per specialty), WORK_ICONS (work kinds), PICK_ICONS («Порядок создания»)
 src/audio/sound.ts        synthesized sounds, mute flag
 src/styles.css            all CSS
@@ -90,7 +93,19 @@ src/styles.css            all CSS
 ```
 
 Ideas (lightbulb) are `GameState.knowledge`: the currency of «Развитие». Smiths earn them with the «Инженерный чертёж» job
-at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts and orders.
+at the drafting table (a recipe with `output: null` and `ideas`), plus first crafts, orders and milestones.
+
+«Дерево мастерства» (dock «Развитие», `panels/GrowTab.tsx`, Ser's sample): a sideways-scrolling graph (wheel or drag) of
+square nodes joined by curves, laid out by `tree.ts` TREE col/row. Node kinds: `base` (what the smithy has from the start:
+forge, barrel, forging, drafting, orders, storages, chests, smiths, rest; always learned, shown so the player can read what
+it gives), `recipe` (learned for ideas = RECIPES unlockCost via `unlock`), `upgrade` (bought for coins via `buyUpgrade`: bellows),
+`soon` (planned: iron, steel, oil, casting, helpers, scientist, cashier, routes, storages II, miners, lumberjacks; greyed «скоро»).
+A node needs all its `after` nodes learned (a test checks the recipes' own after/requires lie on that path). Learned nodes and
+lines between learned nodes are green with a ✓; roman numerals = `tier`. Hover: «НАЗВАНИЕ – описание» + price/blocker. Click
+opens the info card (title, `info` text, big picture from `treeArt.ts`, «Изучить» or «Изучено», ⚒ for recipes). The banner on
+top is the current milestone (`GameState.goal` {i, n}, `goalAt(i)`: pieces of at least a quality, or orders done; reaching it pays
+`ideas` and the next one starts, endless) and «Число навыков, которые можно разблокировать» = `learnableCount` (also the dock badge).
+Unlocks still cost ideas (and coins for upgrades); milestones are one more source of ideas, so the old economy holds.
 
 Storage: each material has its own storage (`bin`, 1 tile, +`BIN_CAP`). Ingots lie on a low pallet, wood on an iron rack,
 ore/coal/tin in a crate; the picture shows the stock piece by piece and a small dark tag above (icon + number) shows how much
@@ -220,7 +235,7 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 | Water barrel, cold edge | `cool`/`harden` steps in knife/axe RECIPES; `rules.ts` skipsStep, stepTime (AIR_COOL); `jobs.ts` hardenEdge, coolingOnAir | `models.ts` barrelModel, steam in `Scene3D.ts` |
 | Process card («Техпроцесс») | `process.ts` PROCESS; step `label`s in `data.ts` | `ui/ProcessCard.tsx` |
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
-| Development tree | `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade | `panels/GrowTab.tsx` |
+| Development tree («Дерево мастерства»), milestones | `tree.ts` TREE/goalAt; `state/tree.ts`; `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade; goal hooks in `jobs.ts` finishJob, `orders.ts` completeOrder | `panels/GrowTab.tsx`, `treeArt.ts`, `stationThumbs.ts` stationShot |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
 | Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |
@@ -256,6 +271,8 @@ Each also needs a test in `state.test.ts` and, if saved state changes, a migrati
   the rule is; an icon in `ui/traitIcons.ts` TRAIT_ICONS. Candidates roll it on their own.
 - **Add a seat or rest furniture**: `data.ts` RestKind + STATION_DEFS (`seats` ≤ w, `comfort`) + SEAT_KINDS/FOOD_KINDS;
   model in `restModels.ts` restModel (seat at SEAT_Y, back half, facing +z). Thumbs, shop tile and placement come by themselves.
+- **Add a skill to «Дерево мастерства»**: an entry in `tree.ts` TREE (free col/row, `after`, `desc` for the tooltip, `info` for the card;
+  `kind: 'soon'` until it works, then `recipe`/`upgrade` pointing at RECIPES/UPGRADES); a picture in `ui/treeArt.ts` PICS.
 - **Add a game event / sound**: type in `events.ts`, `emit()` in the rule, case in `sound.ts` playEvent.
 - **Change the save format**: field in `types.ts`, default in `newgame.ts`, `??=` in `save.ts` load() inside `version === 1`
   (no version bump so far: bump `version` and SAVE_KEY only when a change cannot be migrated in place).

@@ -7,6 +7,7 @@ import { ITEMS, MAX_TAKEN_ORDERS, RECIPES, RECIPE_BY_ID, URGENT_TTL, type ItemId
 import { emit } from '../events';
 import { enqueue, freeStock } from './actions';
 import { add, log, parseKey, stock } from './inventory';
+import { goalOrder } from './tree';
 import type { GameState, Order } from './types';
 
 /** Items in the store good enough for this order. */
@@ -143,6 +144,7 @@ function completeOrder(s: GameState, o: Order) {
   s.orders = s.orders.filter((x) => x !== o);
   log(s, `Заказ выполнен: ${ITEMS[o.item].name} × ${o.qty}, +${o.reward} монет, +1 идея.`);
   emit({ type: 'coins', amount: o.reward });
+  goalOrder(s);
 }
 
 /**

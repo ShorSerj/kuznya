@@ -74,6 +74,7 @@ export function load(): GameState {
         giveChest(s);
         // saves from before the working day: the day goes on, and benches with a seat for everyone
         s.dayOver ??= false;
+        s.goal ??= { i: 0, n: 0 };
         giveBench(s);
         return s;
       }
