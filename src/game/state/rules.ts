@@ -2,7 +2,7 @@
 
 import { moodFactor } from './mood';
 import {
-  AIR_COOL, LINING_SPEED, MATERIALS, MINIGAMES, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPES, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
+  AIR_COOL, BELLOWS_SPEED, LINING_SPEED, MATERIALS, MINIGAMES, MASTERY_CRAFTS, MASTERY_SKILL_GAP, RECIPES, RECIPE_BY_ID, SHOP, SHOP_AFTER, type ItemId, type Quality, type RecipeDef, type StepDef,
 } from '../data';
 import { count } from './inventory';
 import type { GameState, Job, Station, Worker } from './types';
@@ -37,12 +37,12 @@ export function needsMinigame(s: GameState, w: Worker, job: Job) {
 export function stepTime(s: GameState, r: RecipeDef, i: number, w?: Worker, st?: Station) {
   // past the last step (carrying the piece to the store): the last step's time
   const step = r.steps[Math.min(i, r.steps.length - 1)];
-  const fast = (step.station === 'forge' || step.station === 'smelter') && s.upgrades.includes('bellows');
+  const fast = step.station === 'forge' && st?.kind === 'forge' && st.lvl === 2;
   // no water barrel: before cold work the smith waits for the piece to cool on air
   const prev = r.steps[Math.min(i, r.steps.length - 1) - 1];
   const wait = step.harden && prev?.cool && skipsStep(s, prev) ? AIR_COOL : 0;
   const lined = step.station === 'smelter' && st?.kind === 'smelter' && st.lvl === 2 ? LINING_SPEED : 1;
-  return (fast ? step.time * 0.75 : step.time) * lined * workFactor(w, step.station) * moodFactor(w) + wait;
+  return (fast ? step.time * BELLOWS_SPEED : step.time) * lined * workFactor(w, step.station) * moodFactor(w) + wait;
 }
 
 /** An optional step (cooling in the barrel) is passed over when the workshop has nowhere to do it. */

@@ -19,10 +19,11 @@ tile shows locked until then. Built from «Обработка металла»; 
 
 Ingots are smelted at their own station, `smelter` (a clay shaft furnace taller than a man, 2×2 tiles, 200 coins; Ser: real ones were big, bigger than the forge): copper from ore and coal,
 bronze from copper and tin in a crucible. The forge only heats blanks. It is built in «Мастерская» once «Плавка меди» is
-learned (`data.ts` STATION_AFTER, `layout.ts` canBuild; locked tile with a hint in `BuildTab.tsx`). The bellows speed both forge and
-smelter (`rules.ts` stepTime). Without a smelter `orders.ts` planOrder asks for ingots instead of ore (`hasStations`).
+learned (`data.ts` STATION_AFTER, `layout.ts` canBuild; locked tile with a hint in `BuildTab.tsx`). Bellows are a forge upgrade (see below); the smelter has its own lining upgrade. Without a smelter `orders.ts` planOrder asks for ingots instead of ore (`hasStations`).
 Old saves that knew smelting get one beside the forge for free (`layout.ts` giveSmelter). Model: `models.ts` smelterModel
 (glowing tap hole as `coals`, light and smoke in `Scene3D.ts`). Its depth comes from `StationDef.d` (missing = 1): `layout.ts` footprint/standSpot/tilesOf put the work line past it. Tests: `test/smelter.test.ts`.
+
+Bellows («Меха для горна», Ser: upgrade by click, like the lining): tree node `bellows` = upgrade `bellows` (100 coins) gives the right to fit them and still unlocks bronze. Clicking a forge opens `ui/ForgeWindow.tsx` with the same arrow button (`UpgradeButton`, `layout.ts` upgradeBlocker/upgradeStation, `BELLOWS_PRICE` 80): that forge gets `Station.lvl = 2`, its forging steps take 25% less (`BELLOWS_SPEED`, `rules.ts` stepTime takes the station), and the bellows show on its model (`forgeModel(bellows)`). Per forge, not global; the smelter no longer uses them. Old saves with the skill learned get `lvl = 2` on every forge (`save.ts`). Refund counts the full price (`storeCost`).
 
 Fireclay lining («Огнеупорная обмазка», Ser): tree node `lining` = upgrade `lining` (100 coins, `treeFurnaces.ts`). Clicking a smelter opens `ui/SmelterWindow.tsx` (top right) with the same arrow button as storages (`UpgradeButton`, `layout.ts` upgradeBlocker/upgradeStation, `LINING_PRICE` 120 coins): the smelter gets `Station.lvl = 2`. A lined smelter melts 20% faster (`LINING_SPEED`, `rules.ts` stepTime takes the station) and every 4th melt gives one more ingot (`LINING_BONUS_EVERY`, `Station.melts`, `jobs.ts` advanceStep: ore not lost to slag). Look: paler chamotte shaft, firebrick ring, iron bands (`smelterModel(bellows, lined)`). Refund counts the full price (`storeCost`).
 

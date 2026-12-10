@@ -48,13 +48,31 @@ describe('smelter', () => {
     expect(runUntil(s, () => s.inv.copper_ingot === 1, 30)).toBe(true);
   });
 
-  it('the bellows speed up the smelter too', () => {
+  it('bellows are a forge upgrade: learned first, paid per forge, only that forge is faster', () => {
     const s = newGame();
-    const r = RECIPE_BY_ID.copper_ingot;
-    const slow = stepTime(s, r, 0);
-    s.coins = 500;
+    const forge = s.stations.find((x) => x.kind === 'forge')!;
+    const r = RECIPE_BY_ID.axe;
+    const si = r.steps.findIndex((x) => x.station === 'forge');
+    s.coins = 1000;
+    expect(upgradeBlocker(s, forge.uid)).toMatch(/Меха для горна/);
     expect(buyUpgrade(s, 'bellows')).toBe(true);
-    expect(stepTime(s, r, 0)).toBeCloseTo(slow * 0.75);
+    const plain = stepTime(s, r, si, undefined, forge);
+    expect(stepTime(s, r, si)).toBeCloseTo(plain);
+    const before = s.coins;
+    expect(upgradeStation(s, forge.uid)).toBe(true);
+    expect(before - s.coins).toBe(80);
+    expect(stepTime(s, r, si, undefined, forge)).toBeCloseTo(plain * 0.75);
+    // the smelter no longer depends on the bellows
+    const sm = s.stations.find((x) => x.kind === 'smelter')!;
+    expect(stepTime(s, RECIPE_BY_ID.copper_ingot, 0, undefined, sm)).toBeCloseTo(RECIPE_BY_ID.copper_ingot.steps[0].time);
+  });
+
+  it('old saves with the bellows learned get them on every forge', () => {
+    const s = newGame();
+    s.upgrades.push('bellows');
+    const saved = JSON.stringify(s);
+    (globalThis as { localStorage?: unknown }).localStorage = { getItem: () => saved };
+    expect(load().stations.find((x) => x.kind === 'forge')!.lvl).toBe(2);
   });
 
   it('without a smelter a taken order asks for ingots, not ore', () => {

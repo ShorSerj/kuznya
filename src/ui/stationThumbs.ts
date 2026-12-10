@@ -123,7 +123,7 @@ export function stationThumb(kind: StationKind, item?: ItemId, bellows = false, 
   const url = (key: string, make: () => THREE.Object3D) => render(size ? `${key}@big` : key, make, undefined, size);
   switch (kind) {
     case 'forge':
-      return url(`forge:${bellows}`, () => forgeModel(bellows).group);
+      return url(`forge:${bellows || lvl === 2}`, () => forgeModel(bellows || lvl === 2).group);
     case 'smelter':
       return url(`smelter:${bellows}:${lvl === 2}`, () => smelterModel(bellows, lvl === 2).group);
     case 'anvil':

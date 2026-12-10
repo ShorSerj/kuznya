@@ -90,6 +90,7 @@ src/ui/                   React
   panels/MineShop.tsx     «Мастерская шахты»: the mine's shop
   panels/ForestShop.tsx   «Мастерская леса»: the forest's shop (replaces the forge's tabs while in the forest)
   LocationBar.tsx         bottom-left icons (forest, mine), «В кузню» and the forest/mine card (cart, workers)
+  ForgeWindow.tsx         a forge's window (click it in the scene): bellows upgrade
   SmelterWindow.tsx       a smelter's window (click it in the scene): fireclay lining upgrade
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   UpgradeButton.tsx       arrow in storage/chest windows: upgrade to level 2

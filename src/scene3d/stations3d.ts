@@ -32,13 +32,12 @@ export interface View {
 export function stationModel(s: GameState, st: Station): [string, () => { group: THREE.Group; coals?: THREE.Mesh }] {
   switch (st.kind) {
     case 'forge': {
-      const b = s.upgrades.includes('bellows');
+      const b = st.lvl === 2;
       return [`forge:${b}`, () => forgeModel(b)];
     }
     case 'smelter': {
-      const b = s.upgrades.includes('bellows');
       const lined = st.lvl === 2;
-      return [`smelter:${b}:${lined}`, () => smelterModel(b, lined)];
+      return [`smelter:${lined}`, () => smelterModel(false, lined)];
     }
     case 'anvil':
       return ['anvil', () => ({ group: anvilModel() })];
