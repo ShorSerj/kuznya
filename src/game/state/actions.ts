@@ -12,7 +12,9 @@ import { storageCap } from './layout';
 import { makeWorker } from './newgame';
 import { canBuy, canUnlock, scoreToQuality } from './rules';
 import type { GameState } from './types';
-import { HIRES } from './workers';
+import { HIRES, smiths } from './workers';
+import { dropTask } from './helpers';
+import { fillCandidates } from './hiring';
 
 export function buy(s: GameState, item: ItemId, n: number) {
   const price = SHOP[item];
@@ -70,7 +72,8 @@ export function hasRoom(s: GameState, r: RecipeDef) {
 /** Finished pieces in all chests (and any an old save still keeps loose). */
 function goodsHeld(s: GameState) {
   const loose = Object.entries(s.inv).filter(([k]) => isGood(parseKey(k).item)).reduce((a, [, n]) => a + n, 0);
-  return s.stations.reduce((a, st) => a + (st.kind === 'chest' ? chestCount(st) : 0), loose);
+  // chests, and pieces left at the stations for a helper
+  return s.stations.reduce((a, st) => a + chestCount(st), loose);
 }
 
 /** Finished pieces that queued and running jobs will still put in the chests. */
@@ -187,7 +190,7 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
   const repeatable = id === 'apprentice';
   if (s.coins < u.cost || (!repeatable && s.upgrades.includes(id))) return false;
   if (u.after && !s.unlocked.includes(u.after)) return false;
-  if (id === 'apprentice' && s.workers.length >= MAX_WORKERS) return false;
+  if (id === 'apprentice' && smiths(s.workers).length >= MAX_WORKERS) return false;
   s.coins -= u.cost;
   if (id === 'apprentice') {
     // the first hire not working here yet
@@ -199,7 +202,9 @@ export function buyUpgrade(s: GameState, id: UpgradeId) {
     log(s, `${name} теперь работает в кузне.`);
   } else {
     s.upgrades.push(id);
-    log(s, `Куплено: ${u.name}.`);
+    log(s, id === 'helpers' ? 'Изучено: «Помощники». Их можно нанять в окне «Работники».' : `Куплено: ${u.name}.`);
+    // helpers start asking for work at once
+    if (id === 'helpers') fillCandidates(s, Math.random);
   }
   return true;
 }
@@ -221,6 +226,8 @@ export function finishMinigame(s: GameState, workerId: number, score: number) {
 export function fireWorker(s: GameState, id: number) {
   const w = s.workers.find((x) => x.id === id);
   if (!w || w.isPlayer) return false;
+  // a helper's bag goes back to the stores, the smith he was bringing to fetches himself
+  dropTask(s, w);
   const job = w.jobId === null ? undefined : s.jobs.find((j) => j.id === w.jobId);
   if (job) {
     const r = RECIPE_BY_ID[job.recipeId];
@@ -231,7 +238,7 @@ export function fireWorker(s: GameState, id: number) {
       // at work the inputs are in the forge or on the anvil already: they come back whole
       if (job.phase === 'work') for (const [item, n] of Object.entries(r.inputs)) add(s, item, n ?? 0);
       else for (const [k, n] of Object.entries(job.carried)) add(s, k, n);
-      Object.assign(job, { workerId: null, assignee: null, phase: 'fetch', carried: {}, stepIndex: 0, progress: 0, quality: null, spoiled: false, stationUid: null });
+      Object.assign(job, { workerId: null, assignee: null, porter: null, phase: 'fetch', carried: {}, stepIndex: 0, progress: 0, quality: null, spoiled: false, stationUid: null });
     }
   }
   for (const j of s.jobs) if (j.assignee === id) j.assignee = null;

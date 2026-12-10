@@ -21,7 +21,10 @@ export interface Station {
   y: number;
   /** For a resource storage: the material it holds. */
   item?: ItemId;
-  /** For a chest: the finished goods in it (inventory keys, `item@quality`). */
+  /**
+   * For a chest: the finished goods in it (inventory keys, `item@quality`). On other stations: pieces
+   * a smith left there for a helper to carry to a chest (helpers.ts).
+   */
   goods?: Record<string, number>;
   /** Which side the smith stands on; missing means 0 (in front, below). */
   rot?: Rot;
@@ -37,7 +40,21 @@ export interface WorkerStats {
   smithing: number;
   /** Work at the workbench. */
   carpentry: number;
+  /** Helpers only: «Размер сумки», units carried in one trip (helpers.ts). */
+  bag?: number;
 }
+
+/** What a worker is hired as: a smith makes things, a helper carries and smelts (helpers.ts). */
+export type Role = 'smith' | 'helper';
+
+/**
+ * A helper's chores (any mix of them, set in his info card): carry finished pieces from the
+ * stations to the chests, bring materials from the storages to a smith at his station, smelt ingots.
+ */
+export type Chore = 'items' | 'restock' | 'smelt';
+
+/** What a helper is busy with: bringing a smith's materials, or clearing finished pieces off a station. */
+export type HelperTask = { kind: 'restock'; jobId: number } | { kind: 'items'; uid: number };
 
 export type WorkMode = 'all' | 'orders' | 'stock' | 'research';
 export type PickOrder = 'none' | 'pricey' | 'cheap' | 'hard' | 'easy' | 'metal' | 'wood';
@@ -48,6 +65,14 @@ export interface Worker {
   id: number;
   name: string;
   isPlayer: boolean;
+  /** Missing in old saves: a smith. */
+  role?: Role;
+  /** Helpers: which chores he does. */
+  chores?: Chore[];
+  /** Helpers: the trip in progress. */
+  task?: HelperTask | null;
+  /** Helpers: what is in his bag (inventory keys). */
+  load?: Record<string, number>;
   level: number;
   xp: number;
   /** 1..STAT_MAX each; see workers.ts for what they change. */
@@ -112,6 +137,8 @@ export interface Job {
   orderId?: number | null;
   /** Taken order this job was queued for, intermediates (ingots) included: «only orders» smiths take these. */
   forOrder?: number | null;
+  /** Helper bringing the inputs to the smith at his station; the smith does not walk to the stores himself. */
+  porter?: number | null;
 }
 
 export type JobPhase = 'fetch' | 'work' | 'deliver';
@@ -162,11 +189,15 @@ export interface GameState {
   goal: { i: number; n: number };
   /** People asking for work: three slots, null where one was hired (refills next day or on «Обновить»). */
   candidates: (Candidate | null)[];
+  /** The same for helpers, once «Помощники» is learned. */
+  helperCandidates: (Candidate | null)[];
 }
 
 /** Someone who would come to work here: what he is like, what he asks a day and to sign on. */
 export interface Candidate {
   name: string;
+  /** Missing: a smith. */
+  role?: Role;
   level: number;
   stats: WorkerStats;
   traits: TraitId[];

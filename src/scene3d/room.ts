@@ -6,6 +6,10 @@ import { box, cyl, IRON_LIGHT, mat } from './models';
 
 
 /** Floor of stone flags with soot marks under the forges, and two walls with a window. */
+/** Sacking of a helper's bag and cap. */
+const SACK = '#a08660';
+const SACK_DARK = '#6e5a3c';
+
 export function roomModel(w: number, h: number) {
   const g = new THREE.Group();
   const rnd = seeded(3);
@@ -64,8 +68,11 @@ export interface SmithRig {
   ring: THREE.Mesh;
 }
 
-/** A blocky smith about 1.1 tiles tall; limbs pivot at hips and shoulders for walking and hammering. */
-export function smithModel(shirt: string): SmithRig {
+/**
+ * A blocky smith about 1.1 tiles tall; limbs pivot at hips and shoulders for walking and hammering.
+ * A helper (helper = true) is a younger lad: no apron and no beard, a felt cap, a sack on his back.
+ */
+export function smithModel(shirt: string, helper = false): SmithRig {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -81,10 +88,21 @@ export function smithModel(shirt: string): SmithRig {
   const legR = limb(mat(PAL.pants), 0.13, 0.42, 0.09, 0.45);
   for (const l of [legL, legR]) l.add(box(0.15, 0.08, 0.2, mat(PAL.boots), 0, -0.45, 0.03));
   body.add(box(0.36, 0.4, 0.22, mat(shirt), 0, 0.45));
-  body.add(box(0.3, 0.5, 0.03, mat(PAL.leather), 0, 0.3, 0.12));
   body.add(box(0.2, 0.2, 0.2, skin, 0, 0.87));
-  body.add(box(0.22, 0.07, 0.22, mat(PAL.hair), 0, 1.06));
-  body.add(box(0.16, 0.1, 0.06, mat(PAL.hair), 0, 0.86, 0.1));
+  if (helper) {
+    // a rope belt, a felt cap, and the sack he carries things in
+    body.add(box(0.37, 0.04, 0.23, mat(PAL.woodDark), 0, 0.27));
+    body.add(box(0.23, 0.06, 0.23, mat(SACK_DARK), 0, 1.0));
+    body.add(box(0.17, 0.06, 0.17, mat(SACK_DARK), 0, 1.06));
+    body.add(box(0.24, 0.05, 0.08, mat(SACK_DARK), 0, 0.99, 0.12));
+    body.add(box(0.26, 0.3, 0.14, mat(SACK), 0, 0.5, -0.18));
+    body.add(box(0.12, 0.06, 0.1, mat(SACK_DARK), 0, 0.68, -0.18));
+    body.add(box(0.03, 0.42, 0.03, mat(SACK_DARK), -0.12, 0.5, 0.115));
+  } else {
+    body.add(box(0.3, 0.5, 0.03, mat(PAL.leather), 0, 0.3, 0.12));
+    body.add(box(0.22, 0.07, 0.22, mat(PAL.hair), 0, 1.06));
+    body.add(box(0.16, 0.1, 0.06, mat(PAL.hair), 0, 0.86, 0.1));
+  }
   // eyes and a nose (every smith is the same bearded man for now): barely seen from the scene camera, they give the worker portraits a face
   for (const x of [-0.05, 0.05]) body.add(box(0.035, 0.03, 0.02, mat(PAL.outline), x, 1.0, 0.1));
   body.add(box(0.04, 0.045, 0.04, mat(PAL.skinDark), 0, 0.955, 0.11));

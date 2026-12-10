@@ -461,3 +461,40 @@ export function freeTile(s: GameState, near: P): P {
   const p = nearestCell(start, (x, y) => floorCell(x, y, bodies) && !taken.has(key(x, y)));
   return toTile(p ?? start);
 }
+
+/**
+ * A free floor cell (tile coordinates of its centre) right beside the cells `p` takes, the nearest
+ * to `w`: where a helper stands to hand a smith his materials, or to reach a station or chest
+ * someone else stands at.
+ */
+export function besideSpot(s: GameState, w: Worker, p: P): P | null {
+  const bodies = bodyTiles(s);
+  const taken = new Set(s.workers.filter((o) => o !== w).flatMap((o) => touched(o)));
+  const own = touched(p);
+  const at = toCell(w);
+  let best: P | null = null;
+  let bestD = Infinity;
+  for (const k of own) {
+    const [cx, cy] = k.split(',').map(Number);
+    for (const d of DIRS) {
+      const n = { x: cx + d.x, y: cy + d.y };
+      const nk = key(n.x, n.y);
+      if (own.includes(nk) || !floorCell(n.x, n.y, bodies) || taken.has(nk)) continue;
+      const dist = Math.hypot(n.x - at.x, n.y - at.y);
+      if (dist < bestD) {
+        bestD = dist;
+        best = n;
+      }
+    }
+  }
+  return best && toTile(best);
+}
+
+/** Is someone other than `w` standing on (or stepping onto) a cell that standing at `p` takes? */
+export function tileTaken(s: GameState, w: Worker, p: P) {
+  const want = new Set(touched(p));
+  return s.workers.some((o) => o !== w && [o, ...(o.seg ? [o.seg] : [])].some((q) => touched(q).some((k) => want.has(k))));
+}
+
+/** Standing on a cell centre, not between cells. */
+export const standsOnCell = (p: P) => onCell(p);

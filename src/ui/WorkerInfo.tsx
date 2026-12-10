@@ -6,10 +6,11 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  LEVEL_UPS, LEVEL_UP_TEXT, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
+  LEVEL_UPS, LEVEL_UP_TEXT, ROLE_STATS, roleOf, MOOD_MAX, WAGE_MAX, WAGE_MIN, fairWage, restComfort, seatCount, moodLevel, moodOf, setWage, PICK_ORDERS, PICK_TEXT, TRAITS, WORK_TEXT, activity, fireWorker, setLevelUp, setPickOrder, spendStatPoint, renameWorker, xpForNext, type GameState, type Worker,
 } from '../game/state';
 import { act, select } from '../game/store';
-import { shirtOf } from '../scene3d/palette';
+import { shirtFor } from '../scene3d/palette';
+import { HelperChores } from './HelperChores';
 import { useEsc } from './escape';
 import { TraitTile } from './HireWindow';
 import { PixelIcon } from './PixelIcon';
@@ -17,7 +18,7 @@ import { smithFull } from './stationThumbs';
 import { Dropdown } from './Dropdown';
 import { TaskTypeWindow } from './TaskTypeWindow';
 import { MOOD_ICONS, MOOD_TEXT, PICK_ICONS, SPECIALTIES, WORK_ICONS } from './workerIcons';
-import { NO_DRAFT, STAT_ROWS, StatRow, type Draft } from './WorkerStatRow';
+import { NO_DRAFT, StatRow, type Draft } from './WorkerStatRow';
 
 /** «Удовлетворённость»: face and word; the tip says why and what to do about it. */
 function Mood({ s, w }: { s: GameState; w: Worker }) {
@@ -41,14 +42,20 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
   const [picking, setPicking] = useState(false);
   // points put in but not confirmed yet: the rows show what they would change
   const [draft, setDraft] = useState<Draft>(NO_DRAFT);
+  const role = roleOf(w);
+  const helper = role === 'helper';
+  const STAT_ROWS = ROLE_STATS[role];
   const planned = STAT_ROWS.reduce((a, st) => a + draft[st], 0);
   const left = (w.points ?? 0) - planned;
-  const plan: Worker = { ...w, stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry } };
+  const plan: Worker = {
+    ...w,
+    stats: { speed: w.stats.speed + draft.speed, smithing: w.stats.smithing + draft.smithing, carpentry: w.stats.carpentry + draft.carpentry, bag: (w.stats.bag ?? 0) + draft.bag },
+  };
   const confirm = () => {
     act((g) => STAT_ROWS.forEach((st) => Array.from({ length: draft[st] }).forEach(() => spendStatPoint(g, w.id, st))));
     setDraft(NO_DRAFT);
   };
-  const spec = SPECIALTIES.smith;
+  const spec = SPECIALTIES[role];
   const host = document.querySelector('.stage');
   const card = (
     <div className="window window-worker" role="dialog" aria-label="Информация о работнике">
@@ -61,7 +68,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
       <div className="wi">
         <div className="wi-left">
           <div className="wi-portrait">
-            <img src={smithFull(shirtOf(w.isPlayer))} alt="" draggable={false} />
+            <img src={smithFull(shirtFor(w), helper)} alt="" draggable={false} />
             <span className="wi-spec has-tip" data-tip={spec.name}>
               <PixelIcon icon={spec.icon} className="wi-spec-icon" />
             </span>
@@ -104,7 +111,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                     onClose();
                   }
                 }}
-                title="Что он делал, вернётся в общую очередь, материалы — на склад"
+                title={helper ? 'Что у него в сумке, вернётся на склад' : 'Что он делал, вернётся в общую очередь, материалы — на склад'}
               >
                 {sure ? 'Точно уволить?' : 'Уволить'}
               </button>
@@ -119,7 +126,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
                 Уровень {w.level}
                 {w.points > 0 && <span className="wi-points"> — доступно очков навыков: {left}</span>}
               </div>
-              <div className="wi-xp" title="Опыт растёт с каждым изделием и чертежом">
+              <div className="wi-xp" title={helper ? 'Опыт растёт за каждую перенесённую единицу груза' : 'Опыт растёт с каждым изделием и чертежом'}>
                 <span style={{ width: `${(w.xp / xpForNext(w.level)) * 100}%` }} />
                 <em>
                   опыт {w.xp} / {xpForNext(w.level)}
@@ -186,6 +193,9 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
             ))}
           </div>
 
+          {helper ? (
+            <HelperChores w={w} />
+          ) : (
           <div className="wi-job">
             <div className="wi-job-what">
               <PixelIcon icon={WORK_ICONS[w.work ?? 'all']} className="wi-job-icon" />
@@ -204,6 +214,7 @@ export function WorkerInfo({ s, w, onClose }: { s: GameState; w: Worker; onClose
               />
             </div>
           </div>
+          )}
         </div>
       </div>
     </div>

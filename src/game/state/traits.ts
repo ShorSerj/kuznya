@@ -37,6 +37,8 @@ export const TRAITS: Record<TraitId, TraitDef> = {
 };
 
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];
+/** Traits that mean something for a helper: he neither forges nor draws. */
+export const HELPER_TRAITS: TraitId[] = ['thrifty', 'greedy', 'swift', 'slow', 'quickLearner', 'slowLearner'];
 
 const has = (w: Worker, t: TraitId) => !!w.traits?.includes(t);
 

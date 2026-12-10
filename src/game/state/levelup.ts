@@ -7,7 +7,7 @@ import { emit } from '../events';
 import { log } from './inventory';
 import { xpForNext } from './rules';
 import type { GameState, LevelUpPlan, Worker } from './types';
-import type { StatId } from './workers';
+import { ROLE_STATS, isHelper, type StatId } from './workers';
 
 export const LEVEL_UPS: LevelUpPlan[] = ['manual', 'highest', 'even', 'none'];
 
@@ -20,21 +20,24 @@ export const LEVEL_UP_TEXT: Record<LevelUpPlan, string> = {
 
 /** Order among equal stats: a smith's own trade first. */
 const STAT_ORDER: StatId[] = ['smithing', 'carpentry', 'speed'];
+/** A helper's: the bag first, then his legs. */
+const HELPER_ORDER: StatId[] = ['bag', 'speed'];
 
 /** The stat an automatic plan raises next, or null (manual, or everything at STAT_MAX). */
 export function autoStat(w: Worker): StatId | null {
   const plan = w.levelUp ?? 'manual';
   if (plan !== 'highest' && plan !== 'even') return null;
-  const open = STAT_ORDER.filter((st) => w.stats[st] < STAT_MAX);
+  const v = (st: StatId) => w.stats[st] ?? 0;
+  const open = (isHelper(w) ? HELPER_ORDER : STAT_ORDER).filter((st) => v(st) < STAT_MAX);
   if (!open.length) return null;
   const sign = plan === 'highest' ? -1 : 1;
   // a stable sort keeps STAT_ORDER among equals
-  return [...open].sort((a, b) => sign * (w.stats[a] - w.stats[b]))[0];
+  return [...open].sort((a, b) => sign * (v(a) - v(b)))[0];
 }
 
 function autoSpend(w: Worker) {
   for (let st = autoStat(w); w.points > 0 && st; st = autoStat(w)) {
-    w.stats[st] += 1;
+    w.stats[st] = (w.stats[st] ?? 0) + 1;
     w.points -= 1;
   }
 }
@@ -68,8 +71,8 @@ export function setLevelUp(s: GameState, id: number, plan: LevelUpPlan) {
 /** «+» beside a stat: spend one free point on it. */
 export function spendStatPoint(s: GameState, id: number, st: StatId) {
   const w = s.workers.find((x) => x.id === id);
-  if (!w || !(w.points > 0) || !(st in w.stats) || w.stats[st] >= STAT_MAX) return false;
-  w.stats[st] += 1;
+  if (!w || !(w.points > 0) || !ROLE_STATS[w.role ?? 'smith'].includes(st) || (w.stats[st] ?? 0) >= STAT_MAX) return false;
+  w.stats[st] = (w.stats[st] ?? 0) + 1;
   w.points -= 1;
   return true;
 }

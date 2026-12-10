@@ -3,9 +3,10 @@
 import { DEFAULT_LAYOUT, GRID_H, RECIPES } from '../data';
 import { isStore, standSpot } from './layout';
 import { fillCandidates } from './hiring';
+import { CHORES } from './helpers';
 import type { TraitId } from './traits';
-import type { GameState, Rng, Station, Worker, WorkerStats } from './types';
-import { PLAYER_STATS } from './workers';
+import type { GameState, Rng, Role, Station, Worker, WorkerStats } from './types';
+import { HELPER_STATS, PLAYER_STATS } from './workers';
 
 export function defaultStations(): Station[] {
   return DEFAULT_LAYOUT.map((p, i) => ({ uid: -(i + 1), ...p }));
@@ -33,6 +34,7 @@ export function newGame(rng: Rng = Math.random): GameState {
     dayOver: false,
     nextOrderAt: 8,
     candidates: [],
+    helperCandidates: [],
     goal: { i: 0, n: 0 },
   };
   fillCandidates(s, rng);
@@ -44,11 +46,15 @@ export function makeWorker(
   name: string,
   isPlayer: boolean,
   stations: Station[],
-  stats: WorkerStats = PLAYER_STATS,
+  stats?: WorkerStats,
   wage = 0,
   traits: TraitId[] = [],
+  role: Role = 'smith',
 ): Worker {
+  stats ??= role === 'helper' ? HELPER_STATS : PLAYER_STATS;
   const st = stations.find(isStore) ?? stations[0];
   const home = st ? standSpot(st) : { x: 1, y: GRID_H - 2 };
-  return { id, name, isPlayer, level: 1, xp: 0, stats: { ...stats }, wage, traits: [...traits], work: 'all', pick: 'none', levelUp: 'manual', points: 0, mood: 70, x: home.x, y: home.y, state: 'idle', jobId: null };
+  const w: Worker = { id, name, isPlayer, level: 1, xp: 0, stats: { ...stats }, wage, traits: [...traits], work: 'all', pick: 'none', levelUp: 'manual', points: 0, mood: 70, x: home.x, y: home.y, state: 'idle', jobId: null };
+  if (role === 'helper') Object.assign(w, { role, chores: [...CHORES], task: null, load: {} });
+  return w;
 }

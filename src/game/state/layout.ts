@@ -2,7 +2,7 @@
 // moving and removing equipment, storage capacity.
 
 import { BIN_CAP, CHEST_CAP, DEFAULT_LAYOUT, GRID_H, GRID_W, ITEMS, MATERIALS, REFUND, STARTING_BINS, STATION_DEFS, STORAGE_CAP, isRestKind, isSeat, type ItemId, type StationKind } from '../data';
-import { chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
+import { add, chestCount, chests, count, isGood, log, parseKey, putInChest } from './inventory';
 import type { GameState, Rot, Station } from './types';
 import { seatCount } from './workday';
 
@@ -125,6 +125,8 @@ export function removeStation(s: GameState, uid: number) {
   const st = s.stations.find((x) => x.uid === uid)!;
   const back = Math.floor(STATION_DEFS[st.kind].cost * REFUND);
   s.stations = s.stations.filter((x) => x !== st);
+  // pieces a smith left on it for a helper go to the chests
+  if (st.kind !== 'chest') for (const [k, n] of Object.entries(st.goods ?? {})) add(s, k, n);
   s.coins += back;
   log(s, `Разобрано: ${stationName(st)}, +${back} монет.`);
   return true;

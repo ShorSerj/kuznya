@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { BIN_CAP, CHEST_CAP, type ItemId, type StationKind } from '../game/data';
-import { binStock, chestCount, count, footprint, type GameState, type Rot, type Station } from '../game/state';
+import { binStock, chestCount, count, footprint, parseKey, type GameState, type Rot, type Station } from '../game/state';
+import { ITEM_ICONS } from '../ui/orderArt';
 import { iconSvg, MATERIAL_ICONS } from '../ui/materialIcons';
 import { chestModel, palletModel, rackModel } from './storeModels';
 import { anvilModel, barrelModel, binModel, box, draftingModel, forgeModel, mat, storageModel, workbenchModel } from './models';
@@ -19,6 +20,9 @@ export interface View {
   piece?: THREE.Mesh;
   /** Count tag over a resource storage: icon and how much it holds. */
   tag?: CSS2DObject;
+  /** Tag over a station where a smith left finished pieces for a helper (icon of the first, count). */
+  tray?: CSS2DObject;
+  trayKey?: string;
   smokeT: number;
 }
 
@@ -137,6 +141,7 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
       if (b.textContent !== n) b.textContent = n;
       v.tag.element.style.opacity = pickedNow ? '0.35' : '1';
     }
+    syncTray(scene, v, st, c);
   }
   for (const [uid, v] of views) {
     if (s.stations.some((st) => st.uid === uid)) continue;
@@ -144,10 +149,34 @@ export function syncStations(scene: THREE.Scene, stations: THREE.Group, views: M
     v.group.removeFromParent();
     v.light?.removeFromParent();
     v.light?.dispose();
-    if (v.tag) {
-      v.tag.element.remove();
-      v.tag.removeFromParent();
+    for (const t of [v.tag, v.tray]) {
+      if (!t) continue;
+      t.element.remove();
+      t.removeFromParent();
     }
     views.delete(uid);
   }
+}
+
+/** Pieces left on a station for a helper: a small tag over it while any lie there. */
+function syncTray(scene: THREE.Scene, v: View, st: Station, c: THREE.Vector3) {
+  const n = st.kind === 'chest' ? 0 : chestCount(st);
+  const first = n > 0 ? parseKey(Object.keys(st.goods!)[0]).item : null;
+  const key = first ? `${first}:${n}` : '';
+  if (key === (v.trayKey ?? '')) return;
+  v.trayKey = key;
+  if (!first) {
+    if (v.tray) v.tray.element.style.display = 'none';
+    return;
+  }
+  if (!v.tray) {
+    const el = document.createElement('div');
+    el.className = 'tag3d tray3d';
+    v.tray = new CSS2DObject(el);
+    scene.add(v.tray);
+  }
+  const icon = ITEM_ICONS[first];
+  v.tray.element.innerHTML = `${icon ? iconSvg(icon) : ''}<b>${n}</b>`;
+  v.tray.element.style.display = '';
+  v.tray.position.set(c.x, 1.25, c.z);
 }

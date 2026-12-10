@@ -4,7 +4,7 @@
 
 import { APPRENTICE_WAGE, STAT_BASE, type StationId } from '../data';
 import { draftFactor, walkTraitFactor } from './traits';
-import type { Worker, WorkerStats } from './types';
+import type { Role, Worker, WorkerStats } from './types';
 
 export type StatId = keyof WorkerStats;
 
@@ -16,6 +16,24 @@ export const HIRES: { name: string; stats: WorkerStats; wage: number }[] = [
 ];
 
 export const PLAYER_STATS: WorkerStats = { speed: 2, smithing: 2, carpentry: 2 };
+/** A helper has no trade at the forge or the bench: walking and his bag. */
+export const HELPER_STATS: WorkerStats = { speed: 2, smithing: 0, carpentry: 0, bag: 2 };
+
+/** The stats each role has, in the order the cards show them. */
+export const ROLE_STATS: Record<Role, StatId[]> = {
+  smith: ['speed', 'smithing', 'carpentry'],
+  helper: ['speed', 'bag'],
+};
+
+export const roleOf = (w: { role?: Role }): Role => w.role ?? 'smith';
+export const isHelper = (w: { role?: Role }) => w.role === 'helper';
+export const smiths = (list: Worker[]) => list.filter((w) => !isHelper(w));
+export const helpers = (list: Worker[]) => list.filter(isHelper);
+
+/** Units a helper carries in one trip: one per point of «Размер сумки». */
+export function bagSize(w: Worker) {
+  return Math.max(1, statOf(w, 'bag'));
+}
 
 /** Walking speed multiplier: ±10% per point from the baseline, times his trait (swift or slow). */
 export function walkFactor(w: Worker) {
@@ -31,6 +49,8 @@ export function statFor(station: StationId): StatId | null {
 
 /** Work time multiplier at a station: −8% per point above the baseline, +8% per point below. */
 export function workFactor(w: Worker | undefined, station: StationId) {
+  // a helper only smelts, at the baseline pace
+  if (w && isHelper(w)) return 1;
   if (w && station === 'drafting') return draftFactor(w);
   const st = statFor(station);
   if (!w || !st) return 1;

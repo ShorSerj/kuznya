@@ -2,10 +2,11 @@
 // React re-renders at most a few times a second via useGame().
 
 import { useSyncExternalStore } from 'react';
-import type { ItemId, StationKind } from './data';
-import { load, save, tick, type GameState, type Rot } from './state';
+import { HELPERS_OPEN, type ItemId, type StationKind } from './data';
+import { load, openHelpers, save, tick, type GameState, type Rot } from './state';
 
-let state: GameState = load();
+// playtest: helpers come learned (data.ts HELPERS_OPEN)
+let state: GameState = HELPERS_OPEN ? openHelpers(load()) : load();
 let version = 0;
 const listeners = new Set<() => void>();
 
@@ -14,7 +15,7 @@ export function getState() {
 }
 
 export function replaceState(s: GameState) {
-  state = s;
+  state = HELPERS_OPEN ? openHelpers(s) : s;
   notify();
 }
 

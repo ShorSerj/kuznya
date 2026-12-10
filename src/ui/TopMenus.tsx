@@ -43,12 +43,12 @@ function Stats({ s }: { s: GameState }) {
           ))}
         </tbody>
       </table>
-      <h3>Кузнецы</h3>
+      <h3>Работники</h3>
       <table className="tb-table">
         <tbody>
           {s.workers.map((w) => (
             <tr key={w.id}>
-              <td>{w.name}</td>
+              <td>{w.name}{w.role === 'helper' ? ' (помощник)' : ''}</td>
               <td>уровень {w.level}</td>
             </tr>
           ))}
