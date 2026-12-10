@@ -183,5 +183,5 @@ function syncTray(scene: THREE.Scene, v: View, st: Station, c: THREE.Vector3) {
   const icon = ITEM_ICONS[first];
   v.tray.element.innerHTML = `${icon ? iconSvg(icon) : ''}<b>${n}</b>`;
   v.tray.element.style.display = '';
-  v.tray.position.set(c.x, st.kind === 'showcase' ? 2.15 : 1.25, c.z);
+  v.tray.position.set(c.x, st.kind === 'showcase' ? 2.6 : 1.25, c.z);
 }

@@ -31,7 +31,7 @@ src/game/                 game rules, pure TS, no rendering (tests drive it dire
     traits.ts             TRAITS (strength/weakness lines, opposites) and the multipliers rules read (wage, walk, spoil, crack, xp, drafting)
     hiring.ts             candidates: rollCandidate/fillCandidates (new day), refreshCandidates («Обновить»), hireBlocker/hireCandidate
     helpers.ts            «Помощники»: chores (items/restock/smelt), callPorter (Job.porter), helperTrip (bring inputs to a smith; items trip in showcase.ts), setChore(s), loadOf, reach
-    showcase.ts           «Витрина»: viaShowcase, orderOnWay (pieces in chests count for planOrder), carryToShowcase (chests -> showcase), handOverAtShowcase
+    showcase.ts           «Окно выдачи» (pickup window, right wall): hasWindow/viaShowcase, orderTakes, leaveAtWindow, smithCarry, orderOnWay, carryToShowcase (chests -> window), handOverAtShowcase
     work.ts               what shared work a smith takes (Worker.work: all/orders/stock/research, takesJob) and which first (Worker.pick, byPreference)
     mood.ts               «Удовлетворённость»: fairWage (hiring asks the same), daily mood toward moodTarget, moodFactor on work time, leaving at 0, setWage
     levelup.ts            new levels: checkLevel (point per level, wage +WAGE_PER_LEVEL), «Стратегия повышения уровня» (Worker.levelUp), spendStatPoint
@@ -80,7 +80,7 @@ src/ui/                   React
   DayEndBanner.tsx        «День закончился» band with «Начать следующий день» (grey + «Часть работников ещё занята делом» while someone works)
   ChestWindow.tsx         a chest's contents (opened by clicking a chest in the scene), sell from it
   WorkerInfo.tsx          «Информация о работнике» (opened from a worker card): portrait, rename, level/xp, wage, stat rows with seconds per material, «Уволить»
-  HelperChores.tsx        a helper's chores in that card (switch per chore), in place of the smith's work box
+  HelperChores.tsx        a helper's chores in that card (line + «Изменить» like a smith's work box) and the «Задачи помощника» window
   WorkerStatRow.tsx       stat rows of that card: «−»/«+» for free points, pips, speed or seconds per material, planned change in green
   Dropdown.tsx            the game's own drop-down (check mark on the chosen line, optional pixel icon per line; opens down, up only without room); use it instead of <select>
   TaskTypeWindow.tsx      «Изменить тип задачи», word for word as Ser's sample: 4 cards (для торговцев, для стоек, Разработка, Торговые маршруты greyed)
@@ -236,20 +236,24 @@ playtest `data.ts` HELPERS_OPEN = true makes `store.ts` learn it for free in eve
 (`HELPER_TRAITS`). Chores (`Worker.chores`, any mix, switches in `HelperChores.tsx`, or drag the card to a column of the
 «Помощник» tab: «Все задачи», one chore, «Без задач»): `restock` — when a smith takes a job, `callPorter` sends the nearest free
 helper (`Job.porter`, `Worker.task`, bag in `Worker.load`); the smith walks straight to the first station and waits (`awaitPorter`),
-the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — see «Витрина» below; `smelt` — helpers take smelting jobs (`isSmelting`) and smiths
+the helper brings a bagful a trip and hands it over beside him (`movement.ts` besideSpot); `items` — see «Окно выдачи» below; `smelt` — helpers take smelting jobs (`isSmelting`) and smiths
 leave those to them. XP: `XP_PER_UNIT` per unit carried. No trips after 19:00; a trip whose job went back drops the bag back
 (`dropTask`, also on firing). Ser's «Переноска слитков между хранилищами» is not needed: stock is pooled per material. Model: `room.ts`
 smithModel(shirt, helper) — no apron or beard, felt cap, sack on the back, ochre `SHIRT_HELPER` (`palette.ts` shirtFor).
-«Витрина» (`state/showcase.ts`, station `showcase`, 2 tiles, «Мастерская» group «Торговля», tree base node; Ser 2026-12-10):
-the window where traders get their orders. Smiths always carry a finished piece to a chest (chests = temporary keeping). When
-the smithy has a showcase and a helper with the `items` chore (`viaShowcase`), an order's piece is not handed over at once:
-it goes to the chest, a helper takes what taken orders wait for (`chestToEmpty`, worst passing quality first, a bagful) to the
-showcase, and it is handed over there (`deliverPiece`, earliest order first); a piece no order wants stays on the showcase
-(`Station.goods`, counted by `stock()`, sold first by `add(-n)`, tag `stations3d.ts` syncTray; click opens `ChestWindow`).
-`planOrder` subtracts `orderOnWay` (pieces in chests, bags, showcase) so nothing is made twice; «В работу»/accepting hands over
-what lies on the showcase (`handOverAtShowcase`). Without a showcase or such a helper, orders work as before (straight from the
-smith, `handOverStock` from chests). `load()` moves goods left on stations by PR #62 into the chests. Model: `storeModels.ts`
-showcaseModel (counter, window frame, striped awning, shutters, goods by fill).
+«Окно выдачи» (`state/showcase.ts`, station `showcase`, 2 tiles, `fixed` in `STATION_DEFS`: not sold, moved or taken down; Ser 2026-12-10):
+the window in the right wall where traders get their orders, in every game from the start (`data.ts` SHOWCASE_SPOT x 13, rot 1;
+old saves get it via `layout.ts` giveShowcase, which also pays back a counter bought in PR #64). All order handover happens there
+(`hasWindow`). Without a helper on «Переноска изделий» a smith carries a piece an order takes straight to the window (`jobs.ts`
+dropFor → `orderTakes`, finishJob → `leaveAtWindow`), and a free smith carries pieces that lay in the chests when the order was
+taken (`smithCarry`, a `HelperTask` items with no bag limit). With such a helper (`viaShowcase`) smiths put every piece in a chest
+and the helpers carry what taken orders wait for (`chestToEmpty`, worst passing quality first, a bagful) to the window
+(`carryToShowcase`). A piece no order wants stays on the window (`Station.goods`, counted by `stock()`, sold first by `add(-n)`,
+tag `stations3d.ts` syncTray; click opens `ChestWindow`). `planOrder` subtracts `orderOnWay` (pieces in chests, arms, window) so
+nothing is made twice; «В работу»/accepting hands over what lies on the window (`handOverAtShowcase`). A save with no window (it did
+not fit) works as before PR #64 (straight from the smith, `handOverStock` from chests). Model: `storeModels.ts` showcaseModel (a
+piece of right wall with an open window, sill, shutters and awning outside; the room has no right wall of its own).
+A helper's chores in his info card (`HelperChores.tsx`) look like a smith's work box (Ser): a line + «Изменить», which opens
+«Задачи помощника» with a card per chore that switches it on or off.
 Walking (`movement.ts`, Ser): a person takes one small cell, a quarter of a tile (the dashed half-tile lines of the placement
 grid), so two pass each other in a one-tile aisle and idle smiths stand up to four to a tile. Positions stay in tile
 coordinates (renderers unchanged); inside the file they become cell coordinates (`toCell`: cell c is centred at tile
@@ -278,7 +282,7 @@ Planned next (Ser, 2026-12-10): settings, «Взять управление на
 | Drafting table / blueprints | recipe `blueprint` (`output: null`, `ideas`) on station `drafting` | `models.ts` draftingModel |
 | Development tree («Дерево мастерства»), milestones | `tree.ts` TREE/goalAt; `state/tree.ts`; `data.ts` RECIPES unlockCost/after/requires, UPGRADES; `rules.ts` canUnlock; `actions.ts` unlock/buyUpgrade; goal hooks in `jobs.ts` finishJob, `orders.ts` completeOrder | `panels/GrowTab.tsx`, `treeArt.ts`, `stationThumbs.ts` stationShot |
 | Shop | `data.ts` SHOP, SHOP_AFTER; `rules.ts` canBuy; `actions.ts` buy/sell | `panels/StoreTab.tsx` |
-| Showcase («Витрина») | `state/showcase.ts`; `jobs.ts` finishJob (viaShowcase); `orders.ts` planOrder/startOrder; `data.ts` STATION_DEFS.showcase | `storeModels.ts` showcaseModel, `stations3d.ts`, `BuildTab.tsx` «Торговля», `ChestWindow.tsx`, `OrdersTab.tsx` «несут на витрину» |
+| Pickup window («Окно выдачи») | `state/showcase.ts`; `jobs.ts` dropFor/finishJob, smithCarry in stepWorker; `orders.ts` planOrder/startOrder; `data.ts` STATION_DEFS.showcase (fixed), SHOWCASE_SPOT; `layout.ts` giveShowcase | `storeModels.ts` showcaseModel, `stations3d.ts`, `ChestWindow.tsx`, `OrdersTab.tsx` «несут к окну выдачи»; not in `BuildTab.tsx`, `edit3d.ts` cannot move it |
 | Helpers: chores, hauling, smelting | `state/helpers.ts`; `jobs.ts` stepWorker (helperTrip, callPorter/awaitPorter); `inventory.ts` trays; `hiring.ts` role; `data.ts` MAX_HELPERS/HELPER_WAGE, UPGRADES helpers | `HelperChores.tsx`, `panels/WorkersTab.tsx` (tab «Помощник»), `HireWindow.tsx` role, `helperIcons.ts` CHORE_ICONS, `workerIcons.ts` SPECIALTIES.helper, `room.ts` smithModel helper, `stations3d.ts` syncTray |
 | Workers: stats, wages, hiring, mood | `state/workers.ts` walkFactor/workFactor/totalWage; `state/traits.ts`; `state/levelup.ts`; `state/mood.ts`; `state/hiring.ts`; `state/work.ts`; `rules.ts` statTime/materialTimes; `data.ts` MAX_WORKERS/STAT_MAX/STAT_BASE/HIRE_*; `actions.ts` fireWorker/renameWorker | `panels/WorkersTab.tsx`, `WorkerCard.tsx`, `HireWindow.tsx`, `traitIcons.ts`, `WorkerInfo.tsx`, `TaskTypeWindow.tsx`, `Dropdown.tsx`, `workerIcons.ts`, `stationThumbs.ts` smithPortrait |
 | Time, wages, speed, pause | `sim.ts` tick/payWages; `DAY_SECONDS`, `Worker.wage` | `store.ts` advance/speed/pause, `TopBar.tsx` |

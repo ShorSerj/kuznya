@@ -1,8 +1,9 @@
-// «Витрина» (Ser, 2026-12-10): the window where goods are handed to the traders. Smiths put every
-// finished piece in a chest (chests are for keeping things a while); a helper with «Переноска изделий»
-// takes the pieces taken orders wait for out of the chests and carries them to the showcase, where
-// the customer gets them. Without a showcase, or with nobody to carry, orders are handed over
-// straight from the smith's hands and the chests, as before.
+// «Окно выдачи» (Ser, 2026-12-10): the window in the right wall where traders get their orders; every
+// smithy has it from the start. Without helpers a smith carries an order's finished piece to it himself.
+// With a helper on «Переноска изделий», smiths put every piece in a chest (chests are for keeping things a
+// while) and the helpers carry what taken orders wait for from the chests to the window. Pieces that lie
+// in the chests when an order is taken are carried there too: by the helpers, or else by a free smith.
+// A save without the window (it could not fit) hands orders over straight from the smith and the chests.
 
 import { CHEST_CAP } from '../data';
 import { chestCount, chests, parseKey, putInChest } from './inventory';
@@ -10,14 +11,23 @@ import { gainXp, nearest } from './jobs';
 import { standSpot } from './layout';
 import { deliverPiece, orderLeft } from './orders';
 import type { GameState, Order, Station, Worker } from './types';
-import { bagSize } from './workers';
+import { bagSize, isHelper } from './workers';
 import { reach } from './helpers';
 
 export const showcases = (s: GameState) => s.stations.filter((st) => st.kind === 'showcase');
 
-/** Orders go through the showcase: there is one, and a helper who carries pieces to it. */
+/** The smithy has its pickup window: orders are handed over there. */
+export const hasWindow = (s: GameState) => showcases(s).length > 0;
+
+/** Helpers carry the pieces to the window: smiths put them in the chests. */
 export function viaShowcase(s: GameState) {
-  return showcases(s).length > 0 && s.workers.some((w) => w.role === 'helper' && (w.chores ?? ['items']).includes('items'));
+  return hasWindow(s) && s.workers.some((w) => w.role === 'helper' && (w.chores ?? ['items']).includes('items'));
+}
+
+/** Does this order still take a piece of this quality (a smith carries it to the window then)? */
+export function orderTakes(s: GameState, orderId: number | null | undefined, quality: number) {
+  const o = s.orders.find((x) => x.id === orderId && x.accepted);
+  return !!o && quality >= o.minQuality && orderLeft(o) > 0;
 }
 
 const fits = (o: Order, key: string) => {
@@ -61,7 +71,7 @@ export function handOverAtShowcase(s: GameState) {
  * orders of the same item served first: the queue does not make again what is on its way.
  */
 export function orderOnWay(s: GameState, o: Order) {
-  if (!viaShowcase(s)) return 0;
+  if (!hasWindow(s)) return 0;
   const pool = piecesIn([...chests(s), ...showcases(s)].map((st) => st.goods).concat(s.workers.map((w) => (w.task?.kind === 'items' ? w.load : undefined))));
   let avail = Object.entries(pool).filter(([k]) => fits(o, k)).reduce((a, [, n]) => a + n, 0);
   for (const e of taken(s)) {
@@ -102,7 +112,7 @@ export function carryToShowcase(s: GameState, w: Worker, uid: number, dt: number
   if (units(w.load) === 0) {
     const st = s.stations.find((x) => x.uid === uid && x.kind === 'chest');
     const want = wanted(s);
-    if (!st || s.dayOver || !viaShowcase(s) || !want.length) {
+    if (!st || s.dayOver || !hasWindow(s) || !want.length) {
       w.task = null;
       return false;
     }
@@ -110,7 +120,8 @@ export function carryToShowcase(s: GameState, w: Worker, uid: number, dt: number
       w.state = 'walking';
       return true;
     }
-    let room = bagSize(w);
+    // a smith takes in his arms all the orders want from this chest
+    let room = isHelper(w) ? bagSize(w) : CHEST_CAP;
     const keys = Object.keys(st.goods ?? {}).sort((a, b) => (parseKey(a).quality ?? 0) - (parseKey(b).quality ?? 0));
     for (const e of want) {
       for (const k of keys) {
@@ -137,10 +148,36 @@ export function carryToShowcase(s: GameState, w: Worker, uid: number, dt: number
   const left = handOver(s, w.load);
   for (const [k, t] of Object.entries(left)) putInChest(shop, k, t);
   w.load = {};
-  gainXp(s, w, n);
+  if (isHelper(w)) gainXp(s, w, n);
   w.task = null;
   w.state = 'idle';
   return true;
+}
+
+/**
+ * Without helpers to carry, a smith with no job carries pieces the orders wait for from the chests to the
+ * window (taken while they lay there). True while he is at it.
+ */
+export function smithCarry(s: GameState, w: Worker, dt: number) {
+  if (!w.task && !s.dayOver && hasWindow(s) && !viaShowcase(s)) {
+    const st = chestToEmpty(s, w);
+    if (st) {
+      w.task = { kind: 'items', uid: st.uid };
+      w.seat = null;
+      w.idleAt = null;
+    }
+  }
+  if (w.task?.kind !== 'items') return false;
+  return carryToShowcase(s, w, w.task.uid, dt);
+}
+
+/** A smith brought a piece to the window: its order takes it, or another one; else it waits there. */
+export function leaveAtWindow(s: GameState, st: Station, orderId: number | null | undefined, key: string, n: number) {
+  const q = parseKey(key).quality ?? 1;
+  if (orderId != null && deliverPiece(s, orderId, q, n)) return true;
+  const left = handOver(s, { [key]: n });
+  for (const [k, t] of Object.entries(left)) putInChest(st, k, t);
+  return Object.keys(left).length === 0;
 }
 
 /** The showcase was taken down while he carried to it: the pieces go back to a chest. */

@@ -8,7 +8,7 @@ import { emit } from '../events';
 import { enqueue, freeStock } from './actions';
 import { add, log, parseKey, stock } from './inventory';
 import { goalOrder } from './tree';
-import { handOverAtShowcase, orderOnWay, viaShowcase } from './showcase';
+import { handOverAtShowcase, hasWindow, orderOnWay } from './showcase';
 import type { GameState, Order } from './types';
 
 /** Items in the store good enough for this order. */
@@ -50,7 +50,7 @@ export interface OrderPlan {
  */
 export function planOrder(s: GameState, o: Order): OrderPlan {
   const plan: OrderPlan = { queued: 0, missing: {}, noRoom: false };
-  // with a showcase, pieces in the chests and in helpers' bags are on their way to this customer
+  // pieces in the chests and in someone's arms are on their way to the window for this customer
   const deficit = orderLeft(o) - orderComing(s, o) - orderOnWay(s, o);
   if (deficit <= 0) return plan;
   const jobs = s.jobs.slice();
@@ -107,8 +107,8 @@ export function planOrder(s: GameState, o: Order): OrderPlan {
 export function startOrder(s: GameState, orderId: number) {
   const o = s.orders.find((x) => x.id === orderId);
   if (!o || !o.accepted) return null;
-  // pieces already lying in the chests go first; with a showcase, those on it (helpers bring the rest)
-  if (viaShowcase(s)) handOverAtShowcase(s);
+  // pieces lying at the pickup window go at once; those in the chests are carried there (showcase.ts)
+  if (hasWindow(s)) handOverAtShowcase(s);
   else handOverStock(s, o, false);
   if (!s.orders.includes(o)) return { queued: 0, missing: {}, noRoom: false };
   const plan = planOrder(s, o);

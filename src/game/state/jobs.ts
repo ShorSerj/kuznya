@@ -16,7 +16,7 @@ import { goalPiece } from './tree';
 import { byPreference, takesJob } from './work';
 import { jobStarted, putJobBack, rest } from './workday';
 import { anyHelperDoes, callPorter, doesChore, helperTrip, isSmelting } from './helpers';
-import { viaShowcase } from './showcase';
+import { hasWindow, leaveAtWindow, orderTakes, showcases, smithCarry, viaShowcase } from './showcase';
 import { isHelper } from './workers';
 
 export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
@@ -30,6 +30,8 @@ export function stepWorker(s: GameState, w: Worker, dt: number, rng: Rng) {
   }
   // a helper's trips (bringing materials, carrying pieces to the chests) come before smelting
   if (!job && isHelper(w) && helperTrip(s, w, dt)) return;
+  // without helpers, a free smith carries what the orders wait for from the chests to the pickup window
+  if (!job && !isHelper(w) && smithCarry(s, w, dt)) return;
   if (!job) {
     // own queue first, then the shared one: only the kind of work he takes, in the order he prefers
     // a job whose materials are not in the store yet is skipped for now
@@ -169,9 +171,13 @@ export function storesFor(s: GameState, item: ItemId) {
   return s.stations.filter((st) => st.kind === 'storage' || (st.kind === 'bin' && st.item === item));
 }
 
-/** Where a finished piece goes: the nearest chest with room (the nearest one at all when every chest is full); materials to their storage. */
-function dropFor(s: GameState, w: Worker, item: ItemId, n: number) {
+/**
+ * Where a finished piece goes: a piece an order takes to the pickup window, unless helpers carry from the chests;
+ * else the nearest chest with room (the nearest one at all when every chest is full); materials to their storage.
+ */
+function dropFor(s: GameState, w: Worker, job: Job, item: ItemId, n: number) {
   if (!isGood(item)) return nearest(w, storesFor(s, item));
+  if (hasWindow(s) && !viaShowcase(s) && orderTakes(s, job.orderId, job.quality ?? 1)) return nearest(w, showcases(s));
   const box = chests(s);
   return nearest(w, box.filter((st) => chestCount(st) + n <= CHEST_CAP)) ?? nearest(w, box);
 }
@@ -226,7 +232,7 @@ function giveUp(s: GameState, w: Worker, job: Job, r: RecipeDef) {
 
 /** Carry the finished piece to the nearest storage or chest that takes it. */
 function deliver(s: GameState, w: Worker, job: Job, r: RecipeDef, dt: number) {
-  const st = r.output === null ? undefined : dropFor(s, w, r.output, r.qty);
+  const st = r.output === null ? undefined : dropFor(s, w, job, r.output, r.qty);
   if (st && !walkTo(s, w, standSpot(st), dt)) {
     w.state = 'walking';
     return;
@@ -276,17 +282,20 @@ function finishJob(s: GameState, w: Worker, job: Job, r: RecipeDef, at?: Station
   }
   const q = job.quality ?? 1;
   const qText = ITEMS[r.output].hasQuality ? ` (${QUALITY_NAMES[q]})` : '';
-  // a piece made for an order goes to that customer; a poor one, or one whose order is gone, to the chest
-  // with a showcase and a helper to carry, the piece goes to the chest and the customer gets it at the showcase
-  const shop = viaShowcase(s);
-  if (job.orderId != null && !shop && deliverPiece(s, job.orderId, q, r.qty)) {
+  // a piece made for an order: at the pickup window to that customer (or another who takes it); a poor one,
+  // or one whose order is gone, to the chest; with helpers to carry, every piece to the chest
+  const key = invKey(r.output, q);
+  if (at?.kind === 'showcase') {
+    const given = leaveAtWindow(s, at, job.orderId, key, r.qty);
+    log(s, `${w.name}: готово — ${r.name}${qText}, ${given ? 'отдал заказчику в окне выдачи' : 'оставил у окна выдачи'}.`);
+  } else if (job.orderId != null && !hasWindow(s) && deliverPiece(s, job.orderId, q, r.qty)) {
     log(s, `${w.name}: готово — ${r.name}${qText}, отдал заказчику.`);
   } else {
     // into the chest he walked to; without one (cannot happen in play) wherever add() puts it
-    if (at && isGood(r.output)) putInChest(at, invKey(r.output, q), r.qty);
-    else add(s, invKey(r.output, q), r.qty);
-    const forOrder = job.orderId != null && s.orders.some((o) => o.id === job.orderId);
-    const poor = forOrder ? (shop ? ' Помощник отнесёт на витрину.' : ' Для заказа не годится.') : '';
+    if (at && isGood(r.output)) putInChest(at, key, r.qty);
+    else add(s, key, r.qty);
+    const forOrder = orderTakes(s, job.orderId, q);
+    const poor = job.orderId == null ? '' : forOrder ? ' Помощник отнесёт к окну выдачи.' : ' Для заказа не годится.';
     const where = isGood(r.output) ? 'положил в сундук' : 'отнёс на склад';
     log(s, `${w.name}: готово — ${r.name}${qText}, ${where}.${poor}`);
   }

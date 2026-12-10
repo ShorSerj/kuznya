@@ -109,42 +109,49 @@ export function chestModel(fill: 0 | 1 | 2) {
 }
 
 /**
- * «Витрина», two tiles wide: a counter under an open window frame with a striped awning, the
- * shutters swung out. The helper stands in front (+z); the traders come to the other side.
- * `fill` 0..2: nothing, a few, many pieces on the counter.
+ * «Окно выдачи», two tiles of the right wall: a piece of wall with an open window, a counter sill inside,
+ * the shutters swung out and a striped awning over the street. The smith stands in front (+z); the
+ * traders come to the other side (-z, outside the room, which has no right wall of its own).
+ * `fill` 0..2: nothing, a few, many pieces on the sill.
  */
 export function showcaseModel(fill: 0 | 1 | 2) {
   const g = new THREE.Group();
   const wood = mat(PAL.wood);
   const dark = mat(PAL.woodDark);
   const light = mat(PAL.woodLight);
-  const body = box(1.8, 0.7, 0.5, wood, 0, 0, -0.1);
-  body.castShadow = true;
-  g.add(body);
-  // planks on the front and the counter board
-  for (const x of [-0.6, 0, 0.6]) g.add(box(0.03, 0.66, 0.02, dark, x, 0.02, 0.155));
-  g.add(box(1.9, 0.06, 0.62, light, 0, 0.7, -0.08));
-  // posts and the lintel of the window
+  const wall = mat('#54473b');
+  const H = 2.4;
+  const wz = -0.65;
+  // the wall: under the window, the jambs, the lintel
+  const under = box(2.0, 0.8, 0.3, wall, 0, 0, wz);
+  under.castShadow = true;
+  g.add(under);
   for (const x of [-0.9, 0.9]) {
-    const post = box(0.09, 1.0, 0.09, dark, x, 0.73, -0.36);
-    post.castShadow = true;
-    g.add(post);
+    const jamb = box(0.2, H, 0.3, wall, x, 0, wz);
+    jamb.castShadow = true;
+    g.add(jamb, box(0.08, 1.1, 0.34, dark, x * 0.88, 0.8, wz));
   }
-  g.add(box(1.9, 0.1, 0.1, dark, 0, 1.73, -0.36));
-  // an awning in two colours, slanting toward the customer side
+  g.add(box(2.0, 0.5, 0.3, wall, 0, H - 0.5, wz), box(1.7, 0.08, 0.34, dark, 0, 1.9, wz));
+  // dull daylight of the street through the opening
+  g.add(box(1.6, 1.1, 0.02, mat('#6f8494', 1, 0, '#4a5a66'), 0, 0.8, wz - 0.45));
+  // the counter: planked front inside, a broad sill the pieces lie on
+  g.add(box(1.6, 0.8, 0.22, wood, 0, 0, -0.39));
+  for (const x of [-0.5, 0, 0.5]) g.add(box(0.03, 0.76, 0.02, dark, x, 0.02, -0.27));
+  g.add(box(1.8, 0.07, 0.62, light, 0, 0.8, -0.5));
+  // shutters swung out on the street side
+  for (const sx of [-1, 1]) {
+    const sh = box(0.05, 1.05, 0.5, wood, sx * 0.95, 0.82, wz - 0.4);
+    sh.rotation.y = sx * 0.5;
+    g.add(sh);
+  }
+  // an awning in two colours over the window, slanting toward the street
   const awning = new THREE.Group();
-  awning.position.set(0, 1.78, -0.36);
+  awning.position.set(0, 2.0, wz - 0.15);
   awning.rotation.x = -0.45;
   const red = mat('#8c3a2a');
   const cloth = mat('#cbb98f');
   for (let i = 0; i < 6; i++) awning.add(box(0.32, 0.03, 0.5, i % 2 ? cloth : red, -0.8 + i * 0.32, 0, -0.25));
   g.add(awning);
-  // shutters swung out beside the window
-  for (const sx of [-1, 1]) {
-    const sh = box(0.05, 0.85, 0.42, wood, sx * 0.98, 1.16, -0.62);
-    sh.rotation.y = sx * 0.3;
-    g.add(sh);
-  }
   // goods laid out on the counter
   const pieces: [number, string][] = [
     [-0.6, PAL.metal],
@@ -154,7 +161,7 @@ export function showcaseModel(fill: 0 | 1 | 2) {
     [0.75, PAL.copper],
   ];
   pieces.slice(0, fill === 0 ? 0 : fill === 1 ? 2 : 5).forEach(([x, c], i) => {
-    const p = box(0.22, 0.04, 0.09, mat(c, 0.45, 0.7), x, 0.75, -0.05 + (i % 2) * 0.12);
+    const p = box(0.22, 0.04, 0.09, mat(c, 0.45, 0.7), x, 0.87, -0.45 + (i % 2) * 0.14);
     p.rotation.y = (i % 3) * 0.4 - 0.4;
     g.add(p);
   });

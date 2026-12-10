@@ -261,6 +261,8 @@ export interface StationDef {
   seats?: number;
   /** Rest furniture and food: «Уровень комфорта», lifts the workers' mood (mood.ts). */
   comfort?: number;
+  /** Built into the building (the pickup window): not bought, moved or taken down. */
+  fixed?: boolean;
 }
 
 const REST_DESC = 'Здесь работники отдыхают в перерывах.';
@@ -307,10 +309,11 @@ export const STATION_DEFS: Record<StationKind, StationDef> = {
   },
   showcase: {
     kind: 'showcase',
-    name: 'Витрина',
-    desc: 'Окошко, где торговцы забирают заказанный товар. Помощники носят сюда изделия для заказов из сундуков; без витрины или без помощников заказ отдают прямо из рук кузнеца и из сундуков.',
+    name: 'Окно выдачи',
+    desc: 'Окно в стене, через которое торговцы забирают заказанный товар. Без помощников кузнец сам несёт сюда изделие для заказа; с помощниками кладёт его в сундук, а помощники относят к окну.',
     w: 2,
-    cost: 100,
+    cost: 0,
+    fixed: true,
   },
   bench: { kind: 'bench', name: 'Скамья для работников', desc: REST_DESC, w: 2, cost: 50, seats: 2, comfort: 0 },
   stool: { kind: 'stool', name: 'Табурет', desc: REST_DESC, w: 1, cost: 200, seats: 1, comfort: 1 },
@@ -347,6 +350,9 @@ export const REFUND = 0.5;
 /** Materials a new smithy has a storage for: what it starts buying and forging. */
 export const STARTING_BINS: ItemId[] = ['copper_ingot', 'bronze_ingot', 'wood'];
 
+/** Where the pickup window («Окно выдачи») sits: in the right wall, facing into the room. */
+export const SHOWCASE_SPOT = { kind: 'showcase' as const, x: 13, y: 2, rot: 1 as const };
+
 /** Starting layout: top-left tile of each station (14 x 9 grid). */
 export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: ItemId; rot?: 1 | 2 | 3 }[] = [
   { kind: 'forge', x: 2, y: 2 },
@@ -360,6 +366,8 @@ export const DEFAULT_LAYOUT: { kind: StationKind; x: number; y: number; item?: I
   { kind: 'chest', x: 13, y: 6 },
   // workers sit here after work or while there is nothing to do
   { kind: 'bench', x: 0, y: 7, rot: 3 },
+  // the pickup window in the right wall, from the start (Ser): traders get their orders here
+  SHOWCASE_SPOT,
 ];
 
 export const GRID_W = 14;

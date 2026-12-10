@@ -1,6 +1,6 @@
 // Helpers («Помощники», learned in «Дерево мастерства»): they keep the smiths at their anvils and
 // benches. Each helper does any mix of three chores, set in his info card:
-// - «Переноска изделий» (items): chests -> «Витрина»
+// - «Переноска изделий» (items): chests -> «Окно выдачи»
 //   ... no more: smiths put every piece in a chest, and a helper carries the pieces the taken orders wait
 //   for from the chests to the showcase, where the customers get them (showcase.ts);
 // - «Пополнение сырья» (restock): when a smith takes a job, a free helper is called to bring its inputs
@@ -29,7 +29,7 @@ export const CHORE_NAMES: Record<Chore, string> = {
 };
 
 export const CHORE_TEXT: Record<Chore, string> = {
-  items: 'Носит изделия для заказов из сундуков на витрину, где их забирают торговцы',
+  items: 'Носит изделия для заказов из сундуков к окну выдачи, где их забирают торговцы',
   restock: 'Приносит кузнецам материалы со складов прямо к станку',
   smelt: 'Выплавляет слитки в горне',
 };
@@ -221,5 +221,5 @@ export function tripActivity(s: GameState, w: Worker, list: string): string | nu
     const to = smith ? ` для ${smith.isPlayer ? 'вас' : smith.name}` : '';
     return units(w.load) ? `несёт ${list}${to}` : `идёт на склад за материалами${to}`;
   }
-  return units(w.load) ? `несёт на витрину: ${list}` : 'идёт к сундуку за изделиями для заказа';
+  return units(w.load) ? `несёт к окну выдачи: ${list}` : 'идёт к сундуку за изделиями для заказа';
 }

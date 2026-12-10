@@ -18,7 +18,7 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
   };
   const others = s.stations.filter((x) => x.kind === 'chest').length - 1;
   const shop = st.kind === 'showcase';
-  const title = shop ? 'Витрина' : 'Сундук';
+  const title = shop ? 'Окно выдачи' : 'Сундук';
   return (
     <div className="window window-chest" role="dialog" aria-label={title}>
       <div className="window-head">
@@ -29,7 +29,7 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
       </div>
       <div className="window-body">
         {shop ? (
-          <p className="muted">Здесь торговцы забирают заказы. Помощники приносят сюда изделия для заказов из сундуков.</p>
+          <p className="muted">Окно в стене: здесь торговцы забирают заказы. Кузнецы (или помощники, если они есть) приносят сюда изделия для заказов.</p>
         ) : (
           <p className={`muted ${n >= CHEST_CAP ? 'warn' : ''}`}>
             Занято {n} из {CHEST_CAP}.{others > 0 ? ` Сундуков в кузне: ${others + 1}.` : ''}
@@ -51,7 +51,7 @@ export function ChestWindow({ s, uid }: { s: GameState; uid: number }) {
             </div>
           );
         })}
-        {!shop && <p className="muted">Изделия для заказов помощники уносят на витрину; без витрины их отдают прямо отсюда.</p>}
+        {!shop && <p className="muted">Изделия для заказов отсюда относят к окну выдачи: помощники, а без них свободный кузнец.</p>}
       </div>
     </div>
   );
