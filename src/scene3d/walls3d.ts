@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { BLOCK, GRID_W, PLOT_H, PLOT_W, type WallKind } from '../game/data';
-import { behindShowcase, edgeBetween, edgeKey, hallOf, parseEdge, type Edge, type GameState } from '../game/state';
+import { behindShowcase, edgeBetween, edgeKey, enclosedBlocks, hallOf, parseEdge, type Edge, type GameState } from '../game/state';
 import { PAL, seeded } from './palette';
 import { box, mat } from './models';
 import { disposeTree } from './stations3d';
@@ -138,7 +138,8 @@ export class Building3D {
     const sig = JSON.stringify(s.walls) + win.join(';');
     if (sig === this.sig) return;
     this.sig = sig;
-    const hall = hallOf(s.walls);
+    // flags where the walls close in, cobbles elsewhere: only the look, the whole plot is usable
+    const hall = enclosedBlocks(s.walls);
     const c = new THREE.Color();
     const m = new THREE.Matrix4();
     let n = 0;
@@ -185,14 +186,11 @@ export class Building3D {
     }
     // walls cast shadows on the floor but take none: the sun grazes their faces, which draws stair-step shadow edges
     this.walls.traverse((c) => (c.receiveShadow = false));
-    this.hall = hall;
   }
 
-  private hall = new Set<string>();
-
-  /** The hall's box on the floor (tiles), for the sun's shadow camera. */
+  /** The plot's box on the floor (tiles), for the sun's shadow camera. */
   hallBox() {
-    const b = [...this.hall].map((k) => k.split(',').map(Number));
+    const b = [...hallOf()].map((k) => k.split(',').map(Number));
     if (!b.length) return { x0: 0, x1: BLOCK, z0: 1, z1: 1 + BLOCK };
     return {
       x0: Math.min(...b.map((q) => q[0])) * BLOCK,

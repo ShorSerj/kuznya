@@ -66,7 +66,7 @@ function sweep(ta: P, tb: P): string[] {
 /** Tiles nobody walks: under equipment bodies, and outside the hall's walls. */
 function bodyTiles(s: GameState) {
   const set = new Set<string>();
-  const hall = hallOf(s.walls);
+  const hall = hallOf();
   for (let y = 0; y < GRID_H; y++)
     for (let x = 0; x < GRID_W; x++) {
       const [i, j] = blockOf(x, y);

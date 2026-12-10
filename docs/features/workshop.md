@@ -31,20 +31,19 @@ bricks open «Строительство» with tabs «Построить», «�
 «Построить» sells wall segments: the X (take a wall down, half its price back), «Стена» 50, «Стена с дверью» 80,
 «Стена с окном» 70 (`data.ts` WALL_DEFS). A tile turns on wall mode (`EditMode` `wall`), which stays on until Esc or a right click.
 
-The plot is 7×6 «огромные клетки» (blocks of 4×4 tiles, `BLOCK`, `PLOT_W/H`; row 0 is the street behind). One segment
-lies on one block edge (`state/walls.ts`, keys `h{i},{j}` / `v{i},{j}`, `GameState.walls`). The hall is every block the
-walls close in (`hallOf`, a flood fill from the street; doors and windows close it too). Equipment and walking stay in
-the hall; walls and windows stop walkers, doors don't (`movement.ts` crossOk). To grow the hall: wall in new blocks, then
-take down the wall between. Rules: no wall through equipment or its work row; a wall or window may not shut equipment off
-from the workers (a door may; `staysTogether`); a wall can't come down when equipment or a worker would end up outside;
-equipment goes only where the workers can walk (`reachable`). A new game (and an old save, `giveWalls`) starts with
-4×2 blocks: the old hall two tiles wider, the pickup window moved to the new right wall (x 15), a window in the back
-wall, a door in the front one. The pickup window sits against a plain outer wall; it can be moved («Переставить») along
-outer walls, and its wall can't be changed or taken down.
+The plot is 7×6 «огромные клетки» (blocks of 4×4 tiles, `BLOCK`, `PLOT_W/H`; row 0 is the street behind), all of it
+open to equipment and workers from the start (Ser: walls are only for the look and passages, any can come down, even all).
+One segment lies on one block edge (`state/walls.ts`, keys `h{i},{j}` / `v{i},{j}`, `GameState.walls`). Walls and windows
+stop walkers, doors don't (`movement.ts` crossOk). Rules: no wall through equipment or its work row; a wall or window may not
+shut equipment off from the workers (a door may; `staysTogether`); equipment goes only where the workers can walk
+(`reachable`). A new game (and an old save, `giveWalls`) starts walled round 4×2 blocks: the old hall two tiles wider, the
+pickup window moved to the new right wall (x 15), a window in the back wall, a door in the front one. The pickup window sits
+against a plain wall; it can be moved («Переставить») to another plain wall, and its wall can't be changed or taken down.
+«Верхняя стена», «Нижняя стена», «Пол» are «скоро».
 
-Scene: the ground (`walls3d.ts` Building3D) is flags in the hall, cobbles outside. Wall pieces: stone plinth, plaster,
+Scene: the ground (`walls3d.ts` Building3D) is flags where walls close in (`enclosedBlocks`, only the look), cobbles elsewhere. Wall pieces: stone plinth, plaster,
 timber frame; a door stands ajar, a window is glazed. Every wall is full height: Ser does not want them cut away (the
 camera turns). One corner post per node, shared by the walls meeting there, and the top beam stands proud of the plaster:
-coplanar faces flickered. Walls take no shadows (grazing sun drew stair-steps); the sun's shadow box follows the hall. In wall mode the scene shows the tile grid and bold 4×4 block lines (`wallEdit3d.ts`); the edge
+coplanar faces flickered. Walls take no shadows (grazing sun drew stair-steps); the sun's shadow box covers the plot. In wall mode the scene shows the tile grid and bold 4×4 block lines (`wallEdit3d.ts`); the edge
 under the pointer (wall face first, then floor) gets a green or red ghost, or a red X to take down; the hint box says why not.
-The camera starts over the middle of the hall and zooms out far enough to see the whole plot.
+The camera starts over the middle of the walled part (or the plot) and zooms out far enough to see the whole plot.

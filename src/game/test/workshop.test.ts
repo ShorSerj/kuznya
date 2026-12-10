@@ -235,13 +235,14 @@ describe('storages for single materials', () => {
     const bins = s.stations.filter((x) => x.kind === 'bin');
     // the most held three go on the old storage's tiles, the rest nearby
     // ingots and wood go on the old storage's tiles; ore and coal get big crates where they fit,
-    // tin finds no room left in this small smithy, but its stock is kept
+    // what finds no room inside the walls goes outside them: the whole plot is open
     expect(bins.map((b) => [b.item, b.x, b.y])).toEqual([
       ['copper_ingot', 10, 6],
       ['bronze_ingot', 11, 6],
       ['wood', 12, 6],
-      ['copper_ore', 7, 3],
-      ['coal', 3, 5],
+      ['copper_ore', 10, 9],
+      ['coal', 7, 3],
+      ['tin', 7, 9],
     ]);
     for (const b of bins) expect(canPlace(s, 'bin', b.x, b.y, b.uid, 0, b.item)).toBe(true);
     expect(stock(s)).toEqual(old.inv);

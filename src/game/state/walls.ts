@@ -1,6 +1,6 @@
-// Walls of the hall («Строительство»): the plot is PLOT_W x PLOT_H blocks («огромные клетки», BLOCK x BLOCK tiles),
-// a wall segment stands on one block edge. The hall is every block the walls close in (doors and windows close it
-// too); equipment and workers stay inside it. A wall or window blocks walking across its edge, a door does not.
+// Walls of the smithy («Строительство»): the plot is PLOT_W x PLOT_H blocks («огромные клетки», BLOCK x BLOCK tiles),
+// all of it open to equipment and workers from the start (Ser). Walls are only for the look and for passages, and any
+// of them can come down: a segment stands on one block edge, a wall or window blocks walking across it, a door does not.
 //
 // Edge keys: `h{i},{j}` lies along the top of block (i, j), the line y = 1 + BLOCK*j, tiles x BLOCK*i..BLOCK*i+3;
 // `v{i},{j}` along the left of block (i, j), the line x = BLOCK*i, rows of block row j. j/i may equal PLOT_H/PLOT_W
@@ -46,14 +46,23 @@ export function defaultWalls(): Record<string, WallKind> {
   return w;
 }
 
-const blockKey = (i: number, j: number) => `${i},${j}`;
-const cache = new WeakMap<object, { sig: string; hall: Set<string> }>();
+export const blockKey = (i: number, j: number) => `${i},${j}`;
 
-/** Blocks inside the walls: those the street (around the plot) cannot reach without crossing a wall. */
-export function hallOf(walls: Record<string, WallKind>): Set<string> {
+const PLOT = new Set<string>();
+for (let i = 0; i < PLOT_W; i++) for (let j = 0; j < PLOT_H; j++) PLOT.add(blockKey(i, j));
+
+/** Blocks equipment and workers can be on: the whole plot. */
+export function hallOf(): Set<string> {
+  return PLOT;
+}
+
+const cache = new WeakMap<object, { sig: string; blocks: Set<string> }>();
+
+/** Blocks the walls close in (doors and windows close too): the street around cannot reach them. Only for the look: flags inside, cobbles out. */
+export function enclosedBlocks(walls: Record<string, WallKind>): Set<string> {
   const sig = Object.keys(walls).sort().join(';');
   const hit = cache.get(walls);
-  if (hit && hit.sig === sig) return hit.hall;
+  if (hit && hit.sig === sig) return hit.blocks;
   const out = new Set<string>([blockKey(-1, -1)]);
   const queue: [number, number][] = [[-1, -1]];
   while (queue.length) {
@@ -70,10 +79,9 @@ export function hallOf(walls: Record<string, WallKind>): Set<string> {
       queue.push([ni, nj]);
     }
   }
-  const hall = new Set<string>();
-  for (let i = 0; i < PLOT_W; i++) for (let j = 0; j < PLOT_H; j++) if (!out.has(blockKey(i, j))) hall.add(blockKey(i, j));
-  cache.set(walls, { sig, hall });
-  return hall;
+  const blocks = new Set([...PLOT].filter((k) => !out.has(k)));
+  cache.set(walls, { sig, blocks });
+  return blocks;
 }
 
 /** The block a tile lies in. */
@@ -82,8 +90,9 @@ export const blockOf = (x: number, y: number): [number, number] => [Math.floor(x
 /** A floor tile inside the hall. */
 export function inside(s: GameState, x: number, y: number) {
   if (x < 0 || y < 1) return false;
+  void s;
   const [i, j] = blockOf(x, y);
-  return hallOf(s.walls).has(blockKey(i, j));
+  return PLOT.has(blockKey(i, j));
 }
 
 /** The edge between two tiles side by side, if a block line runs between them. */
@@ -149,11 +158,9 @@ function showcaseEdges(st: Station) {
   return behindShowcase(st).flatMap(({ from, to }) => edgeBetween(from[0], from[1], to[0], to[1]) ?? []);
 }
 
-/** Can the pickup window stand here: every tile of it against a plain wall with the street behind. */
+/** Can the pickup window stand here: every tile of it against a plain wall (it is built into it). */
 export function showcaseFits(s: GameState, x: number, y: number, rot: Station['rot']) {
-  return behindShowcase({ kind: 'showcase', x, y, rot }).every(({ from, to }) => {
-    return wallBetween(s, from[0], from[1], to[0], to[1]) === 'wall' && !inside(s, to[0], to[1]);
-  });
+  return behindShowcase({ kind: 'showcase', x, y, rot }).every(({ from, to }) => wallBetween(s, from[0], from[1], to[0], to[1]) === 'wall');
 }
 
 /** Station whose body or work line lies on both sides of this edge. */
@@ -167,8 +174,7 @@ function stationAcross(s: GameState, e: Edge) {
 }
 
 /** Blocks of the hall a walker can reach from block `from`, through doors and open edges. */
-function reachFrom(walls: Record<string, WallKind>, from: string) {
-  const hall = hallOf(walls);
+function reachFrom(hall: Set<string>, walls: Record<string, WallKind>, from: string) {
   const seen = new Set<string>();
   if (!hall.has(from)) return seen;
   seen.add(from);
@@ -204,7 +210,7 @@ function usedBlocks(s: GameState) {
 function staysTogether(s: GameState, walls: Record<string, WallKind>) {
   const used = [...usedBlocks(s)];
   if (!used.length) return true;
-  const seen = reachFrom(walls, used[0]);
+  const seen = reachFrom(PLOT, walls, used[0]);
   return used.every((k) => seen.has(k));
 }
 
@@ -216,7 +222,7 @@ export function reachable(s: GameState, x: number, y: number) {
   const w = s.workers[0];
   if (!w) return inside(s, x, y);
   const from = blockKey(...blockOf(Math.round(w.x), Math.round(w.y)));
-  return reachFrom(s.walls, from).has(blockKey(...blockOf(x, y)));
+  return reachFrom(PLOT, s.walls, from).has(blockKey(...blockOf(x, y)));
 }
 
 /** Why this wall piece cannot go on this edge, or null if it can. */
@@ -241,26 +247,10 @@ export function placeWall(s: GameState, e: Edge, kind: WallKind) {
   return true;
 }
 
-/** Why the wall on this edge cannot be taken down, or null if it can. */
+/** Why the wall on this edge cannot be taken down, or null if it can. Any wall can go: a smithy may stand open. */
 export function removeWallBlocker(s: GameState, e: Edge): string | null {
-  const k = edgeKey(e);
-  if (!s.walls[k]) return 'здесь нет стены';
+  if (!s.walls[edgeKey(e)]) return 'здесь нет стены';
   if (showcaseOn(s, e)) return 'здесь окно выдачи: сначала перенесите его';
-  const rest = { ...s.walls };
-  delete rest[k];
-  const was = hallOf(s.walls);
-  const now = hallOf(rest);
-  if (now.size === 0) return 'кузня останется без стен';
-  const lost = (x: number, y: number) => {
-    const [i, j] = blockOf(x, y);
-    return was.has(blockKey(i, j)) && !now.has(blockKey(i, j));
-  };
-  for (const st of s.stations) {
-    const t = tilesOf(st.kind, st.x, st.y, st.rot, st.item);
-    if (t.body.some(([x, y]) => lost(x, y))) return `за стеной окажется ${stationName(st).toLowerCase()}`;
-  }
-  // a worker's position is in tiles with tile centres on whole numbers
-  if (s.workers.some((w) => lost(Math.round(w.x), Math.round(w.y)))) return 'за стеной окажется работник';
   return null;
 }
 
@@ -286,3 +276,4 @@ export function giveWalls(s: GameState) {
   s.walls = defaultWalls();
   for (const st of s.stations) if (st.kind === 'showcase' && st.x === SHOWCASE_SPOT.x - 2 && (st.rot ?? 0) === SHOWCASE_SPOT.rot) st.x = SHOWCASE_SPOT.x;
 }
+

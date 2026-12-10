@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { BLOCK, isLightKind } from '../game/data';
 import { playStrike, setForgeLevel } from '../audio/sound';
-import { hallOf, type Station } from '../game/state';
+import { enclosedBlocks, hallOf, type Station } from '../game/state';
 import { advance, getMode, getSelected, getState, isPaused } from '../game/store';
 import { onStrike } from './strike';
 import { attachEditing } from './edit3d';
@@ -45,7 +45,9 @@ export function createScene3D(host: HTMLElement) {
   const fog = new THREE.Fog('#120d0a', 14, 28);
   scene.fog = fog;
   // look at the middle of the hall, wherever it has grown on the plot
-  const blocks = [...hallOf(getState().walls)].map((k) => k.split(',').map(Number));
+  // the walled part if there is one, else the whole plot
+  const walled = enclosedBlocks(getState().walls);
+  const blocks = [...(walled.size ? walled : hallOf())].map((k) => k.split(',').map(Number));
   const span = (n: 0 | 1) => (blocks.length ? [Math.min(...blocks.map((b) => b[n])), Math.max(...blocks.map((b) => b[n])) + 1] : [0, 1]);
   const [x0, x1] = span(0);
   const [y0, y1] = span(1);
